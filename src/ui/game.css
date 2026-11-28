@@ -44,7 +44,11 @@ kbd { display: inline-block; color: #faf3e9; min-width: 17px; padding: 1px 4px; 
 footer { position: absolute; bottom: 0; left: 0; width: 100%; pointer-events: none; font-size: .71rem; padding: 10px clamp(20px, 5.5vw, 76px); text-shadow: 0 1px 6px #000; }
 footer a { color: #f4f4f4; pointer-events: auto; }
 #touch { position: absolute; bottom: 42px; display: flex; gap: 8px; align-items: flex-end; right: 20px; left: 20px; justify-content: space-between; }
+#touch { pointer-events: none; }
 #touch button { border: 1px solid #fff5; background: #172027b5; color: #fff; border-radius: 5px; min-height: 44px; min-width: 44px; touch-action: none; }
+#touch button { pointer-events: auto; user-select: none; }
+.touch-actions { display: grid; gap: 4px; }
+.touch-actions > div { display: flex; gap: 4px; justify-content: flex-end; }
 .dpad { display: grid; grid-template: repeat(2, 44px) / repeat(3, 44px); gap: 4px; }
 .dpad button:first-child { grid-column: 2; }
 .dpad button:nth-child(2) { grid-column: 1; }

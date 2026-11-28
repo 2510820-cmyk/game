@@ -40,6 +40,7 @@ export class Game {
     const engine = this.engine;
     if (engine.webGLVersion < 2) throw new Error("WebGL 2 is required");
     const softwareRenderer = /SwiftShader|llvmpipe|softpipe/i.test(engine.getGlInfo().renderer);
+    const touchDisplay = matchMedia("(pointer: coarse)").matches;
     const displayScale = Math.max(1, Math.min(2, devicePixelRatio / 1.4));
     engine.setHardwareScalingLevel(softwareRenderer ? Math.max(displayScale, 1.55) : displayScale);
     const worldLoader = new ChunkLoader();
@@ -51,7 +52,7 @@ export class Game {
 
     this.explorer = new ExploreCamera(scene, manifest);
     const explorer = this.explorer;
-    const shadows = configureLighting(scene, softwareRenderer ? 512 : 1024);
+    const shadows = configureLighting(scene, softwareRenderer || touchDisplay ? 512 : 1024);
     this.world = new WorldManager(scene, manifest, worldLoader, shadows);
     const world = this.world;
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), () => {
@@ -119,11 +120,14 @@ export class Game {
   }
 
   private updateControls() {
+    const touchDisplay = matchMedia("(pointer: coarse)").matches;
+    const flying = this.explorer?.flying ?? false;
     element("reticle").hidden = !this.playing;
     element("hud").hidden = !this.playing;
-    this.touch.hidden = !this.playing || !matchMedia("(pointer: coarse)").matches;
-    element("mode").textContent = this.explorer?.flying ? "자유 시점" : "도보 시점";
-    element("altitude").hidden = !this.explorer?.flying;
+    this.touch.hidden = !this.playing || !touchDisplay;
+    element("mode").textContent = flying ? "자유 시점" : "도보 시점";
+    element("altitude").hidden = !flying || touchDisplay;
+    element("touch-altitude").hidden = !flying;
   }
 
   private updateTelemetry() {

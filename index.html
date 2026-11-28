@@ -42,8 +42,16 @@
         <button type="button" data-key="KeyS" aria-label="뒤">▼</button>
         <button type="button" data-key="KeyD" aria-label="오른쪽">▶</button>
       </div>
-      <button type="button" data-key="KeyC">시점</button>
-      <button type="button" data-key="Escape">일시정지</button>
+      <div class="touch-actions">
+        <div id="touch-altitude" hidden>
+          <button type="button" data-key="Space">상승</button>
+          <button type="button" data-key="ControlLeft">하강</button>
+        </div>
+        <div>
+          <button type="button" data-key="KeyC">시점</button>
+          <button type="button" data-key="Escape">일시정지</button>
+        </div>
+      </div>
     </div>
 
     <div id="hud" hidden>
