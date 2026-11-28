@@ -59,7 +59,7 @@ const araGlazing: FacadeStyle = {
 }
 
 const shopSigns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 23, 27, 29, 30, 31]
-const officeSigns = [16, 17, 22, 28]
+const officeSigns = [17, 28, 8, 11, 15, 19, 22, 31]
 
 function hash(id: string) {
   let seed = 2166136261
@@ -110,6 +110,9 @@ function upperFacade(
   const bayWidth = edge.length / bayCount
   const floorHeight = (to - from) / levels
   const reveal = style.compactWindows ? bayWidth * 0.32 : style.glazed ? 0.078 : Math.min(0.42, bayWidth * 0.18)
+  const masonryPiers = !style.glazed && lod === 0 && edge.length > 8
+    && variation(seed ^ (edge.index * 1901)) > .30
+  const deep = masonryPiers ? 0.30 : 0.21
   for (let floor = 0; floor < levels; floor++) {
     const sill = from + floor * floorHeight
     const lower = sill + floorHeight * (style.glazed ? 0.15 : 0.24)
@@ -123,7 +126,7 @@ function upperFacade(
       geometry.panel(edge, left - 0.044, right + 0.044, lower - 0.07, upper + 0.064, 0.038, style.frame)
       geometry.panel(edge, left, right, lower, upper, 0.074, glass)
       if (lod === 0 && !style.glazed && bayWidth > 1.6) {
-        geometry.box(edge, left - 0.07, right + 0.07, lower - 0.12, lower - 0.039, 0, 0.21, style.frame)
+        geometry.box(edge, left - 0.07, right + 0.07, lower - 0.12, lower - 0.039, 0, deep, style.frame)
       }
       if (lod === 0 && bayWidth > 2.15 && (!style.glazed || choice > 0.62)) {
         const mid = left + (right - left) * 0.66
@@ -132,11 +135,26 @@ function upperFacade(
       if (lod === 0 && choice > 0.974 && upper - lower > 0.9) {
         geometry.panel(edge, left + 0.17, right - 0.14, upper - 0.31, upper - 0.27, 0.102, 'shopWarm')
       }
+      if (lod === 0 && style.glazed && floor <= 4 && choice > 0.85 && upper - lower > .65) {
+        const blindY = upper - (upper - lower) * (0.21 + choice * 0.24)
+        geometry.panel(edge, left + .04, right - .04, blindY, upper - .03, .086,
+          choice > .95 ? 'shopPorcelain' : 'glassPale')
+        geometry.panel(edge, left + .041, right - .041, blindY + .025, blindY + .047, .093, 'trim')
+      }
     }
 
     if (!style.finDepth && (style.glazed || floor % 3 === 0)) {
       geometry.box(edge, 0, edge.length, sill + 0.012, sill + 0.1, 0, style.glazed ? 0.16 : 0.12, style.frame)
     }
+  }
+
+  if (masonryPiers) {
+    for (let bay = 0; bay <= bayCount; bay += 2) {
+      const x = bay * bayWidth
+      geometry.box(edge, Math.max(0, x - .14), Math.min(edge.length, x + .14),
+        from, to - .06, .007, deep, style.wall)
+    }
+    geometry.box(edge, -.05, edge.length + .05, to - .24, to + .05, .009, deep + .035, style.frame)
   }
 
   if (style.glazed && (lod === 0 || style.finDepth)) {
@@ -160,6 +178,24 @@ function upperFacade(
   }
 }
 
+function bladeSign(
+  geometry: BuildingGeometry, wall: FacadeEdge, x: number, bottom: number, top: number, sign: number,
+) {
+  const [ax, , az] = wall.at(x, 0, 0.10)
+  const [bx, , bz] = wall.at(x, 0, 0.99)
+  const blade = new FacadeEdge([ax, az], [bx, bz])
+  geometry.box(blade, 0, blade.length, bottom, top, -0.065, 0.065, 'trim')
+  geometry.panel(blade, 0.055, blade.length - 0.055, bottom + 0.067, top - 0.067,
+    0.071, 'signBlade', false, { sign })
+  const [rx, , rz] = blade.at(blade.length, 0, -0.071)
+  const [sx, , sz] = blade.at(0, 0, -0.071)
+  const reverse = new FacadeEdge([rx, rz], [sx, sz])
+  geometry.panel(reverse, 0.055, blade.length - 0.055, bottom + 0.067, top - 0.067,
+    0, 'signBlade', false, { sign })
+  geometry.box(wall, x - 0.11, x + 0.11, bottom + 0.16, bottom + 0.22, 0.006, 0.33, 'trim')
+  geometry.box(wall, x - 0.11, x + 0.11, top - 0.23, top - 0.17, 0.006, 0.33, 'trim')
+}
+
 function storefront(
   geometry: BuildingGeometry, edge: FacadeEdge, style: FacadeStyle, ground: number,
   height: number, seed: number, frontage: boolean, exposure: number, lod: number,
@@ -167,75 +203,120 @@ function storefront(
   geometry.panel(edge, 0, edge.length, ground, height, 0.007, style.podium)
   if (lod >= 2 || !frontage || edge.length < 2.5 || height - ground < 2.5) return
 
-  const count = Math.max(1, Math.floor(edge.length / 4.1))
+  const count = Math.max(1, Math.floor(edge.length / (3.9 + variation(seed ^ 221) * 1.2)))
   const bayWidth = edge.length / count
-  const lintel = Math.min(2.76, height - 0.91)
-  const canProject = exposure > 0.5
+  const lintel = Math.min(3.05, height - 0.84)
+  const canProject = exposure > 0.54
+  const depth = lod === 0 && canProject ? Math.min(0.54, 0.11 + exposure * 0.15) : 0.13
   for (let index = 0; index < count; index++) {
     const variant = variation(seed + index * 81 + edge.index * 177)
-    const left = index * bayWidth + 0.21
-    const right = (index + 1) * bayWidth - 0.21
-    const door = right - 0.92
-    const glass: BuildingMaterial = variant < 0.67 ? 'shopDark' : 'shopInterior'
-    geometry.box(edge, left - 0.04, right + 0.04, ground + 0.06, lintel + 0.078, 0.015, 0.074, 'trim')
-    geometry.panel(edge, left + 0.04, right - 0.03, ground + 0.37, lintel - 0.09, 0.079, glass)
-    geometry.panel(edge, door, right - 0.03, ground + 0.08, lintel - 0.09, 0.083, 'glassShadow')
-    const glazingSplit = left + (door - left) * 0.52
-    for (const divider of [glazingSplit, door]) {
-      geometry.box(edge, divider - 0.028, divider + 0.028, ground + 0.07, lintel + 0.04, 0.078, 0.14, 'aluminum')
+    const left = index * bayWidth + 0.20
+    const right = (index + 1) * bayWidth - 0.20
+    const doorsOnRight = variant > 0.37
+    const doorWidth = Math.min(1.14, bayWidth * 0.34)
+    const doorLeft = doorsOnRight ? right - doorWidth : left
+    const doorRight = doorLeft + doorWidth
+    const displayLeft = doorsOnRight ? left : doorRight
+    const displayRight = doorsOnRight ? doorLeft : right
+    const displaySpan = displayRight - displayLeft
+    const surround: BuildingMaterial = variant > 0.69 ? 'wood' : variant > 0.36 ? 'trim' : 'shopPorcelain'
+    const back: BuildingMaterial = variant > 0.38 ? 'shopInterior' : 'shopDark'
+
+    geometry.panel(edge, left, right, ground + .08, lintel, 0.037, back)
+    geometry.box(edge, left, right, ground, ground + 0.09, 0.019, depth, surround)
+    geometry.box(edge, left - 0.058, right + 0.058, lintel - 0.045, lintel + 0.112, 0.019, depth + 0.035, surround)
+    for (const upright of [left, doorLeft, doorRight, right]) {
+      geometry.box(edge, upright - 0.043, upright + 0.043, ground + 0.09, lintel, 0.027, depth + 0.014, surround)
     }
-    geometry.box(edge, left, right, ground + 1.94, ground + 1.99, 0.076, 0.108, 'trim')
-    geometry.panel(edge, left + 0.12, door - 0.16, lintel - 0.28, lintel - 0.22, 0.085, 'shopWarm')
-    geometry.box(edge, right - 0.24, right - 0.205, ground + 0.88, ground + 1.08, 0.085, 0.153, 'aluminum')
-    if (lod === 0 && door - left > 1.08) {
-      const shelf = left + 0.2
-      const shelfEnd = Math.min(door - 0.12, shelf + 1.46)
-      const display: BuildingMaterial = variant < 0.4 ? 'wood' : 'shopWarm'
-      geometry.panel(edge, shelf, shelfEnd, ground + 0.38, ground + 0.72, 0.086, display)
-      geometry.panel(edge, shelf, shelfEnd, ground + 0.69, ground + 0.73, 0.094, 'trim')
-      if (variant > 0.39) {
-        for (let product = 0; product < 5; product++) {
-          const x = shelf + 0.07 + product * (shelfEnd - shelf) * 0.17
-          const top = ground + 0.91 + variation(seed ^ (index * 19 + product * 34)) * 0.18
-          geometry.panel(edge, x, x + 0.078, ground + 0.74, top, 0.092,
-            product % 2 === 0 ? 'warmConcrete' : 'awningRed')
-        }
+
+    geometry.panel(edge, doorLeft + 0.04, doorRight - 0.05, ground + 0.091, lintel - 0.08, 0.091, 'glassShadow')
+    geometry.box(edge, doorLeft + 0.029, doorRight - 0.03, ground + 1.92, ground + 1.97, 0.085, 0.129, surround)
+    geometry.box(edge, doorRight - 0.15, doorRight - 0.112, ground + 0.91, ground + 1.13, 0.095, 0.166, 'aluminum')
+    geometry.box(edge, displayLeft, displayRight, ground + .18, ground + .42, 0.024, depth, surround)
+    if (lod === 0 && displaySpan > 1.08) {
+      geometry.panel(edge, displayLeft + 0.058, displayRight - 0.058, ground + .42, lintel - .10, depth - .015,
+        depth > .18 ? 'shopGlass' : 'shopDark')
+      const center = (displayLeft + displayRight) / 2
+      geometry.box(edge, center - 0.023, center + 0.023, ground + .41, lintel - .05, depth - 0.031, depth + 0.012, surround)
+      geometry.box(edge, displayLeft + .09, displayRight - .09, lintel - .225, lintel - .165, .07, Math.max(.13, depth - .05), 'shopWarm')
+
+      const counterY = ground + (variant > 0.62 ? 0.95 : 0.71)
+      geometry.box(edge, displayLeft + .12, displayRight - .11, counterY - .28, counterY, .055, depth * .8, 'wood')
+      geometry.box(edge, displayLeft + .09, displayRight - .09, counterY, counterY + .046, .037, depth * .86, 'shopPorcelain')
+      const items = Math.min(6, Math.floor(displaySpan * 2.1))
+      for (let item = 0; item < items; item++) {
+        const x = displayLeft + 0.18 + item * (displaySpan - .35) / items
+        const itemHeight = .08 + variation(seed ^ (item * 141 + index * 913)) * .22
+        const material = item % 3 === 1 ? 'awningRed' : item % 3 === 2 ? 'awningGreen' : 'shopPorcelain'
+        geometry.box(edge, x, x + .094, counterY + .047, counterY + .047 + itemHeight,
+          .073, Math.max(.11, depth * .7), material)
       }
     }
 
-    const boardTop = Math.min(height - 0.07, lintel + 1.06)
-    const boardBottom = lintel + 0.12
+    const boardTop = Math.min(height - .046, lintel + 1.17)
+    const boardBottom = lintel + 0.105
     const sign = shopSigns[Math.floor(variation(seed + edge.index * 109 + index * 34) * shopSigns.length)]
-    geometry.box(edge, left, right, boardBottom - 0.03, boardTop + 0.04, 0.022, 0.174, 'charcoal')
-    const signWidth = Math.min(right - left - 0.064, (boardTop - boardBottom) * 3.01)
-    const center = (left + right) * 0.5
-    geometry.panel(edge, center - signWidth / 2, center + signWidth / 2, boardBottom, boardTop, 0.18, 'sign', false, { sign })
+    const signWidth = Math.min(right - left - 0.08, (boardTop - boardBottom) * (variant < 0.35 ? 2.82 : 4.1))
+    const center = variant < 0.35 ? left + signWidth * .53 : (left + right) * .5
+    geometry.box(edge, left - .06, right + .06, boardBottom - .037, boardTop + .041, .021, depth + .063, surround)
+    geometry.panel(edge, center - signWidth / 2, center + signWidth / 2, boardBottom, boardTop,
+      depth + .07, 'sign', false, { sign })
 
-    if (lod === 0 && canProject && variant > 0.55) {
-      const awning = variant > 0.82 ? 'awningRed' : 'awningGreen'
-      geometry.box(edge, left, right, lintel + 0.03, lintel + 0.13, 0.08, 0.89, awning)
-      geometry.box(edge, left, right, lintel - 0.07, lintel + 0.04, 0.81, 0.91, awning)
-      geometry.box(edge, left + 0.06, right - 0.05, ground - 0.035, ground + 0.05, 0, 0.39, 'limestone')
-      if (exposure > 2.3 && variant > 0.71) {
-        geometry.box(edge, left + 0.05, left + 0.56, ground, ground + 0.37, 0.13, 0.47, 'warmConcrete')
-        geometry.box(edge, left + 0.04, left + 0.57, ground + 0.35, ground + 0.41, 0.12, 0.49, 'plantSoil')
-        for (let stem = 0; stem < 4; stem++) {
-          const x = left + 0.1 + stem * 0.12
-          geometry.box(edge, x, x + 0.084, ground + 0.4, ground + 0.54 + stem % 3 * 0.1,
-            0.22 - (stem % 2) * 0.06, 0.35 + (stem % 2) * 0.03, 'plantLeaf')
-        }
+    if (lod === 0 && canProject && variant > 0.4) {
+      const awning = variant > 0.74 ? 'awningRed' : 'awningGreen'
+      const overhang = Math.min(.98, depth + exposure * .25)
+      geometry.box(edge, left - .07, right + .07, lintel + .008, lintel + .099, .10, overhang, awning, -.19)
+      geometry.box(edge, left - .07, right + .07, lintel - .265, lintel - .10, overhang - .062, overhang + .02, awning)
+      geometry.box(edge, doorLeft + .05, doorRight - .04, ground - .037, ground + .048, .013, depth + .28, 'limestone')
+    }
+    if (lod === 0 && exposure > 2.0 && variant > .67) {
+      geometry.box(edge, left + .10, left + .63, ground, ground + .34, depth, depth + .36, 'warmConcrete')
+      geometry.box(edge, left + .08, left + .65, ground + .335, ground + .39, depth - .02, depth + .37, 'plantSoil')
+      for (let stem = 0; stem < 5; stem++) {
+        const x = left + .13 + stem * .085
+        geometry.box(edge, x, x + .088, ground + .38, ground + .51 + stem % 3 * .091,
+          depth + .045, depth + .28, 'plantLeaf')
       }
     }
-    if (lod === 0 && canProject && index === 0 && variant > 0.37) {
-      const blade = new FacadeEdge([edge.at(left, 0, 0)[0], edge.at(left, 0, 0)[2]],
-        [edge.at(left, 0, 1)[0], edge.at(left, 0, 1)[2]])
-      const boardY = Math.min(height + 0.45, boardTop + 1.1)
-      geometry.box(blade, 0.05, 0.87, boardY - 0.91, boardY + 0.07, -0.06, 0.06, 'trim')
-      geometry.panel(blade, 0.09, 0.82, boardY - 0.57, boardY - 0.2, 0.064, 'sign', false, { sign })
-      const reverse = new FacadeEdge([blade.at(0.87, 0, -0.069)[0], blade.at(0.87, 0, -0.069)[2]],
-        [blade.at(0, 0, -0.069)[0], blade.at(0, 0, -0.069)[2]])
-      geometry.panel(reverse, 0.05, 0.78, boardY - 0.57, boardY - 0.2, 0, 'sign', false, { sign })
+    if (lod === 0 && canProject && index === 0 && variant > .34 && height > 3.8) {
+      bladeSign(geometry, edge, left, lintel - .14, lintel + 1.46, sign)
     }
+  }
+}
+
+function upperShops(
+  geometry: BuildingGeometry, edge: FacadeEdge, podium: number, height: number,
+  levels: number, seed: number, exposure: number, lod: number,
+) {
+  if (edge.length < 6 || levels < 2 || height - podium < 5 || lod > 1) return
+  const storyHeight = (height - podium) / levels
+  const floors = lod === 0 && edge.length > 10.3 && height - podium > 7.6
+    && variation(seed + 109 * edge.index) > .32 ? 2 : 1
+  const width = Math.min(edge.length - .65, Math.max(5.4, edge.length * .71))
+  const offset = width === edge.length - .65 ? .325 : (edge.length - width) * (.1 + .72 * variation(seed ^ 1911))
+  const groups = 1 + Number(width > 10.6)
+  for (let floor = 0; floor < floors; floor++) {
+    const y = podium + storyHeight * floor + .39
+    const x = offset + floor * .29
+    for (let group = 0; group < groups; group++) {
+      const left = x + width / groups * group
+      const right = left + width / groups - .1 - floor * .22
+      const sign = officeSigns[(seed + floor * 13 + group * 17 + edge.index) % officeSigns.length]
+      const tall = floor === 0 ? 1.20 : .88
+      if (y + tall >= height - .16 || right >= edge.length - .04) continue
+      geometry.box(edge, left - .057, right + .055, y - .028, y + tall + .036, .11, .30,
+        group % 2 ? 'trim' : 'shopPorcelain')
+      geometry.panel(edge, left, right, y, y + tall, .309, 'sign', false, { sign })
+      if (lod === 0 && floor === 0) {
+        geometry.box(edge, left, right, y - .116, y - .071, .093, .37, 'aluminum')
+      }
+    }
+  }
+  if (lod === 0 && exposure >= .9 && height > podium + storyHeight * 1.55) {
+    const sign = officeSigns[(seed + edge.index + 4) % officeSigns.length]
+    const bottom = podium + .17
+    bladeSign(geometry, edge, Math.min(edge.length - .48, offset + width + .33), bottom,
+      Math.min(height - .17, bottom + 2.11), sign)
   }
 }
 
@@ -255,8 +336,16 @@ function lobbyFacade(
       bay % 4 === 0 ? 'glassGrey' : 'glassShadow')
     geometry.panel(edge, x, right, transom + 0.04, podium - 0.16, 0.021, 'glassBlue')
     geometry.box(edge, x - 0.05, x + 0.07, ground + 0.08, podium - 0.02, 0.025, 0.17, 'aluminum')
-    if (bay % 3 === 1) {
-      geometry.panel(edge, x + 0.11, right - 0.11, transom - 0.48, transom - 0.39, 0.025, 'shopWarm')
+    if (lod === 0 && front && width > 1.35) {
+      geometry.box(edge, x, right, ground + .09, ground + .245, .026, .32, style.podium)
+      geometry.box(edge, x - .092, x + .14, ground + .24, transom, .048, .329, style.podium)
+      geometry.panel(edge, x + .17, right - .10, ground + .25, transom - .15, .272, 'shopGlass')
+      geometry.box(edge, x + .19, right - .12, transom - .419, transom - .371, .045, .247, 'shopWarm')
+      if (bay % 3 === 1) {
+        geometry.box(edge, x + .30, right - .26, ground + .26, ground + .82, .034, .201, 'wood')
+      }
+    } else if (bay % 3 === 1) {
+      geometry.panel(edge, x + 0.11, right - 0.11, transom - 0.48, transom - 0.39, 0.035, 'shopWarm')
     }
   }
   if (front && edge.length > 7 && lod === 0) {
@@ -278,13 +367,24 @@ function roofFurniture(geometry: BuildingGeometry, roofEdges: FacadeEdge[], heig
   const longEdge = roofEdges.reduce((longest, edge) => edge.length > longest.length ? edge : longest)
   if (longEdge.length < 7) return
   const centerDistance = longEdge.length * (0.36 + variation(seed) * 0.28)
-  const width = Math.min(4.2, longEdge.length * 0.26)
-  const top = height + (height > 35 ? 2.7 : 1.45)
-  geometry.box(longEdge, centerDistance - width, centerDistance + width, height, top, -4.2, -0.7, 'warmConcrete')
+  const wideCore = height > 22 && variation(seed ^ 1403) > .62
+  const width = Math.min(wideCore ? 8.1 : 4.2, longEdge.length * 0.26)
+  const top = height + (height > 35 ? 1.9 + variation(seed + 6492) * 2.15 : 1.45)
+  const core: BuildingMaterial = wideCore ? 'charcoal' : 'warmConcrete'
+  geometry.box(longEdge, centerDistance - width, centerDistance + width, height, top, -4.2, -0.7, core)
   geometry.box(longEdge, centerDistance - width - 0.15, centerDistance + width + 0.15,
     top, top + 0.12, -4.35, -0.54, 'roof')
 
   if (lod === 0) {
+    if (wideCore) {
+      geometry.box(longEdge, centerDistance - width * .62, centerDistance + width * .62,
+        top + .12, top + .85, -3.64, -1.46, 'charcoal')
+      for (let slat = 0; slat < 7; slat++) {
+        const y = height + .52 + slat * .13
+        geometry.box(longEdge, centerDistance - width + .2, centerDistance + width - .2,
+          y, y + .048, -.695, -.562, 'rooftopSteel')
+      }
+    }
     for (let unit = 0; unit < 3; unit++) {
       const position = centerDistance - width + 0.3 + unit * 1.36
       if (position + 1 > centerDistance + width) break
@@ -400,7 +500,7 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
   const podium = Math.min(height - 0.19, height >= 7 ? streetFloor : height - 0.21)
   const curved = building.name === 'GT타워'
   const baseStyle = curved ? gtStyle : ara ? araStyle : samsung ? samsungVertical
-    : styles[height > 49 ? [0, 2, 5][seed % 3] : seed % styles.length]
+    : styles[height > 60 ? [0, 2, 4, 5][seed % 4] : seed % styles.length]
   const levels = Math.max(1, Math.round(building.levels) - 1)
   if (curved) {
     geometry.sway = (elevation) => {
@@ -450,12 +550,8 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
       else upperFacade(geometry, wall, style, podium + 0.076, height, levels, seed, lod)
     }
 
-    if (!office && lod === 0 && wall === main && podium > 3 && wall.length > 10 && levels > 2) {
-      const board = Math.min(3.1, wall.length * 0.34)
-      const position = wall.length - board - 0.91
-      geometry.box(wall, position, position + board, podium + 0.29, podium + 1.13, 0.02, 0.154, 'charcoal')
-      geometry.panel(wall, position + 0.045, position + board - 0.045, podium + 0.34, podium + 1.09,
-        0.158, 'sign', false, { sign: officeSigns[seed % officeSigns.length] })
+    if (!office && !ara && !curved && podium > 3 && (wall === main || (exposure < 6 && height < 32))) {
+      upperShops(geometry, wall, podium, height, levels, seed, exposure, lod)
     }
   }
   roofFurniture(geometry, walls, height, seed, lod)

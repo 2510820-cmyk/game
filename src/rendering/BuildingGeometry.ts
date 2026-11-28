@@ -139,10 +139,11 @@ export class BuildingGeometry {
     if (texture && 'sign' in texture) {
       const { sign } = texture
       const inset = 0.006
-      const left = (sign % 4) / 4 + inset
-      const right = left + 0.25 - inset * 2
-      const upper = 1 - Math.floor(sign / 4) / 8 - inset
-      const lower = upper - 0.125 + inset * 2
+      const [columns, rows] = material === 'signBlade' ? [8, 4] : [4, 8]
+      const left = (sign % columns) / columns + inset
+      const right = left + 1 / columns - inset * 2
+      const upper = 1 - Math.floor(sign / columns) / rows - inset
+      const lower = upper - 1 / rows + inset * 2
       uv = [[left, lower], [right, lower], [right, upper], [left, upper]]
     }
 
@@ -161,22 +162,26 @@ export class BuildingGeometry {
     rear: number,
     front: number,
     material: BuildingMaterial,
+    frontRise = 0,
   ) {
     if (end - start < 0.01 || top - bottom < 0.01 || front - rear < 0.01) return
     const a = edge.at(start, bottom, rear)
     const b = edge.at(end, bottom, rear)
-    const c = edge.at(end, bottom, front)
-    const d = edge.at(start, bottom, front)
+    const c = edge.at(end, bottom + frontRise, front)
+    const d = edge.at(start, bottom + frontRise, front)
     const e = edge.at(start, top, rear)
     const f = edge.at(end, top, rear)
-    const g = edge.at(end, top, front)
-    const h = edge.at(start, top, front)
+    const g = edge.at(end, top + frontRise, front)
+    const h = edge.at(start, top + frontRise, front)
     this.face(material, [d, c, g, h], [edge.dz, 0, -edge.dx])
     this.face(material, [b, a, e, f], [-edge.dz, 0, edge.dx])
     this.face(material, [a, d, h, e], [-edge.dx, 0, -edge.dz])
     this.face(material, [c, b, f, g], [edge.dx, 0, edge.dz])
-    this.face(material, [e, h, g, f], [0, 1, 0])
-    this.face(material, [a, b, c, d], [0, -1, 0])
+    const slope = frontRise / (front - rear)
+    const length = Math.hypot(slope, 1)
+    const topNormal: Vertex = [-slope * edge.dz / length, 1 / length, slope * edge.dx / length]
+    this.face(material, [e, h, g, f], topNormal)
+    this.face(material, [a, b, c, d], [-topNormal[0], -topNormal[1], -topNormal[2]])
   }
 
   roof(ring: Point[], elevation: number | ((point: Point) => number), material: BuildingMaterial, underside = false) {

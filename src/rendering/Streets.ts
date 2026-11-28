@@ -338,7 +338,7 @@ function pavedGround(geometry: StreetSurfaces, palette: ReturnType<typeof street
     (u * east[0] + v * east[1]) / 3.52,
     (u * north[0] + v * north[1]) / 3.52,
   ])
-  geometry.flat(palette.sidewalk, ground, plazaY, uv)
+  geometry.flat(palette.plaza, ground, plazaY, uv)
 }
 
 function stationForecourt(
@@ -347,6 +347,16 @@ function stationForecourt(
   const section = axis(point, direction)
   raisedPad(geometry, palette, roadStrip(section, -2.8, 3.1, -2.65, 2.65), sidewalkY + 0.002)
   geometry.flat(palette.tactile, roadStrip(section, -2.45, -2.10, -1.05, 1.05), sidewalkY + 0.006)
+  for (const row of [-2.39, -2.275, -2.16]) {
+    for (let offset = -.96; offset <= .97; offset += .12) {
+      const stud: Point[] = []
+      for (let side = 0; side < 6; side++) {
+        const angle = side * Math.PI / 3
+        stud.push(at(section, row + .021 * Math.cos(angle), offset + .021 * Math.sin(angle)))
+      }
+      geometry.flat(palette.warm, stud, sidewalkY + .011)
+    }
+  }
 }
 
 function decorateMedians(
@@ -420,6 +430,47 @@ function populateStreets(
     raisedPad(geometry, palette, roadStrip(base, -1.52, 1.52, -0.95, .82), sidewalkY + 0.002)
     props.planterBench(plazaPlanter[0], plazaPlanter[1], Math.atan2(-east[1], east[0]))
     placed.push(plazaPlanter)
+  }
+
+  if (lod === 0) {
+    // Set out the furnishings along forecourt edges while keeping mapped paths open.
+    const openPaving = (point: Point) => !closeToBuilding(point) && !inJunctionDeck(point) &&
+      !context.some(segment => segment.road.kind !== 'pedestrian' &&
+        distanceToSegment(point, segment) < segment.road.width * .5 + .26)
+    const providePlazaPad = (position: Point, angle: number, length: number, depth: number) => {
+      if (!freeSpot(position, 3.4)) return false
+      const alignment = axis(position, [Math.cos(angle), -Math.sin(angle)])
+      const pad = roadStrip(alignment, -length / 2, length / 2, -depth / 2, depth / 2)
+      const edgeMidpoints = pad.map(([x, z], index): Point => {
+        const [nextX, nextZ] = pad[(index + 1) % pad.length]
+        return [(x + nextX) / 2, (z + nextZ) / 2]
+      })
+      if (![position, ...pad, ...edgeMidpoints].every(openPaving)) return false
+      raisedPad(geometry, palette, pad, sidewalkY + .002)
+      placed.push(position)
+      return true
+    }
+    const beds: { position: Point; length: number }[] = [
+      { position: [-42, -36], length: 4.85 },
+      { position: [-31, -44], length: 4.1 },
+      { position: [-38, -59], length: 3.8 },
+      { position: [-65, 16], length: 4.0 },
+      { position: [45, -29], length: 3.5 },
+      { position: [56, 48], length: 3.7 },
+    ]
+    const plantingAngle = Math.atan2(-east[1], east[0])
+    for (const { position, length } of beds) {
+      if (providePlazaPad(position, plantingAngle, length + .22, 1.68)) {
+        props.plazaPlanter(position[0], position[1], plantingAngle, length)
+      }
+    }
+    const kiosks: { position: Point; angle: number }[] = [
+      { position: [-49, -37], angle: -.17 },
+      { position: [-49, 21], angle: -.79 },
+    ]
+    for (const { position, angle } of kiosks) {
+      if (providePlazaPad(position, angle, 1.38, .65)) props.wayfindingKiosk(position[0], position[1], angle)
+    }
   }
 
   for (const stop of chunk.mappedPoints ?? []) {

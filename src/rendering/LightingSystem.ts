@@ -9,8 +9,9 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { Scene } from "@babylonjs/core/scene";
+import { getBuildingMaterials } from "./BuildingMaterials";
 
-const sunDirection = new Vector3(-0.40, 0.53, -0.74).normalize();
+const sunDirection = new Vector3(-0.63, 0.67, -0.40).normalize();
 
 const vertexSource = `
 precision highp float;
@@ -38,39 +39,40 @@ float noise(vec2 p) {
 void main() {
   vec3 d = normalize(skyDirection);
   float altitude = max(d.y, 0.);
-  vec3 horizon = vec3(.86, .87, .85);
-  vec3 sky = mix(horizon, vec3(.27, .49, .71), pow(altitude, .38));
+  vec3 horizon = vec3(.82, .86, .88);
+  vec3 sky = mix(horizon, vec3(.25, .47, .70), pow(altitude, .44));
   float sun = max(dot(d, sunDirection), 0.);
   sky = mix(sky, vec3(1., .80, .59), .30 * pow(sun, 9.));
   sky += vec3(1., .83, .62) * (.24 * pow(sun, 320.) + .7 * smoothstep(.99972, .9999, sun));
-  vec2 p = d.xz / max(d.y + .18, .14) * vec2(2.6, 4.8);
-  float clouds = noise(p) * .68 + noise(p * 2.07) * .22 + noise(p * 4.2) * .10;
-  sky = mix(sky, vec3(.97, .96, .93), smoothstep(.53, .78, clouds) * smoothstep(.015, .24, altitude) * .53);
+  vec2 p = d.xz / max(d.y + .17, .14) * vec2(2.2, 5.1);
+  float clouds = noise(p) * .64 + noise(p * 2.1) * .24 + noise(p * 4.3) * .12;
+  sky = mix(sky, vec3(.98, .96, .92), smoothstep(.54, .79, clouds) * smoothstep(.018, .25, altitude) * .55);
   sky = mix(sky, vec3(.70, .73, .72), smoothstep(0., .37, -d.y));
   gl_FragColor = vec4(sky, 1.);
 }`;
 
 export function configureLighting(scene: Scene, shadowMapSize: number) {
   scene.clearColor = new Color4(0.75, 0.80, 0.83, 1);
-  scene.ambientColor = new Color3(0.26, 0.28, 0.30);
-  scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogColor = new Color3(0.74, 0.78, 0.80);
-  scene.fogDensity = 0.0018;
+  scene.ambientColor = new Color3(0.22, 0.24, 0.26);
+  scene.fogMode = Scene.FOGMODE_LINEAR;
+  scene.fogColor = new Color3(0.71, 0.76, 0.79);
+  scene.fogStart = 85;
+  scene.fogEnd = 425;
   const imaging = scene.imageProcessingConfiguration;
   imaging.toneMappingEnabled = true;
   imaging.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  imaging.exposure = 1;
-  imaging.contrast = 1.05;
+  imaging.exposure = 1.02;
+  imaging.contrast = 1.08;
 
   const skyFill = new HemisphericLight("sky-fill", Vector3.Up(), scene);
-  skyFill.diffuse = new Color3(0.78, 0.88, 1);
-  skyFill.groundColor = new Color3(0.40, 0.34, 0.28);
+  skyFill.diffuse = new Color3(0.76, 0.88, 1);
+  skyFill.groundColor = new Color3(0.50, 0.43, 0.35);
   skyFill.specular.setAll(0);
-  skyFill.intensity = 0.68;
+  skyFill.intensity = 0.67;
 
   const sun = new DirectionalLight("late-afternoon-sun", sunDirection.negate(), scene);
-  sun.diffuse = new Color3(1, 0.91, 0.79);
-  sun.intensity = 2.90;
+  sun.diffuse = new Color3(1, 0.91, 0.75);
+  sun.intensity = 3.05;
   sun.shadowMinZ = 0.5;
   sun.shadowMaxZ = 310;
 
@@ -80,9 +82,11 @@ export function configureLighting(scene: Scene, shadowMapSize: number) {
   shadows.shadowMaxZ = 180;
   shadows.lambda = 0.65;
   shadows.usePercentageCloserFiltering = true;
-  shadows.filteringQuality = CascadedShadowGenerator.QUALITY_LOW;
-  shadows.bias = 0.0012;
-  shadows.normalBias = 0.075;
+  shadows.filteringQuality = shadowMapSize >= 1024
+    ? CascadedShadowGenerator.QUALITY_MEDIUM
+    : CascadedShadowGenerator.QUALITY_LOW;
+  shadows.bias = 0.00082;
+  shadows.normalBias = 0.042;
   shadows.setDarkness(0.18);
   const shadowMap = shadows.getShadowMap();
   if (shadowMap) shadowMap.refreshRate = 0;
@@ -99,11 +103,20 @@ export function configureLighting(scene: Scene, shadowMapSize: number) {
   sky.infiniteDistance = true;
   sky.isPickable = false;
 
-  const reflections = new HDRCubeTexture(
+  const lightingEnvironment = new HDRCubeTexture(
     `${import.meta.env.BASE_URL}assets/textures/gangnam-afternoon.hdr`,
     scene, 64, false, true,
   );
-  scene.environmentTexture = reflections;
-  scene.environmentIntensity = 0.75;
+  scene.environmentTexture = lightingEnvironment;
+  scene.environmentIntensity = 0.84;
+
+  // The fixed district sample adds the actual OSM skyline to glass without an extra render pass.
+  const reflections = new HDRCubeTexture(
+    `${import.meta.env.BASE_URL}assets/textures/gangnam-reflections.hdr`,
+    scene, 128, false, false,
+  );
+  for (const [name, material] of Object.entries(getBuildingMaterials(scene))) {
+    if (/glass/i.test(name) || name === "distantCurtain") material.reflectionTexture = reflections;
+  }
   return shadows;
 }

@@ -167,6 +167,108 @@ export class StreetProps {
     this.batch.addPipe(this.mat.lightSteel, local(0, 0, 0), local(0, .064, 0), .225)
   }
 
+  plazaPlanter(x: number, z: number, angle: number, length = 4) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const depth = 1.48
+    const box = (material: typeof mat.granite, u: number, y: number, v: number, w: number, h: number, d: number) =>
+      geometry.addBox(material, local(u, y, v), new Vector3(w, h, d), angle)
+    box(mat.iron, 0, .042, 0, length - .13, .084, depth - .13)
+    box(mat.dirt, 0, .204, 0, length - .08, .285, depth - .08)
+
+    // A recessed toe, individually jointed facing stones and cap rails frame the planting.
+    const slabs = Math.ceil(length / 1.05)
+    const slabWidth = length / slabs
+    for (const side of [-1, 1]) {
+      for (let slab = 0; slab < slabs; slab++) {
+        const u = (slab + .5) * slabWidth - length / 2
+        box(mat.planterStone, u, .204, side * (depth / 2 - .063), slabWidth - .011, .318, .124)
+        box(mat.planterStone, u, .39, side * (depth / 2 - .079), slabWidth - .007, .053, .17)
+      }
+      box(mat.planterStone, side * (length / 2 - .073), .203, 0, .144, .317, depth - .246)
+      box(mat.planterStone, side * (length / 2 - .083), .39, 0, .173, .053, depth - .323)
+    }
+
+    const random = seededRandom(Math.round(x * 49) ^ Math.round(z * 137))
+    const shrubs = Math.ceil(length / .64)
+    for (let shrub = 0; shrub < shrubs; shrub++) {
+      const u = (shrub + .5) / shrubs * (length - .28) - (length - .28) / 2
+      const v = (shrub % 2 ? -.17 : .18) + (random() - .5) * .15
+      const crownY = .53 + random() * .19
+      geometry.addPipe(mat.bark, local(u, .347, v), local(u + .045, crownY, v), .028, true)
+      for (let leaf = 0; leaf < 13; leaf++) {
+        const bearing = random() * fullTurn
+        const radius = Math.sqrt(random()) * .32
+        const position = local(u + Math.cos(bearing) * radius, crownY + (random() - .4) * .38,
+          v + Math.sin(bearing) * radius)
+        const width = .28 + random() * .27
+        const shade = .72 + random() * .27
+        geometry.addPlate(mat.leaves, position, width, width * .79,
+          bearing, (random() - .5) * Math.PI, (random() - .5) * Math.PI,
+          [shade * .79, shade, shade * .54])
+      }
+    }
+
+    for (const u of [-length * .36, length * .05, length * .34]) {
+      const v = u > 0 ? .32 : -.27
+      for (let blade = 0; blade < 10; blade++) {
+        const azimuth = blade * 2.4 + random() * .39
+        const driftX = Math.cos(azimuth) * (.12 + random() * .19)
+        const driftZ = Math.sin(azimuth) * (.12 + random() * .19)
+        const height = .39 + random() * .41
+        const baseX = u + driftX * .23
+        const baseZ = v + driftZ * .23
+        const midX = u + driftX * .52
+        const midZ = v + driftZ * .52
+        const bladeWidth = .016 + random() * .012
+        const wx = -Math.sin(azimuth) * bladeWidth
+        const wz = Math.cos(azimuth) * bladeWidth
+        const midLeft = local(midX - wx * .68, .347 + height * .62, midZ - wz * .68)
+        const midRight = local(midX + wx * .68, .347 + height * .62, midZ + wz * .68)
+        geometry.addQuad(mat.grass, [
+          local(baseX - wx, .347, baseZ - wz), local(baseX + wx, .347, baseZ + wz),
+          midRight, midLeft,
+        ])
+        geometry.addQuad(mat.grass, [
+          midLeft, midRight,
+          local(u + driftX + wx * .15, .347 + height, v + driftZ + wz * .15),
+          local(u + driftX - wx * .15, .347 + height, v + driftZ - wz * .15),
+        ])
+      }
+    }
+  }
+
+  wayfindingKiosk(x: number, z: number, angle: number) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const sign = getGangnamWayfinding(this.scene)
+    const box = (material: typeof mat.granite, u: number, y: number, v: number, w: number, h: number, d: number) =>
+      geometry.addBox(material, local(u, y, v), new Vector3(w, h, d), angle)
+    box(mat.planterStone, 0, .049, 0, 1.18, .088, .40)
+    box(mat.iron, 0, .138, 0, 1.04, .093, .285)
+    box(mat.kioskBody, 0, 1.24, 0, 1.035, 2.11, .227)
+    box(mat.lightSteel, 0, 2.32, 0, 1.133, .055, .254)
+    for (const edge of [-1, 1]) {
+      box(mat.lightSteel, edge * .537, 1.25, 0, .043, 2.09, .244)
+    }
+    for (const side of [-1, 1]) {
+      const facing = angle + (side < 0 ? 0 : Math.PI)
+      box(mat.iron, 0, 1.35, side * .116, .993, 1.74, .018)
+      box(mat.lightSteel, 0, .558, side * .127, .752, .018, .01)
+      box(mat.lens, 0, 2.224, side * .128, .894, .022, .022)
+      geometry.addPlate(sign, local(0, 1.948, side * .131), .976, .488, facing, 0, 0, undefined, region('station'))
+      geometry.addPlate(sign, local(0, 1.44, side * .131), .929, .4645, facing, 0, 0, undefined,
+        region(side < 0 ? 'east' : 'west'))
+      geometry.addPlate(sign, local(0, .935, side * .131), .929, .4645, facing, 0, 0, undefined,
+        region(side < 0 ? 'north' : 'south'))
+      for (const screwX of [-.43, .43]) {
+        geometry.addPipe(mat.lightSteel, local(screwX, .555, side * .126), local(screwX, .555, side * .137), .026)
+      }
+    }
+  }
+
   planterBench(x: number, z: number, angle: number) {
     const local = frame(x, z, angle)
     const mat = this.mat
@@ -324,6 +426,7 @@ export class StreetProps {
   }
 
   finish() {
-    this.batch.finish(this.scene, this.parent, this.shadows, this.mat.granite)
+    this.batch.finish(this.scene, this.parent, this.shadows,
+      this.mat.granite, this.mat.planterStone, this.mat.kioskBody)
   }
 }

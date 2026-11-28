@@ -85,6 +85,37 @@ function numberTexture(scene: Scene) {
   return texture
 }
 
+function graniteTextures(scene: Scene) {
+  const size = 128
+  const random = seededRandom(92851)
+  const albedo = new DynamicTexture('planter-stone-minerals', size, scene, true)
+  const normal = new DynamicTexture('planter-stone-pores', size, scene, true)
+  const albedoContext = albedo.getContext() as CanvasRenderingContext2D
+  const normalContext = normal.getContext() as CanvasRenderingContext2D
+  const grains = albedoContext.createImageData(size, size)
+  const relief = normalContext.createImageData(size, size)
+  const surface = Float32Array.from({ length: size * size }, () => random())
+  for (let z = 0; z < size; z++) {
+    for (let x = 0; x < size; x++) {
+      const index = z * size + x
+      const hue = surface[index]
+      const mineral = hue > .94 ? 34 : hue < .065 ? -46 : (hue - .5) * 30
+      const stone = 179 + mineral + 13 * Math.sin((x + .8 * z) * Math.PI / 16)
+      grains.data.set([stone + 5, stone + 4, stone, 255], index * 4)
+      const across = surface[z * size + (x + 1) % size] - hue
+      const down = surface[(z + 1) % size * size + x] - hue
+      relief.data.set([127 + across * 40, 127 + down * 40, 248, 255], index * 4)
+    }
+  }
+  albedoContext.putImageData(grains, 0, 0)
+  normalContext.putImageData(relief, 0, 0)
+  albedo.update()
+  normal.gammaSpace = false
+  normal.level = .62
+  normal.update()
+  return { albedo, normal }
+}
+
 function createStreetPropMaterials(scene: Scene) {
   function pbr(name: string, color: string, roughness = .72, metallic = 0) {
     const material = new PBRMaterial('street-' + name, scene)
@@ -134,8 +165,17 @@ function createStreetPropMaterials(scene: Scene) {
   const darkRed = pbr('inactive-red-light', '#52272d', .55)
   const darkGreen = pbr('inactive-green-light', '#173d34', .53)
 
+  const planterStone = pbr('flamed-planter-stone', '#d8d6ca', .87)
+  const { albedo: minerals, normal: pores } = graniteTextures(scene)
+  planterStone.albedoTexture = minerals
+  planterStone.bumpTexture = pores
+
+  const grass = pbr('planter-sedge', '#879354', .93)
+  grass.backFaceCulling = false
+  grass.twoSidedLighting = true
+
   return {
-    bark, leaves, glazing, canopyGlass, sign, exitNumber, lens, red, green, darkRed, darkGreen,
+    bark, leaves, glazing, canopyGlass, sign, exitNumber, lens, red, green, darkRed, darkGreen, planterStone, grass,
     pole: pbr('painted-galvanized-steel', '#6a7779', .57, .52),
     lightSteel: pbr('brushed-metal', '#a6b0ae', .43, .68),
     iron: pbr('blackened-metal', '#333e3f', .73, .41),
@@ -149,6 +189,7 @@ function createStreetPropMaterials(scene: Scene) {
     vaultSteel: pbr('subway-vault-blue-steel', '#42687c', .48, .46),
     ivory: pbr('transit-satin-ivory', '#d9deda', .66, .16),
     frame: pbr('sign-frame', '#173e35', .5, .12),
+    kioskBody: pbr('kiosk-enamel', '#254840', .5, .19),
     dirt: pbr('tree-bed', '#6a5750', .98),
     wood: pbr('oiled-bench-slats', '#987555', .77),
     timetable: pbr('timetable-paper', '#d4dcd7', .81),

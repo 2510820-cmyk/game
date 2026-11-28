@@ -48,6 +48,7 @@ npm run test:e2e
 - [시스템과 지리 데이터](docs/ARCHITECTURE.md)
 - [에셋과 출처](docs/ASSETS.md)
 - [강남역 현장 참고 자료](docs/GANGNAM-REFERENCES.md)
+- [Phase 1 시각 품질 검토와 에셋 규격](docs/VISUAL-QUALITY.md)
 - [성능 검증](docs/PERFORMANCE.md)
 
 지도 데이터 © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright).

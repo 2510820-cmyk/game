@@ -9,9 +9,11 @@ import {
 import type { WorldManifest } from "../world/types";
 
 const SENSITIVITY = 0.0026;
-const CHASE_DISTANCE = 4.35;
+const CHASE_DISTANCE = 4.76;
 const SHOULDER_OFFSET = 0.52;
 const CAMERA_CLEARANCE = 0.24;
+const GROUND_FOV = 0.97;
+const CHASE_FOV = 0.89;
 export type ExploreMode = "third" | "first" | "fly";
 
 export class ExploreCamera {
@@ -25,6 +27,7 @@ export class ExploreCamera {
   private modeValue: ExploreMode = "third";
   private readonly vector = new Vector3();
   private readonly target = new Vector3();
+  private readonly followTarget = new Vector3();
   private readonly eye = new Vector3();
   private readonly obstruction = new Ray(Vector3.Zero(), Vector3.Forward());
   private chaseDistance = CHASE_DISTANCE;
@@ -35,7 +38,7 @@ export class ExploreCamera {
     this.camera = new FreeCamera("explorer", this.player.position.clone(), scene);
     this.camera.minZ = 0.15;
     this.camera.maxZ = 420;
-    this.camera.fov = 0.97;
+    this.camera.fov = CHASE_FOV;
     this.camera.ellipsoid.set(0.25, 0.25, 0.25);
     this.camera.inertia = 0;
   }
@@ -61,6 +64,7 @@ export class ExploreCamera {
     this.stop();
     if (this.modeValue === "third") {
       this.modeValue = "first";
+      this.camera.fov = GROUND_FOV;
       this.pitch = clamp(this.pitch - 0.15, -1.35, 1.35);
     } else if (this.modeValue === "first") {
       this.modeValue = "fly";
@@ -70,6 +74,7 @@ export class ExploreCamera {
       return;
     } else {
       this.modeValue = "third";
+      this.camera.fov = CHASE_FOV;
       this.yaw = this.walkYaw;
       this.pitch = clamp(this.walkPitch + 0.15, -0.45, 1.13);
       this.camera.checkCollisions = false;
@@ -109,11 +114,15 @@ export class ExploreCamera {
     const cos = Math.cos(heading);
     const horizontal = Math.cos(pitch);
     this.target.set(pos.x, pos.y + 1.60, pos.z);
+    if (immediate) this.followTarget.copyFrom(this.target);
+    else Vector3.LerpToRef(this.followTarget, this.target, 1 - Math.exp(-16 * dt), this.followTarget);
     this.vector.set(
       -sin * horizontal * CHASE_DISTANCE + cos * SHOULDER_OFFSET,
       Math.sin(pitch) * CHASE_DISTANCE + 0.24,
       -cos * horizontal * CHASE_DISTANCE - sin * SHOULDER_OFFSET,
     );
+    // Smooth the follow point while checking occlusion from the player's current position.
+    this.vector.addInPlace(this.followTarget).subtractInPlace(this.target);
     const length = this.vector.length();
     this.obstruction.origin.copyFrom(this.target);
     this.vector.scaleToRef(1 / length, this.obstruction.direction);

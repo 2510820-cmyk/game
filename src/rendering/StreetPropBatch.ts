@@ -71,7 +71,7 @@ export class StreetPropBatch {
     this.add(face, material, Vector3.ZeroReadOnly, Vector3.One())
   }
 
-  finish(scene: Scene, parent: TransformNode, shadows?: ShadowGenerator, collision?: Material) {
+  finish(scene: Scene, parent: TransformNode, shadows?: ShadowGenerator, ...collisionMaterials: Material[]) {
     for (const [material, bucket] of this.buckets) {
       const mesh = new Mesh(`${parent.name}/${material.name}`, scene, parent)
       const data = new VertexData()
@@ -84,7 +84,7 @@ export class StreetPropBatch {
       mesh.material = material
       mesh.receiveShadows = true
       mesh.isPickable = false
-      mesh.checkCollisions = material === collision
+      mesh.checkCollisions = collisionMaterials.includes(material)
       if (material.alpha >= 1) shadows?.addShadowCaster(mesh, false)
     }
     this.buckets.clear()

@@ -5,32 +5,34 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import type { Scene } from '@babylonjs/core/scene'
 
 const palette = {
-  limestone: ['#a99e89', 0.91, 0],
-  paleConcrete: ['#c7c6be', 0.92, 0],
-  warmConcrete: ['#aca494', 0.89, 0],
-  brick: ['#755447', 0.92, 0],
+  limestone: ['#bbad90', 0.84, 0],
+  paleConcrete: ['#c7c7bc', 0.91, 0],
+  warmConcrete: ['#b0a188', 0.89, 0],
+  brick: ['#ffffff', 0.92, 0],
   charcoal: ['#494e51', 0.68, 0.29],
   aluminum: ['#979995', 0.46, 0.48],
   trim: ['#363e43', 0.51, 0.33],
   roof: ['#6e7271', 0.91, 0],
   rooftopSteel: ['#8d9697', 0.58, 0.44],
-  glassBlue: ['#536b78', 0.22, 0.45],
-  glassGrey: ['#5c686d', 0.29, 0.34],
-  glassGreen: ['#4c6868', 0.24, 0.49],
-  glassShadow: ['#34434b', 0.26, 0.39],
-  glassPale: ['#71838a', 0.29, 0.32],
-  gtGlass: ['#466d87', 0.18, 0.54],
+  glassBlue: ['#325c76', 0.19, 0.47],
+  glassGrey: ['#5e696c', 0.32, 0.30],
+  glassGreen: ['#3e6d6b', 0.20, 0.42],
+  glassShadow: ['#253640', 0.26, 0.45],
+  glassPale: ['#7795a1', 0.14, 0.42],
+  gtGlass: ['#2d5673', 0.13, 0.55],
   gtFin: ['#333e47', 0.39, 0.52],
   araStone: ['#aa8b76', 0.85, 0.04],
   araGranite: ['#4a4545', 0.42, 0.14],
   meritzGlass: ['#487e86', 0.18, 0.42],
   meritzGranite: ['#46454a', 0.66, 0.09],
   samsungSteel: ['#9caeb5', 0.39, 0.6],
-  shopDark: ['#403b37', 0.37, 0.20],
-  shopWarm: ['#a88e71', 0.46, 0.08],
-  shopInterior: ['#51443a', 0.60, 0.06],
-  awningGreen: ['#506356', 0.85, 0],
-  awningRed: ['#70453f', 0.8, 0],
+  shopDark: ['#242b2d', 0.51, 0.12],
+  shopWarm: ['#ecc491', 0.51, 0.07],
+  shopInterior: ['#6d5040', 0.68, 0.02],
+  shopPorcelain: ['#c2c3a3', 0.42, 0.06],
+  shopGlass: ['#577784', 0.29, 0.32],
+  awningGreen: ['#355c4d', 0.85, 0],
+  awningRed: ['#853f38', 0.8, 0],
   wood: ['#826750', 0.87, 0],
   plantSoil: ['#504b3c', 0.99, 0],
   plantLeaf: ['#506444', 0.83, 0],
@@ -38,6 +40,7 @@ const palette = {
   distantLimestone: ['#ffffff', 0.83, 0.06],
   distantConcrete: ['#ffffff', 0.80, 0.06],
   sign: ['#ffffff', 0.7, 0],
+  signBlade: ['#ffffff', 0.63, 0],
 } as const
 
 export type BuildingMaterial = keyof typeof palette
@@ -79,6 +82,25 @@ function makeGrain(scene: Scene) {
   normalMap.gammaSpace = false
   normalMap.level = 0.31
   return { colorMap, normalMap }
+}
+
+function brickwork(scene: Scene) {
+  const size = 128
+  const pixels = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    const row = y >> 3
+    const stagger = row % 2 === 0 ? 0 : 8
+    for (let x = 0; x < size; x++) {
+      const offset = (x + stagger) % 128
+      const weather = grain(offset >> 4, row) * 22 + grain(x, y) * 13
+      const pointing = y % 8 === 0 || offset % 16 === 0
+      const shade = pointing ? [119, 108, 94] : [113 + weather, 64 + weather, 49 + weather]
+      pixels.set([...shade, 255], (y * size + x) * 4)
+    }
+  }
+  const map = RawTexture.CreateRGBATexture(pixels, size, size, scene, true)
+  map.name = 'Tinted and pointed masonry'
+  return map
 }
 
 const distantFacades = {
@@ -130,14 +152,20 @@ export function getBuildingMaterials(scene: Scene): Library {
   for (const key of Object.keys(distantFacades) as Array<keyof typeof distantFacades>) {
     materials[key].albedoTexture = makeDistantWall(scene, key)
   }
+  materials.brick.albedoTexture = brickwork(scene)
+  materials.shopGlass.alpha = 0.27
+  materials.shopGlass.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND
+  materials.shopGlass.environmentIntensity = 0.85
 
-  const atlas = new Texture(`${import.meta.env.BASE_URL}assets/textures/storefront-signs.png`, scene, false, true)
-  atlas.wrapU = Texture.CLAMP_ADDRESSMODE
-  atlas.wrapV = Texture.CLAMP_ADDRESSMODE
-  materials.sign.albedoTexture = atlas
-  materials.sign.emissiveTexture = atlas
-  materials.sign.emissiveColor = new Color3(0.22, 0.22, 0.22)
-  materials.shopWarm.emissiveColor = new Color3(0.09, 0.059, 0.025)
+  for (const [key, file] of [['sign', 'storefront-signs'], ['signBlade', 'storefront-blades']] as const) {
+    const atlas = new Texture(`${import.meta.env.BASE_URL}assets/textures/${file}.png`, scene, false, true)
+    atlas.wrapU = Texture.CLAMP_ADDRESSMODE
+    atlas.wrapV = Texture.CLAMP_ADDRESSMODE
+    materials[key].albedoTexture = atlas
+    materials[key].emissiveTexture = atlas
+    materials[key].emissiveColor = new Color3(0.29, 0.27, 0.24)
+  }
+  materials.shopWarm.emissiveColor = new Color3(0.23, 0.15, 0.065)
   libraries.set(scene, materials)
   return materials
 }

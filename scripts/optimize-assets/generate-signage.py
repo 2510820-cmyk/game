@@ -41,7 +41,7 @@ SIGNS = [
 ]
 
 
-def generate(destination, font_file):
+def generate(destination, blade_destination, font_file):
     @lru_cache(maxsize=None)
     def font(size):
         return ImageFont.truetype(font_file, size, index=1 if font_file.endswith(".ttc") else 0)
@@ -55,8 +55,17 @@ def generate(destination, font_file):
         accent = Image.blend(
             Image.new("RGB", (1, 1), background), Image.new("RGB", (1, 1), foreground), 0.38
         ).getpixel((0, 0))
-        pen.rounded_rectangle((left + 7, top + 8, left + 248, top + 119), 3, outline=accent, width=2)
-        pen.line((left + 20, top + 86, left + 236, top + 86), fill=accent, width=1)
+        if index in (24, 25, 26) or index % 4 == 0:
+            pen.rounded_rectangle((left + 7, top + 8, left + 248, top + 119), 3, outline=accent, width=2)
+            pen.line((left + 20, top + 86, left + 236, top + 86), fill=accent, width=1)
+        elif index % 4 == 1:
+            pen.rectangle((left + 9, top + 8, left + 13, top + 118), fill=foreground)
+            pen.line((left + 24, top + 83, left + 234, top + 83), fill=accent, width=2)
+        elif index % 4 == 2:
+            pen.rectangle((left + 7, top + 87, left + 248, top + 119), fill=accent)
+        else:
+            pen.line((left + 24, top + 17, left + 232, top + 17), fill=accent, width=2)
+            pen.line((left + 62, top + 80, left + 194, top + 80), fill=accent, width=2)
         size = 45
         while pen.textlength(title, font=font(size)) > 219:
             size -= 1
@@ -68,6 +77,24 @@ def generate(destination, font_file):
     destination.parent.mkdir(parents=True, exist_ok=True)
     atlas.save(destination, optimize=True)
 
+    blade = Image.new("RGB", (1024, 1024))
+    pen = ImageDraw.Draw(blade)
+    for index, (title, _, background, foreground) in enumerate(SIGNS):
+        left, top = index % 8 * 128, index // 8 * 256
+        pen.rectangle((left, top, left + 127, top + 255), fill=background)
+        if index % 2 == 0:
+            pen.rounded_rectangle((left + 14, top + 10, left + 113, top + 245), radius=6, outline=foreground, width=3)
+        else:
+            pen.rectangle((left + 17, top + 17, left + 21, top + 239), fill=foreground)
+            pen.rectangle((left + 106, top + 17, left + 110, top + 239), fill=foreground)
+        step = min(46, 213 / len(title))
+        start = top + 128 - step * (len(title) - 1) / 2
+        for position, letter in enumerate(title):
+            pen.text((left + 64, start + position * step), letter, font=font(int(step * 0.92)),
+                     fill=foreground, anchor="mm", stroke_width=1, stroke_fill=foreground)
+    blade_destination.parent.mkdir(parents=True, exist_ok=True)
+    blade.save(blade_destination, optimize=True)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -76,5 +103,9 @@ if __name__ == "__main__":
         "--output", type=Path,
         default=Path(__file__).resolve().parents[2] / "public/assets/textures/storefront-signs.png"
     )
+    parser.add_argument(
+        "--blade-output", type=Path,
+        default=Path(__file__).resolve().parents[2] / "public/assets/textures/storefront-blades.png"
+    )
     options = parser.parse_args()
-    generate(options.output, options.font)
+    generate(options.output, options.blade_output, options.font)

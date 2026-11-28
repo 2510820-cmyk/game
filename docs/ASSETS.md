@@ -6,8 +6,9 @@
 | 입면, 창호, 옥상, 상가와 한글 간판 | 프로젝트에서 생성한 원본 절차적 메시와 텍스처. 상점 이름은 가상의 문자열이다. |
 | 아스팔트, 보도, 가로시설, 식생 및 출입구 구조물 | 프로젝트 코드에서 생성한 원본 형상과 재질. 지도상 위치와 화면에 표현한 모델의 출처를 구분한다. |
 | 세단과 승합차 | `src/rendering/TrafficProps.ts`에서 생성한 원본 정적 소품. 실제 브랜드나 차종의 디자인을 사용하지 않았다. |
-| 표지판 글자 아틀라스 | Pillow를 사용하는 `scripts/optimize-assets/generate-signage.py`로 생성했다. 아틀라스는 Noto Sans CJK KR로 래스터화한 간판 이미지이며 글꼴 파일은 포함하지 않는다. [Noto Sans CJK 라이선스 · SIL OFL 1.1](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE) |
-| 하늘 및 환경 반사 | 프로젝트에서 생성한 절차적 하늘과 HDR 환경 맵. HDR 생성 도구는 `scripts/optimize-assets/generate-environment.py`에 있다. |
+| 상가 간판과 돌출 간판 아틀라스 | Pillow를 사용하는 `scripts/optimize-assets/generate-signage.py`의 원본 가상 점포 디자인이다. `storefront-signs.png`와 `storefront-blades.png`는 Noto Sans CJK KR로 래스터화했다. [Noto Sans CJK 라이선스 · SIL OFL 1.1](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE) |
+| 하늘 및 환경 반사 | 프로젝트에서 생성한 하늘 HDR과 OSM 건물 경계·높이를 강남역 중앙에서 투영한 유리 전용 HDR. `scripts/optimize-assets/generate-environment.py`에서 두 맵을 생성한다. |
+| 아스팔트, 보도블록과 광장 석재 | `src/rendering/PavementTextures.ts`에서 생성하는 원본 알베도, 노멀 및 ORM 타일. 알베도는 sRGB이고 노멀·ORM은 선형이다. |
 | 플레이어 3D 캐릭터와 이동 애니메이션 | Innerscene Corp의 Sam 캐릭터와 원본 Idle, Brisk Walk, Jog, Run 클립. 제작에 사용된 MakeHuman/MPFB 몸체, 스킨과 리그를 포함해 CC0 1.0으로 배포된다. [모델 원본과 배포 조건](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 `public/assets/models/player-sam.glb`는 원본 GLB에서 휴대전화 소품과 미사용 클립을 제거하고 텍스처 크기를 줄인 버전이다. `scripts/optimize-assets/prepare-player-avatar.py`에 원본과 출력 경로를 전달해 재생성할 수 있다. 게임에서 1.75m 기준 크기를 적용하며, 각 클립의 디딤발 이동량에 캐릭터의 실제 수평 속도를 맞춰 재생한다.
