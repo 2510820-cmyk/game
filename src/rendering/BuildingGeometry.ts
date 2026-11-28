@@ -179,12 +179,34 @@ export class BuildingGeometry {
     this.face(material, [a, b, c, d], [0, -1, 0])
   }
 
-  roof(ring: Point[], elevation: number, material: BuildingMaterial) {
-    const vertices: Vertex[] = ring.map(([x, z]) => [x, elevation, z])
+  roof(ring: Point[], elevation: number | ((point: Point) => number), material: BuildingMaterial, underside = false) {
+    const vertices: Vertex[] = ring.map((point) => [
+      point[0], typeof elevation === 'number' ? elevation : elevation(point), point[1],
+    ])
     const triangles = capTriangles(ring)
     if (triangles.length === 0) return
-    this.surface(material, true).append(vertices, triangles, [0, 1, 0],
+    const [a, b, c] = triangles.slice(0, 3).map(index => vertices[index])
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+    const ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+    const normal: Vertex = [
+      ac[1] * ab[2] - ac[2] * ab[1], ac[2] * ab[0] - ac[0] * ab[2], ac[0] * ab[1] - ac[1] * ab[0],
+    ]
+    if (underside) {
+      for (let i = 0; i < triangles.length; i += 3) [triangles[i], triangles[i + 2]] = [triangles[i + 2], triangles[i]]
+    }
+    const length = Math.hypot(...normal) * (underside ? -1 : 1)
+    this.surface(material, !underside).append(vertices, triangles, [normal[0] / length, normal[1] / length, normal[2] / length],
       ring.map(([x, z]) => [x * 0.39, z * 0.39]), this.sway)
+  }
+
+  roofEdge(edge: FacadeEdge, height: (point: Point) => number, depth: number, material: BuildingMaterial) {
+    const [x0, , z0] = edge.at(0, 0, 0)
+    const [x1, , z1] = edge.at(edge.length, 0, 0)
+    const top0 = height([x0, z0])
+    const top1 = height([x1, z1])
+    this.face(material, [
+      [x0, top0 - depth, z0], [x1, top1 - depth, z1], [x1, top1, z1], [x0, top0, z0],
+    ], [edge.dz, 0, -edge.dx])
   }
 
   private face(material: BuildingMaterial, points: Quad, normal: Vertex, uvs = capUv, collision = false) {

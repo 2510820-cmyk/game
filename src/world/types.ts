@@ -10,6 +10,8 @@ export interface Road {
   lanes: number
   dataSource: DataSource
   oneWay?: boolean
+  /** Distance from the first point of the original way to this fragment. */
+  distanceFromStart?: number
   widthSource?: 'osm' | 'estimated'
   lanesSource?: 'osm' | 'estimated'
   sourceNodeIds?: string[]
@@ -63,6 +65,9 @@ export interface ChunkData {
   buildings: Building[]
   /** Surveyed silhouettes beyond the playable world edge. */
   backgroundBuildings?: Building[]
+  /** Continuations of surveyed roads in the visible, non-playable surroundings. */
+  backgroundRoads?: Road[]
+  backgroundGround?: WorldBounds[]
   entrances: Entrance[]
   /** Nearby clipped road segments for placement and adjacency checks. */
   adjacentRoads?: Road[]

@@ -1,7 +1,8 @@
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
-import type { ChunkData, Point, Road } from '../world/types'
+import type { ChunkData, Point, Road, WorldBounds } from '../world/types'
+import { roadConnections, sourceRoadId } from './RoadConnections'
 import { StreetProps } from './StreetProps'
 import { StreetSurfaces, streetPalette } from './StreetSurfaces'
 
@@ -148,7 +149,7 @@ function makeRoad(
   const surface = pedestrian ? palette.sidewalk : palette.asphalt
   let traveled = 0
   const first = path[0]
-  const phaseOrigin = first ? first.from[0] * first.dx + first.from[1] * first.dz : 0
+  const phaseOrigin = road.distanceFromStart ?? (first ? first.from[0] * first.dx + first.from[1] * first.dz : 0)
   path.forEach((section, i) => {
     const leftStart = i === 0 ? at(section, 0, -half) : bendOffset(section.from, path[i - 1], section, -half)
     const rightStart = i === 0 ? at(section, 0, half) : bendOffset(section.from, path[i - 1], section, half)
@@ -214,10 +215,6 @@ function makeRoad(
     }
     traveled += section.length
   })
-}
-
-function sourceRoadId(road: Road) {
-  return road.id.split('@', 1)[0]
 }
 
 function roadIsCovered(point: Point, context: Segment[], except?: Road, padding = 0) {
@@ -334,6 +331,16 @@ function raisedPad(
   })
 }
 
+function pavedGround(geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, area: WorldBounds) {
+  const { minX, minZ, maxX, maxZ } = area
+  const ground: Point[] = [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]]
+  const uv = ground.map(([u, v]): Point => [
+    (u * east[0] + v * east[1]) / 3.52,
+    (u * north[0] + v * north[1]) / 3.52,
+  ])
+  geometry.flat(palette.sidewalk, ground, plazaY, uv)
+}
+
 function stationForecourt(
   geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, point: Point, direction: Point,
 ) {
@@ -342,11 +349,63 @@ function stationForecourt(
   geometry.flat(palette.tactile, roadStrip(section, -2.45, -2.10, -1.05, 1.05), sidewalkY + 0.006)
 }
 
+function decorateMedians(
+  chunk: ChunkData, chunkSize: number, context: Segment[], props: StreetProps,
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>,
+) {
+  const carriageways = context.filter(section => section.road.name === '강남대로' && isBoulevard(section.road))
+  for (const side of [-1, 1]) {
+    const alignment = axis(junction, [side * north[0], side * north[1]])
+    const medianAt = (distance: number): [number, number] | undefined => {
+      let innerLeft = -Infinity
+      let innerRight = Infinity
+      for (const section of carriageways) {
+        const direction = section.dx * alignment.dx + section.dz * alignment.dz
+        if (Math.abs(direction) < 0.75) continue
+        const x = section.from[0] - junction[0]
+        const z = section.from[1] - junction[1]
+        const t = (distance - x * alignment.dx - z * alignment.dz) / direction
+        if (t < 0 || t > section.length) continue
+        const [px, pz] = at(section, t, 0)
+        const offset = -(px - junction[0]) * alignment.dz + (pz - junction[1]) * alignment.dx
+        const radius = section.road.width * 0.5 / Math.abs(direction)
+        if (offset < -2.5) innerLeft = Math.max(innerLeft, offset + radius)
+        if (offset > 2.5) innerRight = Math.min(innerRight, offset - radius)
+      }
+      if (!Number.isFinite(innerLeft) || !Number.isFinite(innerRight) || innerRight - innerLeft < .80) return undefined
+      const center = (innerLeft + innerRight) / 2
+      const taper = Math.min(1, (distance - 76) / 7)
+      const halfWidth = Math.max(.12, (innerRight - innerLeft - .18) * .5 * taper)
+      return [center - halfWidth, center + halfWidth]
+    }
+
+    for (let distance = 77; distance < 130; distance += 4) {
+      const nextDistance = distance + 4
+      const initial = medianAt(distance)
+      const next = medianAt(nextDistance)
+      if (!initial || !next) continue
+      const middle = at(alignment, distance + 2, (initial[0] + initial[1] + next[0] + next[1]) / 4)
+      if (!belongsToChunk(middle, chunk, chunkSize)) continue
+      raisedPad(geometry, palette, [
+        at(alignment, distance, initial[0]), at(alignment, nextDistance, next[0]),
+        at(alignment, nextDistance, next[1]), at(alignment, distance, initial[1]),
+      ], sidewalkY)
+      if (distance % 12 === 5 && distance >= 89) {
+        props.medianRail(middle[0], middle[1], Math.atan2(-alignment.dz, alignment.dx), 3.3)
+      }
+      if (distance === 85) {
+        props.busPrioritySign(middle[0], middle[1], Math.atan2(alignment.dx, alignment.dz) + Math.PI)
+      }
+    }
+  }
+}
+
 function populateStreets(
   chunk: ChunkData, context: Segment[], sectionList: Segment[], props: StreetProps,
   geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, chunkSize: number, lod: number,
 ) {
   const placed: Point[] = []
+  decorateMedians(chunk, chunkSize, context, props, geometry, palette)
   const closeToBuilding = (p: Point) => chunk.buildings.some(building => pointInFootprint(p, building.footprint))
   const freeSpot = (point: Point, radius: number) =>
     belongsToChunk(point, chunk, chunkSize)
@@ -423,8 +482,10 @@ function populateStreets(
     const alignment = axis(crossing.center, crossing.direction)
     const signal = at(alignment, -2.7, -crossing.halfWidth - 1)
     if (freeSpot(signal, 2)) {
-      const name = crossing.direction === north || crossing.direction[1] < -0.85 ? '강남대로' : '테헤란로'
-      props.signal(signal[0], signal[1], Math.atan2(crossing.direction[0], crossing.direction[1]) + Math.PI, name)
+      const [x, z] = crossing.direction
+      const eastward = x * east[0] + z * east[1]
+      const direction = eastward > .7 ? 'west' : eastward < -.7 ? 'east' : z > 0 ? 'south' : 'north'
+      props.signal(signal[0], signal[1], Math.atan2(x, z) + Math.PI, direction)
       const offset = -crossing.halfWidth - 1
       raisedPad(geometry, palette, roadStrip(alignment, -3.05, -2.35, offset - 0.35, offset + 0.35), sidewalkY + 0.001)
       placed.push(signal)
@@ -467,18 +528,22 @@ export function buildStreets(
   const palette = streetPalette(scene)
   const x = chunk.x * chunkSize
   const z = chunk.z * chunkSize
-  const ground: Point[] = [[x, z], [x + chunkSize, z], [x + chunkSize, z + chunkSize], [x, z + chunkSize]]
   // Plaza paving fills setbacks and unmapped sidewalk areas below both the curbs and roadway.
-  const groundUV = ground.map(([u, v]): Point => [
-    (u * east[0] + v * east[1]) / 3.52,
-    (u * north[0] + v * north[1]) / 3.52,
-  ])
-  geometry.flat(palette.sidewalk, ground, plazaY, groundUV)
+  const ground = { minX: x, minZ: z, maxX: x + chunkSize, maxZ: z + chunkSize }
+  const background = chunk.backgroundGround ?? []
+  for (const area of [ground, ...background]) pavedGround(geometry, palette, area)
   const sectionList = segments(chunk.roads)
   const surroundings = chunk.adjacentRoads ?? []
   const surroundingIds = new Set(surroundings.map(sourceRoadId))
-  const context = segments([...surroundings, ...chunk.roads.filter(road => !surroundingIds.has(sourceRoadId(road)))])
+  const contextRoads = [...surroundings, ...chunk.roads.filter(road => !surroundingIds.has(sourceRoadId(road)))]
+  const context = segments(contextRoads)
+  for (const { center, outline } of roadConnections(contextRoads.filter(road => !isPedestrian(road)))) {
+    if (belongsToChunk(center, chunk, chunkSize)) geometry.flat(palette.asphalt, outline, roadY - 0.006)
+  }
   for (const road of chunk.roads) makeRoad(geometry, palette, road, lod)
+  for (const road of chunk.backgroundRoads ?? []) {
+    if (!isPedestrian(road)) makeRoad(geometry, palette, road, Math.max(lod, 1))
+  }
   if (belongsToChunk(junction, chunk, chunkSize)) {
     for (const ring of junctionDeck) geometry.flat(palette.asphalt, ring, roadY - 0.003)
     // Infill the unmapped asphalt between divided approaches, leaving their outer surveyed edges intact.

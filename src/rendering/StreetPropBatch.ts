@@ -61,6 +61,16 @@ export class StreetPropBatch {
       Quaternion.RotationYawPitchRoll(yaw, pitch, roll), tint, region)
   }
 
+  addQuad(material: Material, points: [Vector3, Vector3, Vector3, Vector3]) {
+    const face = new VertexData()
+    face.positions = points.flatMap(({ x, y, z }) => [x, y, z])
+    face.indices = [0, 1, 2, 0, 2, 3]
+    face.uvs = [0, 0, 1, 0, 1, 1, 0, 1]
+    face.normals = []
+    VertexData.ComputeNormals(face.positions, face.indices, face.normals)
+    this.add(face, material, Vector3.ZeroReadOnly, Vector3.One())
+  }
+
   finish(scene: Scene, parent: TransformNode, shadows?: ShadowGenerator, collision?: Material) {
     for (const [material, bucket] of this.buckets) {
       const mesh = new Mesh(`${parent.name}/${material.name}`, scene, parent)

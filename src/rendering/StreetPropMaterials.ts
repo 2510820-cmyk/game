@@ -110,6 +110,11 @@ function createStreetPropMaterials(scene: Scene) {
   glazing.alpha = .43
   glazing.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND
 
+  const canopyGlass = pbr('subway-vault-glass', '#98bac3', .21, .06)
+  canopyGlass.alpha = .26
+  canopyGlass.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND
+  canopyGlass.backFaceCulling = false
+
   const sign = pbr('street-name-sign', '#ffffff', .65)
   sign.albedoTexture = new Texture(import.meta.env.BASE_URL + 'assets/textures/storefront-signs.png', scene)
   sign.emissiveTexture = sign.albedoTexture
@@ -130,7 +135,7 @@ function createStreetPropMaterials(scene: Scene) {
   const darkGreen = pbr('inactive-green-light', '#173d34', .53)
 
   return {
-    bark, leaves, glazing, sign, exitNumber, lens, red, green, darkRed, darkGreen,
+    bark, leaves, glazing, canopyGlass, sign, exitNumber, lens, red, green, darkRed, darkGreen,
     pole: pbr('painted-galvanized-steel', '#6a7779', .57, .52),
     lightSteel: pbr('brushed-metal', '#a6b0ae', .43, .68),
     iron: pbr('blackened-metal', '#333e3f', .73, .41),
@@ -141,6 +146,8 @@ function createStreetPropMaterials(scene: Scene) {
     step: pbr('worn-metro-stone', '#a3a5a1', .84),
     stairwell: pbr('metro-stairwell', '#283230', .96),
     roof: pbr('metro-canopy', '#4c666a', .42, .52),
+    vaultSteel: pbr('subway-vault-blue-steel', '#42687c', .48, .46),
+    ivory: pbr('transit-satin-ivory', '#d9deda', .66, .16),
     frame: pbr('sign-frame', '#173e35', .5, .12),
     dirt: pbr('tree-bed', '#6a5750', .98),
     wood: pbr('oiled-bench-slats', '#987555', .77),

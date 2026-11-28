@@ -11,6 +11,8 @@ interface FacadeStyle {
   glass: [BuildingMaterial, BuildingMaterial, BuildingMaterial]
   rhythm: number
   glazed: boolean
+  finDepth?: number
+  compactWindows?: boolean
 }
 
 const styles: FacadeStyle[] = [
@@ -27,6 +29,34 @@ const styles: FacadeStyle[] = [
   { wall: 'charcoal', frame: 'aluminum', podium: 'charcoal',
     glass: ['glassGreen', 'glassBlue', 'glassPale'], rhythm: 1.85, glazed: true },
 ]
+
+const gtStyle: FacadeStyle = {
+  wall: 'gtFin', frame: 'gtFin', podium: 'araGranite',
+  glass: ['gtGlass', 'glassBlue', 'glassShadow'], rhythm: 1.55, glazed: true, finDepth: 0.51,
+}
+const meritzGlassStyle: FacadeStyle = {
+  wall: 'meritzGlass', frame: 'aluminum', podium: 'meritzGranite',
+  glass: ['meritzGlass', 'glassGreen', 'glassGrey'], rhythm: 2.85, glazed: true,
+}
+const meritzStoneStyle: FacadeStyle = {
+  wall: 'meritzGranite', frame: 'trim', podium: 'meritzGranite',
+  glass: ['glassGrey', 'glassShadow', 'glassGrey'], rhythm: 4.8, glazed: false, compactWindows: true,
+}
+const samsungVertical: FacadeStyle = {
+  wall: 'charcoal', frame: 'samsungSteel', podium: 'limestone',
+  glass: ['glassBlue', 'glassGrey', 'glassPale'], rhythm: 1.65, glazed: true, finDepth: 0.28,
+}
+const samsungHorizontal: FacadeStyle = {
+  wall: 'glassGrey', frame: 'samsungSteel', podium: 'limestone',
+  glass: ['glassPale', 'glassGrey', 'glassBlue'], rhythm: 4.95, glazed: true,
+}
+const araStyle: FacadeStyle = {
+  wall: 'araStone', frame: 'araGranite', podium: 'araGranite',
+  glass: ['glassGrey', 'glassGreen', 'glassShadow'], rhythm: 2.9, glazed: false,
+}
+const araGlazing: FacadeStyle = {
+  ...araStyle, wall: 'glassGreen', frame: 'araGranite', rhythm: 2.6, glazed: true,
+}
 
 const shopSigns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 23, 27, 29, 30, 31]
 const officeSigns = [16, 17, 22, 28]
@@ -79,11 +109,11 @@ function upperFacade(
   const bayCount = Math.max(1, Math.round(edge.length / style.rhythm))
   const bayWidth = edge.length / bayCount
   const floorHeight = (to - from) / levels
-  const reveal = style.glazed ? 0.078 : Math.min(0.42, bayWidth * 0.18)
+  const reveal = style.compactWindows ? bayWidth * 0.32 : style.glazed ? 0.078 : Math.min(0.42, bayWidth * 0.18)
   for (let floor = 0; floor < levels; floor++) {
     const sill = from + floor * floorHeight
     const lower = sill + floorHeight * (style.glazed ? 0.15 : 0.24)
-    const upper = sill + floorHeight * (style.glazed ? 0.96 : 0.85)
+    const upper = sill + floorHeight * (style.compactWindows ? 0.63 : style.glazed ? 0.96 : 0.85)
 
     for (let bay = 0; bay < bayCount; bay++) {
       const left = bay * bayWidth + reveal
@@ -104,21 +134,26 @@ function upperFacade(
       }
     }
 
-    if (style.glazed || floor % 3 === 0) {
+    if (!style.finDepth && (style.glazed || floor % 3 === 0)) {
       geometry.box(edge, 0, edge.length, sill + 0.012, sill + 0.1, 0, style.glazed ? 0.16 : 0.12, style.frame)
     }
   }
 
-  if (lod === 0 && style.glazed) {
+  if (style.glazed && (lod === 0 || style.finDepth)) {
+    const depth = style.finDepth ?? 0.21
     for (let bay = 0; bay <= bayCount; bay++) {
       const offset = bay * bayWidth
       if (geometry.sway) {
         for (let floor = 0; floor < levels; floor++) {
           const bottom = from + floor * floorHeight
-          geometry.panel(edge, offset - 0.06, offset + 0.06, bottom, bottom + floorHeight, 0.16, style.frame)
+          if (style.finDepth) {
+            geometry.box(edge, offset - 0.076, offset + 0.076, bottom, bottom + floorHeight, 0.08, depth, style.frame)
+          } else {
+            geometry.panel(edge, offset - 0.06, offset + 0.06, bottom, bottom + floorHeight, 0.16, style.frame)
+          }
         }
       } else {
-        geometry.box(edge, offset - 0.057, offset + 0.057, from, to, 0, 0.21, style.frame)
+        geometry.box(edge, offset - 0.057, offset + 0.057, from, to, 0, depth, style.frame)
       }
     }
     geometry.box(edge, 0, edge.length, to - 0.065, to + 0.049, 0, 0.19, style.frame)
@@ -270,6 +305,86 @@ function roofFurniture(geometry: BuildingGeometry, roofEdges: FacadeEdge[], heig
   }
 }
 
+function interpolate(a: Point, b: Point, weight: number): Point {
+  return [a[0] + (b[0] - a[0]) * weight, a[1] + (b[1] - a[1]) * weight]
+}
+
+function meritzFacade(
+  geometry: BuildingGeometry, ring: Point[], main: FacadeEdge, podium: number,
+  height: number, ground: number, levels: number, seed: number, lod: number,
+) {
+  const [a, b, c, d] = ring.map((_, index) => ring[(main.index + index) % ring.length])
+  const seamA = interpolate(a, d, 0.68)
+  const seamB = interpolate(b, c, 0.68)
+  const glassRing = [a, b, seamB, seamA]
+  const graniteRing = [seamA, seamB, c, d]
+  const officeRoof = height * 0.76
+  const stoneRoof = height * 0.91
+  geometry.roof(glassRing, officeRoof, 'roof')
+  geometry.roof(graniteRing, stoneRoof, 'roof')
+  const glassWalls = edges(glassRing)
+  for (const wall of glassWalls) {
+    if (wall.index === 2) continue
+    geometry.panel(wall, 0, wall.length, 0.02, officeRoof, 0, meritzGlassStyle.wall, true)
+    lobbyFacade(geometry, wall, meritzGlassStyle, ground, podium, wall.index === 0, lod)
+    upperFacade(geometry, wall, meritzGlassStyle, podium, officeRoof, Math.round(levels * 0.76), seed, lod)
+  }
+  for (const wall of edges(graniteRing)) {
+    const lower = wall.index === 0 ? officeRoof : podium
+    geometry.panel(wall, 0, wall.length, wall.index === 0 ? lower : 0.02, stoneRoof, 0, meritzStoneStyle.wall, true)
+    upperFacade(geometry, wall, meritzStoneStyle, lower, stoneRoof,
+      Math.max(1, Math.round(levels * (stoneRoof - lower) / height)), seed, lod)
+  }
+
+  // The inclined canopy projects forward above the dark core and its open upper terrace.
+  const canopyFrontA = interpolate(a, d, 0.41)
+  const canopyFrontB = interpolate(b, c, 0.41)
+  const canopy = [canopyFrontA, canopyFrontB, c, d]
+  const depth = (d[0] - canopyFrontA[0]) * -main.dz + (d[1] - canopyFrontA[1]) * main.dx
+  const rise = ([x, z]: Point) => height - 9
+    + 9 * ((x - canopyFrontA[0]) * -main.dz + (z - canopyFrontA[1]) * main.dx) / depth
+  geometry.roof(canopy, rise, 'meritzGranite')
+  geometry.roof(canopy, point => rise(point) - 0.95, 'meritzGranite', true)
+  for (const wall of edges(canopy)) {
+    geometry.roofEdge(wall, rise, 0.95, 'meritzGranite')
+  }
+  const stoneBack = edges(graniteRing)[2]
+  for (const distance of [1.6, stoneBack.length - 3.3]) {
+    const [x, , z] = stoneBack.at(distance, stoneRoof, -0.28)
+    geometry.box(stoneBack, distance, distance + 1.7, stoneRoof, rise([x, z]) - 0.92, -1.95, -0.28, 'meritzGranite')
+  }
+}
+
+function araFacade(
+  geometry: BuildingGeometry, wall: FacadeEdge, podium: number, height: number, levels: number,
+  seed: number, frontage: boolean, lod: number,
+) {
+  if (wall.length < 5) {
+    upperFacade(geometry, wall, araGlazing, podium, height, levels, seed, lod)
+    return
+  }
+  const glassWidth = wall.length * (frontage ? 0.38 : 0.52)
+  const glassStart = frontage ? wall.length - glassWidth : 0
+  const glassEnd = glassStart + glassWidth
+  const [ax, , az] = wall.at(glassStart, 0, 0)
+  const [bx, , bz] = wall.at(glassEnd, 0, 0)
+  const channel = new FacadeEdge([ax, az], [bx, bz], wall.index)
+  geometry.panel(channel, 0, channel.length, podium, height, 0.033, 'glassGreen')
+  upperFacade(geometry, channel, araGlazing, podium, height, levels, seed, lod)
+  const stoneStart = frontage ? 0 : glassEnd
+  const stoneEnd = frontage ? glassStart : wall.length
+  const glassBase = podium + (height - podium) * (frontage ? 0.21 : 0.31)
+  geometry.panel(wall, stoneStart, stoneEnd, podium, glassBase, 0.042, 'glassBlue')
+  for (let course = 0; course < levels; course++) {
+    const sill = glassBase + (height - glassBase) * course / levels
+    geometry.panel(wall, stoneStart, stoneEnd, sill, sill + 0.048, 0.039, 'araGranite')
+  }
+  if (lod === 0) {
+    geometry.box(wall, glassStart - 0.065, glassStart + 0.086, podium, height, 0.014, 0.24, 'araGranite')
+    geometry.box(wall, glassEnd - 0.065, glassEnd + 0.086, podium, height, 0.014, 0.24, 'araGranite')
+  }
+}
+
 function constructBuilding(geometry: BuildingGeometry, building: Building, roads: Road[], lod: number) {
   const footprint = cleanFootprint(building.footprint)
   if (footprint.length < 3) return
@@ -277,11 +392,15 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
   const height = Math.max(2.7, building.height)
   const ground = 0.16
   const seed = hash(building.id)
-  const office = building.name === '삼성전자 서초사옥' || building.name === '메리츠타워'
-  const streetFloor = office ? 5.7 : building.name === '아라타워' ? 4.81 : 3.49 + variation(seed ^ 715) * 1.16
+  const samsung = building.name === '삼성전자 서초사옥'
+  const meritz = building.name === '메리츠타워'
+  const ara = building.name === '아라타워'
+  const office = samsung || meritz
+  const streetFloor = office ? 5.7 : ara ? 6.15 : 3.49 + variation(seed ^ 715) * 1.16
   const podium = Math.min(height - 0.19, height >= 7 ? streetFloor : height - 0.21)
   const curved = building.name === 'GT타워'
-  const style = styles[curved ? 5 : office ? 0 : height > 49 ? [0, 2, 5][seed % 3] : seed % styles.length]
+  const baseStyle = curved ? gtStyle : ara ? araStyle : samsung ? samsungVertical
+    : styles[height > 49 ? [0, 2, 5][seed % 3] : seed % styles.length]
   const levels = Math.max(1, Math.round(building.levels) - 1)
   if (curved) {
     geometry.sway = (elevation) => {
@@ -296,11 +415,17 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
     return (first === second ? 0 : first - second) + (b.length - a.length) * 0.23
   })[0]
 
+  if (meritz && footprint.length === 4 && main && height > 30) {
+    meritzFacade(geometry, footprint, main, podium, height, ground, levels, seed, Math.min(lod, 1))
+    return
+  }
+
   geometry.roof(footprint, height, 'roof')
   for (const wall of walls) {
+    const style = samsung && Math.abs(wall.dx) > Math.abs(wall.dz) ? samsungHorizontal : baseStyle
     const exposure = frontageScores.get(wall)!
     const frontage = wall === main || exposure < 13
-    if (lod >= 2 && !curved) {
+    if (lod >= 2 && !curved && !ara) {
       const material = style.glazed ? 'distantCurtain' : seed % 2 ? 'distantLimestone' : 'distantConcrete'
       const tiles: Point = [Math.max(1, Math.round(wall.length / style.rhythm)), Math.max(1, levels)]
       geometry.panel(wall, 0, wall.length, 0.02, podium, 0, style.podium)
@@ -317,11 +442,12 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
     } else {
       geometry.panel(wall, 0, wall.length, 0.02, height, 0, style.wall, true)
     }
-    if (office) lobbyFacade(geometry, wall, style, ground, podium, wall === main, lod)
+    if (office || (ara && wall === main)) lobbyFacade(geometry, wall, style, ground, podium, wall === main, lod)
     else storefront(geometry, wall, style, ground, podium, seed, frontage, exposure, lod)
     if (wall.length > 1.4 && lod < 2) {
       geometry.box(wall, 0, wall.length, podium - 0.077, podium + 0.072, 0, 0.16, style.frame)
-      upperFacade(geometry, wall, style, podium + 0.076, height, levels, seed, lod)
+      if (ara) araFacade(geometry, wall, podium + 0.076, height, levels, seed, wall === main, lod)
+      else upperFacade(geometry, wall, style, podium + 0.076, height, levels, seed, lod)
     }
 
     if (!office && lod === 0 && wall === main && podium > 3 && wall.length > 10 && levels > 2) {

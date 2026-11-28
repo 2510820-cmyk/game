@@ -103,4 +103,35 @@ describe('static Gangnam world', () => {
       expect([...axis.values()].some(sides => sides.size === 2)).toBe(true)
     }
   })
+
+  it('continues both carriageways of each boulevard arm beyond the playable edge', () => {
+    const main = chunks.flatMap(chunk => chunk.roads).filter(road => road.kind === 'primary')
+    const backdrop = chunks.flatMap(chunk => chunk.backgroundRoads ?? []).filter(road => road.kind === 'primary')
+    const edgeArms = new Set<string>()
+    let exits = 0
+    for (const road of main) {
+      for (const index of [0, road.points.length - 1]) {
+        const [x, z] = road.points[index]
+        if (Math.abs(x) !== CHUNK_SIZE && Math.abs(z) !== CHUNK_SIZE) continue
+        edgeArms.add(Math.abs(x) === CHUNK_SIZE ? (x < 0 ? 'west' : 'east') : (z < 0 ? 'south' : 'north'))
+        const nodeId = road.sourceNodeIds?.[index]
+        const continuation = backdrop.find(candidate =>
+          candidate.name === road.name && candidate.width === road.width && candidate.sourceNodeIds?.includes(nodeId!),
+        )
+        expect(continuation).toBeDefined()
+        const continuationIndex = continuation!.sourceNodeIds!.indexOf(nodeId!)
+        expect(continuation!.points[continuationIndex]).toEqual([x, z])
+        const before = index === 0 ? continuation! : road
+        const after = index === 0 ? road : continuation!
+        const beforeLength = before.points.slice(1).reduce((distance, [nextX, nextZ], i) => {
+          const [previousX, previousZ] = before.points[i]
+          return distance + Math.hypot(nextX - previousX, nextZ - previousZ)
+        }, 0)
+        expect(Math.abs(before.distanceFromStart! + beforeLength - after.distanceFromStart!)).toBeLessThan(0.06)
+        exits++
+      }
+    }
+    expect(edgeArms).toEqual(new Set(['west', 'east', 'south', 'north']))
+    expect(exits).toBe(8)
+  })
 })

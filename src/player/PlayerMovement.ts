@@ -1,0 +1,122 @@
+import "@babylonjs/core/Collisions/collisionCoordinator";
+import { Ray } from "@babylonjs/core/Culling/ray";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+import type { WorldManifest } from "../world/types";
+
+export const EYE_HEIGHT = 1.70;
+export const WORLD_EDGE_MARGIN = 2;
+export const WALK_SPEED = 1.65;
+export const RUN_SPEED = 4.15;
+
+export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export const angleDelta = (target: number, current: number) =>
+  Math.atan2(Math.sin(target - current), Math.cos(target - current));
+
+export function movementAxes(keys: ReadonlySet<string>) {
+  return {
+    forward: Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown")),
+    strafe: Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft")),
+    sprint: keys.has("ShiftLeft") || keys.has("ShiftRight"),
+  };
+}
+
+export class PlayerMovement {
+  private readonly collider: Mesh;
+  private readonly velocity = new Vector3();
+  private readonly desiredVelocity = new Vector3();
+  private readonly displacement = new Vector3();
+  private readonly floorRay = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), 1.2);
+  private floorHeight = 0;
+  private floorSampleX = Infinity;
+  private floorSampleZ = Infinity;
+  yaw: number;
+  speed = 0;
+
+  constructor(private readonly scene: Scene, private readonly manifest: WorldManifest) {
+    const [x, z] = manifest.spawn.position;
+    this.yaw = manifest.spawn.heading;
+    this.collider = new Mesh("player-ellipsoid", scene);
+    this.collider.isVisible = false;
+    this.collider.isPickable = false;
+    this.collider.ellipsoid.set(0.34, 0.74, 0.34);
+    this.collider.ellipsoidOffset.set(0, 0.76, 0);
+    this.collider.position.set(x, 0, z);
+  }
+
+  get position() {
+    return this.collider.position;
+  }
+
+  get gait() {
+    if (this.speed <= 0.10) return "idle";
+    return this.speed > (WALK_SPEED + RUN_SPEED) / 2 ? "run" : "walk";
+  }
+
+  initialize() {
+    this.updateFloor();
+    this.position.y = this.floorHeight;
+  }
+
+  update(keys: ReadonlySet<string>, heading: number, firstPerson: boolean, dt: number) {
+    if (dt <= 0) return;
+    const { forward, strafe, sprint } = movementAxes(keys);
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
+    const targetSpeed = sprint ? RUN_SPEED : WALK_SPEED;
+    this.desiredVelocity.set(sin * forward + cos * strafe, 0, cos * forward - sin * strafe);
+    const moving = this.desiredVelocity.lengthSquared() > 0;
+    if (moving) this.desiredVelocity.normalize().scaleInPlace(targetSpeed);
+    const response = 1 - Math.exp(-(moving ? 10 : 14) * dt);
+    Vector3.LerpToRef(this.velocity, this.desiredVelocity, response, this.velocity);
+    if (!moving && this.velocity.lengthSquared() < 0.0025) this.velocity.setAll(0);
+
+    const p = this.position;
+    const previousX = p.x;
+    const previousZ = p.z;
+    const b = this.manifest.bounds;
+    this.displacement.set(
+      clamp(p.x + this.velocity.x * dt, b.minX + WORLD_EDGE_MARGIN, b.maxX - WORLD_EDGE_MARGIN) - p.x,
+      0,
+      clamp(p.z + this.velocity.z * dt, b.minZ + WORLD_EDGE_MARGIN, b.maxZ - WORLD_EDGE_MARGIN) - p.z,
+    );
+    if (this.displacement.lengthSquared() > 0) {
+      this.collider.computeWorldMatrix(true);
+      this.collider.moveWithCollisions(this.displacement);
+    }
+
+    const dx = p.x - previousX;
+    const dz = p.z - previousZ;
+    const actualSpeed = Math.hypot(dx, dz) / dt;
+    this.speed += (actualSpeed - this.speed) * (1 - Math.exp(-17 * dt));
+    if (firstPerson || (moving && actualSpeed > 0.10)) {
+      const facing = firstPerson ? heading : Math.atan2(dx, dz);
+      this.yaw += angleDelta(facing, this.yaw) * (1 - Math.exp(-14 * dt));
+    }
+
+    if (Math.hypot(p.x - this.floorSampleX, p.z - this.floorSampleZ) >= 0.16) this.updateFloor();
+    p.y += (this.floorHeight - p.y) * (1 - Math.exp(-18 * dt));
+  }
+
+  private updateFloor() {
+    const p = this.position;
+    this.floorSampleX = p.x;
+    this.floorSampleZ = p.z;
+    this.floorRay.origin.set(p.x, p.y + 0.34, p.z);
+    const floor = this.scene.pickWithRay(this.floorRay, mesh =>
+      mesh.isEnabled() && (mesh.name === "ground-beyond-slice" ||
+        (mesh.name.startsWith("streets ") && / (pavers|asphalt)$/.test(mesh.name))),
+    );
+    this.floorHeight = floor?.pickedPoint?.y ?? this.floorHeight;
+  }
+
+  stop() {
+    this.velocity.setAll(0);
+    this.speed = 0;
+  }
+
+  dispose() {
+    this.collider.dispose();
+  }
+}

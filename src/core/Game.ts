@@ -1,9 +1,10 @@
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { ExploreCamera } from "../camera/ExploreCamera";
 import { ExploreInput } from "../input/ExploreInput";
+import { PlayerAvatar } from "../player/PlayerAvatar";
+import { EYE_HEIGHT } from "../player/PlayerMovement";
 import { configureLighting } from "../rendering/LightingSystem";
 import { ChunkLoader } from "../world/ChunkLoader";
 import { WorldManager } from "../world/WorldManager";
@@ -15,6 +16,7 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 }
 
 const directions = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
+const cameraLabels = { third: "3인칭 시점", first: "1인칭 시점", fly: "자유 시점" };
 
 export class Game {
   private readonly canvas = element<HTMLCanvasElement>("viewport");
@@ -26,6 +28,7 @@ export class Game {
   private scene?: Scene;
   private world?: WorldManager;
   private explorer?: ExploreCamera;
+  private avatar?: PlayerAvatar;
   private input?: ExploreInput;
   private playing = false;
   private elapsedSinceTelemetry = 0;
@@ -57,7 +60,10 @@ export class Game {
     const world = this.world;
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), () => {
       explorer.toggle();
+      this.updateAvatar(0);
       this.updateControls();
+      this.updateTelemetry();
+      shadows.getShadowMap()?.resetRefreshCounter();
     });
     const input = this.input;
 
@@ -71,6 +77,11 @@ export class Game {
     }, { signal: this.events.signal });
 
     await world.chunks.initialize(...manifest.spawn.position);
+    explorer.initialize();
+    this.avatar = await PlayerAvatar.load(scene);
+    for (const mesh of this.avatar.meshes) shadows.addShadowCaster(mesh, false);
+    this.updateAvatar(0);
+
     const lastShadowPosition = new Vector3(Infinity, Infinity, Infinity);
     let lastShadowYaw = Infinity;
     let lastShadowPitch = Infinity;
@@ -80,7 +91,10 @@ export class Game {
       if (!this.playing && now - lastRenderAt < 140) return;
       lastRenderAt = now;
       const dt = Math.min(engine.getDeltaTime() / 1000, 0.10);
-      if (this.playing) explorer.update(input, dt);
+      if (this.playing) {
+        explorer.update(input, dt);
+        this.updateAvatar(dt);
+      }
       const { position, rotation } = explorer.camera;
       if (Vector3.DistanceSquared(position, lastShadowPosition) > 0.09
           || Math.abs(rotation.y - lastShadowYaw) > 0.035
@@ -94,7 +108,7 @@ export class Game {
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {
         this.elapsedSinceTelemetry = 0;
-        const p = explorer.camera.position;
+        const p = explorer.anchor;
         world.chunks.update(p.x, p.z, explorer.velocity.x, explorer.velocity.z);
         this.updateTelemetry();
       }
@@ -102,6 +116,7 @@ export class Game {
     await scene.whenReadyAsync();
     engine.resize();
     shadows.getShadowMap()?.resetRefreshCounter();
+    this.canvas.dataset.avatarReady = "true";
     this.canvas.dataset.ready = "true";
     this.status.hidden = true;
     this.startButton.disabled = false;
@@ -111,6 +126,7 @@ export class Game {
   private pause() {
     this.playing = false;
     this.explorer?.stop();
+    this.updateAvatar(0);
     this.input?.stop();
     this.container.dataset.playing = "false";
     element("menu").hidden = false;
@@ -125,7 +141,7 @@ export class Game {
     element("reticle").hidden = !this.playing;
     element("hud").hidden = !this.playing;
     this.touch.hidden = !this.playing || !touchDisplay;
-    element("mode").textContent = flying ? "자유 시점" : "도보 시점";
+    element("mode").textContent = cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying;
   }
@@ -133,12 +149,23 @@ export class Game {
   private updateTelemetry() {
     if (!this.explorer || !this.world) return;
     const camera = this.explorer.camera;
-    const p = camera.position;
-    this.canvas.dataset.position = [p.x, p.y, p.z].map(axis => axis.toFixed(2)).join(",");
+    const p = this.explorer.anchor;
+    const eyeY = this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
+    this.canvas.dataset.position = [p.x, eyeY, p.z].map(axis => axis.toFixed(2)).join(",");
+    this.canvas.dataset.camera = camera.position.asArray().map(axis => axis.toFixed(2)).join(",");
+    this.canvas.dataset.speed = this.explorer.player.speed.toFixed(2);
+    this.canvas.dataset.gait = this.explorer.player.gait;
     this.canvas.dataset.chunks = String(this.world.chunks.size);
     const angle = ((camera.rotation.y * 180 / Math.PI) % 360 + 360) % 360;
     const heading = directions[Math.round(angle / 45) % directions.length];
     element("compass").textContent = `${heading} ${Math.round(angle) % 360}°`;
+  }
+
+  private updateAvatar(dt: number) {
+    if (!this.avatar || !this.explorer) return;
+    const { player, mode } = this.explorer;
+    this.avatar.setVisible(mode === "third");
+    this.avatar.update(player.position, player.yaw, player.speed, dt);
   }
 
   reportError(error: unknown) {
@@ -152,6 +179,8 @@ export class Game {
   dispose() {
     this.events.abort();
     this.input?.dispose();
+    this.avatar?.dispose();
+    this.explorer?.dispose();
     this.world?.chunks.dispose();
     this.scene?.dispose();
     this.engine?.dispose();

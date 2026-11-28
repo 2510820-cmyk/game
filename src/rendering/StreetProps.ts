@@ -4,6 +4,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Entrance } from '../world/types'
 import { StreetPropBatch, type TextureRegion } from './StreetPropBatch'
+import { getGangnamWayfinding, region, type WayfindingKey } from './GangnamWayfinding'
 import { getStreetPropMaterials, seededRandom } from './StreetPropMaterials'
 
 const sidewalk = .15
@@ -103,7 +104,7 @@ export class StreetProps {
     }
   }
 
-  signal(x: number, z: number, angle: number, roadName?: string) {
+  signal(x: number, z: number, angle: number, direction: WayfindingKey) {
     const local = frame(x, z, angle)
     const mat = this.mat
     const geometry = this.batch
@@ -129,10 +130,34 @@ export class StreetProps {
     geometry.addBox(mat.iron, local(.23, 2.67, -.08), new Vector3(.32, .66, .31), angle)
     geometry.addPipe(!activeGreen ? mat.green : mat.darkGreen, local(.23, 2.53, -.21), local(.23, 2.53, -.25), .16)
     geometry.addPipe(activeGreen ? mat.red : mat.darkRed, local(.23, 2.80, -.21), local(.23, 2.80, -.25), .16)
-    const sign = roadName?.includes('강남대로') || (!roadName && !activeGreen) ? 26 : 25
-    geometry.addBox(mat.frame, local(1.42, 5.92, -.04), new Vector3(1.43, .73, .09), angle)
-    geometry.addPlate(mat.sign, local(1.42, 5.92, -.088), 1.41, .705, angle, 0, 0, undefined, signRegion(sign))
-    geometry.addPlate(mat.sign, local(1.42, 5.92, .008), 1.41, .705, angle + Math.PI, 0, 0, undefined, signRegion(sign))
+    const wayfinding = getGangnamWayfinding(this.scene)
+    geometry.addBox(mat.frame, local(1.56, 5.88, -.05), new Vector3(2.12, 1.08, .09), angle)
+    geometry.addPlate(wayfinding, local(1.56, 5.88, -.098), 2.08, 1.04, angle, 0, 0, undefined, region(direction))
+  }
+
+  busPrioritySign(x: number, z: number, angle: number) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    geometry.addPipe(mat.pole, local(0, 0, 0), local(0, 3.49, 0), .12)
+    geometry.addBox(mat.timetableInk, local(0, 3.17, -.03), new Vector3(1.22, .63, .068), angle)
+    geometry.addPlate(getGangnamWayfinding(this.scene), local(0, 3.17, -.069), 1.19, .595,
+      angle, 0, 0, undefined, region('bus'))
+  }
+
+  medianRail(x: number, z: number, angle: number, length: number) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    for (const height of [.35, .73]) {
+      geometry.addPipe(mat.iron, local(-length / 2, height, 0), local(length / 2, height, 0), .043)
+    }
+    for (const along of [-length / 2, 0, length / 2]) {
+      geometry.addPipe(mat.iron, local(along, 0, 0), local(along, .78, 0), .080)
+      if (along !== 0) {
+        geometry.addBox(mat.amber, local(along, .695, 0), new Vector3(.102, .11, .115), angle)
+      }
+    }
   }
 
   bollard(x: number, z: number) {
@@ -213,6 +238,9 @@ export class StreetProps {
     const local = frame(x, z, angle)
     const mat = this.mat
     const geometry = this.batch
+    const ref = Number(entrance.ref ?? entrance.name.match(/(\d+)번/)?.[1])
+    const barrelVault = ref === 8 || ref === 11 || ref === 12
+    const canopyFrame = barrelVault ? (ref === 11 ? mat.lightSteel : mat.vaultSteel) : mat.pole
     const slab = (material: typeof mat.granite, u: number, y: number, v: number, w: number, h: number, d: number) =>
       geometry.addBox(material, local(u, y, v), new Vector3(w, h, d), angle)
 
@@ -235,14 +263,32 @@ export class StreetProps {
       geometry.addPipe(mat.lightSteel, local(s * 1.20, 1.02, -1.90), local(s * 1.20, 1.36, -.92), .052)
       geometry.addPipe(mat.lightSteel, local(s * 1.20, 1.36, -.92), local(s * 1.20, .99, 2.79), .052)
       for (const v of [-1.59, -.06, 1.56, 3.39]) {
-        slab(mat.pole, s * 1.43, 1.72, v, .09, 1.78, .109)
+        slab(canopyFrame, s * 1.43, 1.72, v, .09, 1.78, .109)
       }
-      slab(mat.pole, s * 1.46, 2.62, 1.01, .111, .103, 5.23)
+      slab(canopyFrame, s * 1.46, 2.61, 1.01, .111, .103, 5.23)
     }
 
-    // The shallow canopy keeps the open stair aperture visible at street level.
-    slab(mat.roof, 0, 2.77, .94, 3.20, .11, 5.32)
-    slab(mat.lightSteel, 0, 2.72, -1.716, 3.23, .118, .074)
+    if (barrelVault) {
+      const roofPoint = (panel: number, v: number) => {
+        const path = panel / 8 * Math.PI
+        return local(-1.56 * Math.cos(path), 2.62 + .67 * Math.sin(path), v)
+      }
+      const front = -1.76
+      const back = 3.62
+      for (let panel = 0; panel < 8; panel++) {
+        geometry.addQuad(mat.canopyGlass, [roofPoint(panel, front), roofPoint(panel + 1, front),
+          roofPoint(panel + 1, back), roofPoint(panel, back)])
+        geometry.addPipe(canopyFrame, roofPoint(panel, front), roofPoint(panel, back), .045)
+        for (const v of [front, -.47, .88, 2.23, back]) {
+          geometry.addPipe(canopyFrame, roofPoint(panel, v), roofPoint(panel + 1, v), .083)
+        }
+      }
+      geometry.addPipe(canopyFrame, roofPoint(8, front), roofPoint(8, back), .065)
+      this.stationMarker(x, z, angle, ref)
+    } else {
+      slab(mat.roof, 0, 2.77, .94, 3.20, .11, 5.32)
+      slab(mat.lightSteel, 0, 2.72, -1.716, 3.23, .118, .074)
+    }
     slab(mat.lens, 0, 2.704, -.02, 1.72, .035, .092)
     slab(mat.lens, 0, 2.704, 2.07, 1.72, .035, .092)
 
@@ -253,10 +299,27 @@ export class StreetProps {
 
     slab(mat.frame, 0, 2.448, -1.668, 2.84, .42, .09)
     geometry.addPlate(mat.sign, local(.23, 2.45, -1.717), 1.20, .39, angle, 0, 0, undefined, signRegion(24))
-    const ref = Number(entrance.ref ?? entrance.name.match(/(\d+)번/)?.[1])
     if (Number.isInteger(ref) && ref > 0 && ref <= 16) {
       geometry.addPlate(mat.exitNumber, local(-.72, 2.45, -1.719), .366, .366,
         angle, 0, 0, undefined, [(ref - 1) / 16 + .001, .016, 1 / 16 - .002, .968])
+    }
+  }
+
+  private stationMarker(x: number, z: number, angle: number, exit: number) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const wayfinding = getGangnamWayfinding(this.scene)
+    const u = 1.90
+    const v = -2.12
+    geometry.addBox(mat.granite, local(u, .075, v), new Vector3(.60, .15, .35), angle)
+    geometry.addBox(mat.lightSteel, local(u, 1.27, v), new Vector3(.44, 2.54, .19), angle)
+    geometry.addBox(mat.frame, local(u, 2.37, v), new Vector3(.78, .76, .22), angle)
+    for (const side of [-1, 1]) {
+      const facing = side === -1 ? angle : angle + Math.PI
+      geometry.addPlate(wayfinding, local(u, 2.51, v + side * .114), .752, .376, facing, 0, 0, undefined, region('station'))
+      geometry.addPlate(mat.exitNumber, local(u, 2.17, v + side * .115), .24, .24, facing, 0, 0, undefined,
+        [(exit - 1) / 16 + .001, .016, 1 / 16 - .002, .968])
     }
   }
 

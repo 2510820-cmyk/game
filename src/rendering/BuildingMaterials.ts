@@ -19,6 +19,13 @@ const palette = {
   glassGreen: ['#4c6868', 0.24, 0.49],
   glassShadow: ['#34434b', 0.26, 0.39],
   glassPale: ['#71838a', 0.29, 0.32],
+  gtGlass: ['#466d87', 0.18, 0.54],
+  gtFin: ['#333e47', 0.39, 0.52],
+  araStone: ['#aa8b76', 0.85, 0.04],
+  araGranite: ['#4a4545', 0.42, 0.14],
+  meritzGlass: ['#487e86', 0.18, 0.42],
+  meritzGranite: ['#46454a', 0.66, 0.09],
+  samsungSteel: ['#9caeb5', 0.39, 0.6],
   shopDark: ['#403b37', 0.37, 0.20],
   shopWarm: ['#a88e71', 0.46, 0.08],
   shopInterior: ['#51443a', 0.60, 0.06],
@@ -36,7 +43,9 @@ const palette = {
 export type BuildingMaterial = keyof typeof palette
 type Library = Record<BuildingMaterial, PBRMaterial>
 const libraries = new WeakMap<Scene, Library>()
-const masonry = new Set<BuildingMaterial>(['limestone', 'paleConcrete', 'warmConcrete', 'brick', 'roof', 'wood'])
+const masonry = new Set<BuildingMaterial>([
+  'limestone', 'paleConcrete', 'warmConcrete', 'brick', 'roof', 'wood', 'araStone', 'araGranite', 'meritzGranite',
+])
 
 function grain(x: number, y: number): number {
   const value = Math.imul(x + y * 15731, 0x45d9f3b)

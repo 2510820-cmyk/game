@@ -1,6 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
-test('streams and renders the district and responds to navigation input', async ({ page }, testInfo) => {
+type Point = [number, number, number]
+
+const interactionTimeout = { timeout: 25_000 }
+
+async function enterDistrict(page: Page, touch = false) {
   const runtimeErrors: string[] = []
   page.on('pageerror', error => runtimeErrors.push(error.message))
   page.on('console', message => {
@@ -13,43 +17,144 @@ test('streams and renders the district and responds to navigation input', async 
 
   const canvas = page.locator('#viewport')
   const enter = page.locator('#enter-world')
-  await expect(enter).toBeVisible({ timeout: 40_000 })
-  await enter.click()
-  await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 40_000 })
-  await expect(page.locator('#status')).toBeHidden()
+  await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 55_000 })
+  await expect(canvas).toHaveAttribute('data-avatar-ready', 'true', interactionTimeout)
   await expect(canvas).toHaveAttribute('data-chunks', /^[1-9]\d*$/)
+  await expect(page.locator('#status')).toBeHidden()
+  await expect(enter).toBeEnabled()
+  if (touch) await enter.tap()
+  else await enter.click()
+  await expect(enter).toBeHidden()
+
+  return { canvas, enter, mode: page.locator('#mode'), runtimeErrors }
+}
+
+async function readAvatar(canvas: Locator) {
+  return canvas.evaluate(element => {
+    function readPoint(value: string | undefined): Point {
+      const coords = value?.split(',').map(Number)
+      if (!coords || coords.length !== 3 || !coords.every(Number.isFinite)) {
+        throw new Error(`Expected a position with three finite coordinates, received ${value}`)
+      }
+      return [coords[0], coords[1], coords[2]]
+    }
+
+    const { position, camera, speed } = (element as HTMLCanvasElement).dataset
+    return {
+      position: readPoint(position),
+      camera: readPoint(camera),
+      speed: Number(speed),
+    }
+  })
+}
+
+function planarDistance(a: Point, b: Point) {
+  return Math.hypot(a[0] - b[0], a[2] - b[2])
+}
+
+async function touchPoint(target: Locator, id: number) {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Touch control is outside the screen')
+  return { id, x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+test('renders the animated player, walks and runs, and cycles exploration cameras', async ({ page }, testInfo) => {
+  const { canvas, enter, mode, runtimeErrors } = await enterDistrict(page)
 
   const webGLVersion = await canvas.evaluate(element => {
     const context = (element as HTMLCanvasElement).getContext('webgl2')
     return context && String(context.getParameter(context.VERSION))
   })
   expect(webGLVersion).toContain('WebGL 2.0')
+  await expect(mode).toHaveText('3인칭 시점')
+  await expect(canvas).toHaveAttribute('data-gait', 'idle')
+  const start = await readAvatar(canvas)
+  expect(planarDistance(start.position, start.camera)).toBeGreaterThan(1)
 
-  const [x, , z] = (await canvas.getAttribute('data-position'))!.split(',').map(Number)
   await page.keyboard.down('w')
   try {
+    await expect(canvas).toHaveAttribute('data-gait', 'walk', interactionTimeout)
     await expect.poll(async () => {
-      const [currentX, , currentZ] = (await canvas.getAttribute('data-position'))!.split(',').map(Number)
-      return Math.hypot(currentX - x, currentZ - z)
-    }, { timeout: 20_000 }).toBeGreaterThan(0.05)
+      const { position } = await readAvatar(canvas)
+      return planarDistance(position, start.position)
+    }, interactionTimeout).toBeGreaterThan(0.05)
+    await expect.poll(async () => (await readAvatar(canvas)).speed, interactionTimeout).toBeGreaterThan(0.5)
+    const walkingSpeed = (await readAvatar(canvas)).speed
+
+    await page.keyboard.down('Shift')
+    try {
+      await expect(canvas).toHaveAttribute('data-gait', 'run', interactionTimeout)
+      await expect.poll(async () => (await readAvatar(canvas)).speed, interactionTimeout)
+        .toBeGreaterThan(walkingSpeed + 0.5)
+    } finally {
+      await page.keyboard.up('Shift')
+    }
   } finally {
     await page.keyboard.up('w')
   }
+  await expect(canvas).toHaveAttribute('data-gait', 'idle', interactionTimeout)
 
   await page.keyboard.press('c')
-  await expect(page.locator('#mode')).toHaveText('자유 시점')
+  await expect(mode).toHaveText('1인칭 시점')
+  await expect.poll(async () => {
+    const { position, camera } = await readAvatar(canvas)
+    return planarDistance(position, camera)
+  }, interactionTimeout).toBeLessThan(0.4)
+
+  await page.keyboard.press('c')
+  await expect(mode).toHaveText('자유 시점')
+  const flyStart = (await readAvatar(canvas)).position[1]
   await page.keyboard.down('Space')
   try {
-    await expect.poll(async () => {
-      const [, height] = (await canvas.getAttribute('data-position'))!.split(',').map(Number)
-      return height
-    }, { timeout: 20_000 }).toBeGreaterThan(1.8)
+    await expect.poll(async () => (await readAvatar(canvas)).position[1], interactionTimeout)
+      .toBeGreaterThan(flyStart + 0.15)
   } finally {
     await page.keyboard.up('Space')
   }
 
+  await page.keyboard.press('c')
+  await expect(mode).toHaveText('3인칭 시점')
+  await expect.poll(async () => {
+    const { position, camera } = await readAvatar(canvas)
+    return planarDistance(position, camera)
+  }, interactionTimeout).toBeGreaterThan(1)
+
+  await page.screenshot({ path: testInfo.outputPath('gangnam-third-person.png') })
   await page.keyboard.press('Escape')
   await expect(enter).toBeVisible()
   expect(runtimeErrors).toEqual([])
   await page.screenshot({ path: testInfo.outputPath('seoul-gangnam.png') })
+})
+
+test.describe('touch exploration', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 430, height: 800 } })
+
+  test('holds run and forward on separate fingers, then releases to idle', async ({ page }) => {
+    const { canvas, mode, runtimeErrors } = await enterDistrict(page, true)
+    const controls = page.locator('#touch')
+    await expect(controls).toBeVisible()
+    await expect(mode).toHaveText('3인칭 시점')
+    await expect(canvas).toHaveAttribute('data-gait', 'idle')
+    expect(await page.evaluate(() => document.pointerLockElement)).toBeNull()
+
+    const start = (await readAvatar(canvas)).position
+    const points = await Promise.all([
+      touchPoint(controls.locator('[data-key="KeyW"]'), 1),
+      touchPoint(controls.locator('[data-key="ShiftLeft"]'), 2),
+    ])
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points })
+    try {
+      await expect(canvas).toHaveAttribute('data-gait', 'run', interactionTimeout)
+      await expect.poll(async () => {
+        const { position } = await readAvatar(canvas)
+        return planarDistance(position, start)
+      }, interactionTimeout).toBeGreaterThan(0.05)
+    } finally {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await cdp.detach()
+    }
+    await expect(canvas).toHaveAttribute('data-gait', 'idle', interactionTimeout)
+    expect(runtimeErrors).toEqual([])
+  })
 })

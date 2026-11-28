@@ -142,34 +142,42 @@ function clipSegment(a, b, area) {
   return { start, end, from: roundPoint([a[0] + dx * start, a[1] + dz * start]), to: roundPoint([a[0] + dx * end, a[1] + dz * end]) }
 }
 
-function clippedRoad(road, area, owner, context = false) {
+function clippedRoad(road, area, owner, includeSharedEdge = false) {
   const fragments = []
   let points = []
   let sourceNodeIds = []
+  let distanceFromStart = 0
+  let traveled = 0
   function saveFragment() {
     if (points.length >= 2) fragments.push({
-      ...road, id: `${road.id}@${owner}/${fragments.length}`, points, sourceNodeIds,
+      ...road, id: `${road.id}@${owner}/${fragments.length}`, points, sourceNodeIds, distanceFromStart: round(distanceFromStart),
     })
     points = []
     sourceNodeIds = []
   }
   for (let i = 1; i < road.points.length; i++) {
-    const clip = clipSegment(road.points[i - 1], road.points[i], area)
+    const a = road.points[i - 1]
+    const b = road.points[i]
+    const length = size(a, b)
+    const segmentStart = traveled
+    traveled += length
+    const clip = clipSegment(a, b, area)
     if (!clip) {
       saveFragment()
       continue
     }
     const { start, end, from, to } = clip
     if (size(from, to) < 0.01) continue
-    const ridesUpperEdge = (area.maxX < bounds.maxX && from[0] === area.maxX && to[0] === area.maxX)
-      || (area.maxZ < bounds.maxZ && from[1] === area.maxZ && to[1] === area.maxZ)
-    if (!context && ridesUpperEdge) {
+    const ridesUpperEdge = (from[0] === area.maxX && to[0] === area.maxX)
+      || (from[1] === area.maxZ && to[1] === area.maxZ)
+    if (!includeSharedEdge && ridesUpperEdge) {
       saveFragment()
       continue
     }
     if (points.length && size(points.at(-1), from) > 0.001) saveFragment()
     if (!points.length) {
       points.push(from)
+      distanceFromStart = segmentStart + start * length
       sourceNodeIds.push(start === 0 ? road.sourceNodeIds[i - 1] : `${road.id}/boundary/${from.join(',')}`)
     }
     points.push(to)
@@ -301,18 +309,38 @@ function ownerOf(polygon) {
 
 const entrances = stationNodes.map(createEntrance)
 const backgroundBounds = stretch(bounds, 72)
+const backgroundWays = roads.filter(road => asphaltRoads.has(road.kind))
+function backgroundAreas(area) {
+  const x = []
+  const z = []
+  if (area.minX === bounds.minX) x.push({ minX: backgroundBounds.minX, maxX: area.minX })
+  if (area.maxX === bounds.maxX) x.push({ minX: area.maxX, maxX: backgroundBounds.maxX })
+  if (area.minZ === bounds.minZ) z.push({ minZ: backgroundBounds.minZ, maxZ: area.minZ })
+  if (area.maxZ === bounds.maxZ) z.push({ minZ: area.maxZ, maxZ: backgroundBounds.maxZ })
+  return [
+    ...x.map(region => ({ ...area, ...region })),
+    ...z.map(region => ({ ...area, ...region })),
+    ...x.flatMap(horizontal => z.map(vertical => ({ ...horizontal, ...vertical }))),
+  ]
+}
+
 const chunkRefs = []
 await mkdir(new URL('chunks/', root), { recursive: true })
 await mkdir(new URL('metadata/', root), { recursive: true })
-for (const x of [-1, 0]) {
-  for (const z of [-1, 0]) {
+for (let x = bounds.minX / CHUNK_SIZE; x < bounds.maxX / CHUNK_SIZE; x++) {
+  for (let z = bounds.minZ / CHUNK_SIZE; z < bounds.maxZ / CHUNK_SIZE; z++) {
     const id = chunkId(x, z)
     const area = { minX: x * CHUNK_SIZE, minZ: z * CHUNK_SIZE, maxX: (x + 1) * CHUNK_SIZE, maxZ: (z + 1) * CHUNK_SIZE }
     const nearArea = stretch(area, 42)
+    const backgroundGround = backgroundAreas(area)
     const localBuildings = buildings.filter(building => within(ownerOf(building.footprint), area))
     const chunk = {
       id, x, z,
       roads: roads.flatMap(road => clippedRoad(road, area, id)),
+      backgroundGround,
+      backgroundRoads: backgroundGround.flatMap((region, index) =>
+        backgroundWays.flatMap(road => clippedRoad(road, region, `${id}-background-${index}`)),
+      ),
       adjacentRoads: roads.flatMap(road => clippedRoad(road, nearArea, `${id}-context`, true)),
       buildings: localBuildings.filter(building => overlaps(bboxOf(building.footprint), bounds)),
       backgroundBuildings: localBuildings.filter(building => {
