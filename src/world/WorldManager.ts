@@ -1,0 +1,65 @@
+import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
+import type { Scene } from "@babylonjs/core/scene";
+import { buildBuildings } from "../rendering/Buildings";
+import { buildStreets } from "../rendering/Streets";
+import { buildTrafficProps } from "../rendering/TrafficProps";
+import { ChunkLoader } from "./ChunkLoader";
+import { ChunkManager } from "./ChunkManager";
+import type { ChunkData } from "./types";
+
+export class WorldManager {
+  readonly chunks: ChunkManager;
+
+  constructor(
+    private readonly scene: Scene,
+    readonly manifest: Awaited<ReturnType<ChunkLoader["manifest"]>>,
+    loader: ChunkLoader,
+    private readonly shadows: ShadowGenerator,
+  ) {
+    const bounds = manifest.bounds;
+    const ground = CreateGround("ground-beyond-slice", {
+      width: bounds.maxX - bounds.minX + 300,
+      height: bounds.maxZ - bounds.minZ + 300,
+    }, scene);
+    ground.position.set((bounds.minX + bounds.maxX) / 2, -0.09, (bounds.minZ + bounds.maxZ) / 2);
+    ground.isPickable = false;
+    ground.receiveShadows = true;
+    const surface = new PBRMaterial("exposed urban ground", scene);
+    surface.albedoColor = new Color3(0.24, 0.25, 0.24);
+    surface.roughness = 1;
+    surface.metallic = 0;
+    ground.material = surface;
+    this.chunks = new ChunkManager(manifest, loader, scene, (data, lod) => this.buildChunk(data, lod));
+  }
+
+  private buildChunk(data: ChunkData, lod: number) {
+    const street = buildStreets(this.scene, data, lod, this.shadows, this.manifest.chunkSize);
+    const built = buildBuildings(this.scene, data, lod);
+    built.push(...buildTrafficProps(this.scene, data, lod));
+    for (const mesh of built) {
+      const façadeDetail = /-(glass|sign|shop)/.test(mesh.name) && !mesh.checkCollisions;
+      if (!façadeDetail && mesh.getTotalVertices() > 0 && lod === 0) this.shadows.addShadowCaster(mesh);
+    }
+    if (data.backgroundBuildings?.length) {
+      const skyline = buildBuildings(this.scene, { ...data, buildings: data.backgroundBuildings }, 2);
+      for (const mesh of skyline) mesh.checkCollisions = false;
+      built.push(...skyline);
+    }
+    this.shadows.getShadowMap()?.resetRefreshCounter();
+
+    return {
+      dispose: () => {
+        for (const mesh of street.getChildMeshes()) this.shadows.removeShadowCaster(mesh);
+        street.dispose();
+        for (const mesh of built) {
+          this.shadows.removeShadowCaster(mesh);
+          mesh.dispose();
+        }
+        this.shadows.getShadowMap()?.resetRefreshCounter();
+      },
+    };
+  }
+}

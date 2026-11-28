@@ -1,0 +1,266 @@
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Entrance } from '../world/types'
+import { StreetPropBatch, type TextureRegion } from './StreetPropBatch'
+import { getStreetPropMaterials, seededRandom } from './StreetPropMaterials'
+
+const sidewalk = .15
+const fullTurn = Math.PI * 2
+
+function frame(x: number, z: number, angle: number) {
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  return (u: number, y: number, v: number) => new Vector3(x + u * cos + v * sin, y + sidewalk, z - u * sin + v * cos)
+}
+
+function signRegion(tile: number): TextureRegion {
+  const pad = .006
+  return [tile % 4 / 4 + pad, (7 - Math.floor(tile / 4)) / 8 + pad, .25 - 2 * pad, .125 - 2 * pad]
+}
+
+export class StreetProps {
+  private readonly batch = new StreetPropBatch()
+  private readonly mat: ReturnType<typeof getStreetPropMaterials>
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly parent: TransformNode,
+    private readonly shadows?: ShadowGenerator,
+  ) {
+    this.mat = getStreetPropMaterials(scene)
+  }
+
+  tree(x: number, z: number, seed: number) {
+    const random = seededRandom(seed)
+    const angle = random() * fullTurn
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const scale = .78 + random() * .38
+    const treeHeight = 7.1 * scale
+    const trunk = treeHeight * .52
+
+    geometry.addBox(mat.dirt, local(0, .006, 0), new Vector3(1.3, .018, 1.3), angle)
+    for (let i = -3; i <= 3; i++) {
+      geometry.addBox(mat.iron, local(i * .177, .024, 0), new Vector3(.013, .025, 1.24), angle)
+      geometry.addBox(mat.iron, local(0, .025, i * .177), new Vector3(1.24, .025, .013), angle)
+    }
+
+    geometry.addPipe(mat.bark, local(0, .01, 0), local(.14, trunk * .71, -.11), .41 * scale, true)
+    geometry.addPipe(mat.bark, local(.14, trunk * .70, -.11), local(.25, trunk, .07), .30 * scale, true)
+    geometry.addPipe(mat.bark, local(.25, trunk - .04, .07), local(.34, treeHeight * .91, -.25), .20 * scale, true)
+
+    const amber = random() < .52
+    const fringe = [
+      [.32, treeHeight * .89, -.22],
+    ]
+    for (let branch = 0; branch < 7; branch++) {
+      const azimuth = branch * 2.4 + random() * .38
+      const radius = (1.42 + random() * .95) * scale
+      const endX = Math.sin(azimuth) * radius
+      const endZ = Math.cos(azimuth) * radius
+      const crownY = treeHeight * (.68 + random() * .22)
+      const elbow = [endX * .58, crownY - .74 * scale, endZ * .63]
+      geometry.addPipe(mat.bark, local(.16, trunk * (.67 + branch * .045), 0),
+        local(elbow[0], elbow[1], elbow[2]), .19 * scale, true)
+      geometry.addPipe(mat.bark, local(elbow[0], elbow[1], elbow[2]),
+        local(endX, crownY, endZ), .105 * scale, true)
+      geometry.addPipe(mat.bark, local(elbow[0], elbow[1], elbow[2]),
+        local(endX * .69 - endZ * .25, crownY + .27, endZ * .73 + endX * .25), .08 * scale, true)
+      fringe.push([endX, crownY, endZ])
+    }
+
+    for (const [tipX, tipY, tipZ] of fringe) {
+      for (let i = 0; i < 15; i++) {
+        const a = random() * fullTurn
+        const r = Math.sqrt(random()) * .79 * scale
+        const tint = .85 + random() * .29
+        const spread = (.83 + random() * .89) * scale
+        const position = local(tipX + Math.cos(a) * r, tipY + (random() - .43) * 1.53 * scale, tipZ + Math.sin(a) * r)
+        geometry.addPlate(mat.leaves, position, 1.57 * spread, 1.3 * spread,
+          random() * fullTurn, (random() - .5) * Math.PI, (random() - .5) * Math.PI,
+          amber ? [tint, tint * .83, tint * .50] : [tint * .85, tint, tint * .72])
+      }
+    }
+  }
+
+  lamp(x: number, z: number, angle: number, double = false) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const height = double ? 8.65 : 6.65
+    geometry.addPipe(mat.iron, local(0, 0, 0), local(0, .56, 0), .31)
+    geometry.addPipe(mat.pole, local(0, .48, 0), local(0, height, 0), .233, true)
+    geometry.addBox(mat.lightSteel, local(0, .66, -.109), new Vector3(.11, .25, .018), angle)
+    const sides = double ? [-1, 1] : [1]
+    for (const side of sides) {
+      geometry.addPipe(mat.pole, local(0, height - .67, 0), local(side * .68, height + .01, 0), .105)
+      geometry.addPipe(mat.pole, local(side * .68, height + .01, 0), local(side * 1.46, height + .135, 0), .088)
+      geometry.addBox(mat.lamp, local(side * 1.52, height + .14, 0), new Vector3(.67, .14, .37), angle)
+      geometry.addBox(mat.lens, local(side * 1.57, height + .058, 0), new Vector3(.51, .029, .295), angle)
+    }
+  }
+
+  signal(x: number, z: number, angle: number, roadName?: string) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const activeGreen = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle))
+    geometry.addPipe(mat.iron, local(0, 0, 0), local(0, .25, 0), .45)
+    geometry.addPipe(mat.pole, local(0, .15, 0), local(0, 6.62, 0), .28)
+    geometry.addPipe(mat.pole, local(0, 6.4, 0), local(5.91, 6.4, 0), .132)
+    geometry.addPipe(mat.pole, local(0, 5.25, 0), local(1.26, 6.40, 0), .104)
+    geometry.addBox(mat.iron, local(.04, 1.09, -.17), new Vector3(.35, .55, .19), angle)
+    geometry.addBox(mat.amber, local(0, .61, -.17), new Vector3(.302, .095, .041), angle)
+    geometry.addBox(mat.iron, local(4.58, 6.061, -.03), new Vector3(1.86, .51, .39), angle)
+    geometry.addPipe(mat.pole, local(3.89, 6.35, 0), local(3.89, 6.20, 0), .072)
+    geometry.addPipe(mat.pole, local(5.24, 6.35, 0), local(5.24, 6.20, 0), .072)
+    const lenses = [activeGreen ? mat.darkRed : mat.red, mat.amberLens, mat.darkGreen, activeGreen ? mat.green : mat.darkGreen]
+    for (let i = 0; i < lenses.length; i++) {
+      const lensX = 3.91 + i * .445
+      geometry.addPipe(mat.iron, local(lensX, 6.061, -.208), local(lensX, 6.061, -.282), .40)
+      geometry.addPipe(lenses[i], local(lensX, 6.061, -.278), local(lensX, 6.061, -.303), .280)
+      geometry.addBox(mat.iron, local(lensX, 6.24, -.34), new Vector3(.38, .071, .25), angle)
+    }
+
+    // Small pedestrian signal and the companion street-name panel.
+    geometry.addBox(mat.iron, local(.23, 2.67, -.08), new Vector3(.32, .66, .31), angle)
+    geometry.addPipe(!activeGreen ? mat.green : mat.darkGreen, local(.23, 2.53, -.21), local(.23, 2.53, -.25), .16)
+    geometry.addPipe(activeGreen ? mat.red : mat.darkRed, local(.23, 2.80, -.21), local(.23, 2.80, -.25), .16)
+    const sign = roadName?.includes('강남대로') || (!roadName && !activeGreen) ? 26 : 25
+    geometry.addBox(mat.frame, local(1.42, 5.92, -.04), new Vector3(1.43, .73, .09), angle)
+    geometry.addPlate(mat.sign, local(1.42, 5.92, -.088), 1.41, .705, angle, 0, 0, undefined, signRegion(sign))
+    geometry.addPlate(mat.sign, local(1.42, 5.92, .008), 1.41, .705, angle + Math.PI, 0, 0, undefined, signRegion(sign))
+  }
+
+  bollard(x: number, z: number) {
+    const local = frame(x, z, 0)
+    this.batch.addPipe(this.mat.iron, local(0, 0, 0), local(0, .88, 0), .145)
+    this.batch.addPipe(this.mat.amber, local(0, .69, 0), local(0, .757, 0), .154)
+    this.batch.addPipe(this.mat.lightSteel, local(0, 0, 0), local(0, .064, 0), .225)
+  }
+
+  planterBench(x: number, z: number, angle: number) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const box = (material: typeof mat.granite, u: number, y: number, v: number, w: number, h: number, d: number) =>
+      this.batch.addBox(material, local(u, y, v), new Vector3(w, h, d), angle)
+
+    box(mat.granite, 0, .24, .25, 2.62, .48, .86)
+    box(mat.dirt, 0, .486, .25, 2.43, .02, .66)
+    for (const leg of [-1.06, 1.06]) {
+      box(mat.iron, leg, .21, -.43, .19, .41, .44)
+    }
+    for (let slat = 0; slat < 5; slat++) {
+      box(mat.wood, 0, .435, -.66 + slat * .093, 2.55, .053, .079)
+    }
+
+    const random = seededRandom(291773)
+    for (let leaf = 0; leaf < 28; leaf++) {
+      const position = local((random() - .5) * 2.42, .53 + random() * .39, .27 + (random() - .5) * .59)
+      const spread = .36 + .25 * random()
+      this.batch.addPlate(mat.leaves, position, spread, spread * .82,
+        random() * fullTurn, random() * Math.PI, random() * Math.PI, [.9, .98, .78])
+    }
+  }
+
+  busShelter(x: number, z: number, angle: number) {
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const piece = (material: typeof mat.pole, u: number, y: number, v: number, w: number, h: number, d: number) =>
+      geometry.addBox(material, local(u, y, v), new Vector3(w, h, d), angle)
+
+    piece(mat.roof, 0, 2.60, 0, 4.76, .12, 1.75)
+    piece(mat.iron, 0, 2.53, -.827, 4.78, .137, .064)
+    piece(mat.lens, 0, 2.515, -.41, 3.35, .029, .083)
+    piece(mat.glazing, .13, 1.46, .676, 4.10, 1.81, .029)
+    piece(mat.iron, 0, .48, .683, 4.31, .075, .064)
+    for (const u of [-2.18, 2.18]) {
+      piece(mat.pole, u, 1.28, .671, .116, 2.56, .113)
+      piece(mat.iron, u, .069, .671, .232, .126, .234)
+    }
+    piece(mat.pole, -2.18, 1.27, -.652, .116, 2.53, .113)
+    piece(mat.glazing, -2.18, 1.46, .014, .029, 1.78, 1.28)
+    for (const u of [-.85, .96]) {
+      piece(mat.iron, u, .244, .339, .096, .488, .42)
+    }
+    for (let i = 0; i < 4; i++) {
+      piece(mat.wood, .06, .474, .14 + i * .096, 2.32, .039, .081)
+    }
+    for (let i = 0; i < 3; i++) {
+      piece(mat.wood, .06, .65 + i * .086, .517, 2.32, .061, .057)
+    }
+
+    // Printed stop identification and a route panel are distinct from the glazing.
+    piece(mat.frame, -.04, 2.30, .613, 1.60, .43, .046)
+    geometry.addPlate(mat.sign, local(-.04, 2.30, .587), 1.55, .392, angle, 0, 0, undefined, signRegion(24))
+    piece(mat.iron, 1.66, 1.52, .607, .655, .769, .048)
+    piece(mat.timetable, 1.66, 1.52, .579, .575, .687, .013)
+    piece(mat.timetableInk, 1.66, 1.80, .570, .575, .125, .012)
+    for (let i = 0; i < 6; i++) {
+      const y = 1.68 - i * .079
+      piece(mat.timetableInk, 1.475, y, .569, .105, .037, .011)
+      piece(mat.pole, 1.72, y, .569, .254, .011, .010)
+    }
+  }
+
+  entrance(entrance: Entrance) {
+    const [x, z] = entrance.position
+    const angle = entrance.bearing
+    const local = frame(x, z, angle)
+    const mat = this.mat
+    const geometry = this.batch
+    const slab = (material: typeof mat.granite, u: number, y: number, v: number, w: number, h: number, d: number) =>
+      geometry.addBox(material, local(u, y, v), new Vector3(w, h, d), angle)
+
+    slab(mat.stairwell, 0, .035, .81, 2.53, .07, 5.08)
+    slab(mat.granite, 0, .44, 3.45, 3.23, .88, .32)
+    for (let i = 0; i < 8; i++) {
+      const rise = .52 - Math.max(0, i - 1) * .068
+      slab(mat.step, 0, rise * .5, -.964 + i * .32, 2.48, rise, .319)
+      slab(mat.iron, 0, rise + .006, -.803 + i * .32, 2.46, .011, .033)
+    }
+    for (let i = 0; i < 3; i++) {
+      const rise = .19 + i * .115
+      slab(mat.step, 0, rise * .5, -1.91 + i * .315, 2.83, rise, .313)
+    }
+
+    for (const s of [-1, 1]) {
+      slab(mat.granite, s * 1.42, .44, .80, .274, .88, 5.48)
+      slab(mat.lightSteel, s * 1.42, .9, .80, .317, .063, 5.5)
+      slab(mat.glazing, s * 1.43, 1.73, 1.20, .025, 1.59, 4.67)
+      geometry.addPipe(mat.lightSteel, local(s * 1.20, 1.02, -1.90), local(s * 1.20, 1.36, -.92), .052)
+      geometry.addPipe(mat.lightSteel, local(s * 1.20, 1.36, -.92), local(s * 1.20, .99, 2.79), .052)
+      for (const v of [-1.59, -.06, 1.56, 3.39]) {
+        slab(mat.pole, s * 1.43, 1.72, v, .09, 1.78, .109)
+      }
+      slab(mat.pole, s * 1.46, 2.62, 1.01, .111, .103, 5.23)
+    }
+
+    // The shallow canopy keeps the open stair aperture visible at street level.
+    slab(mat.roof, 0, 2.77, .94, 3.20, .11, 5.32)
+    slab(mat.lightSteel, 0, 2.72, -1.716, 3.23, .118, .074)
+    slab(mat.lens, 0, 2.704, -.02, 1.72, .035, .092)
+    slab(mat.lens, 0, 2.704, 2.07, 1.72, .035, .092)
+
+    slab(mat.pole, -1.42, 2.94, -1.57, .09, .38, .07)
+    slab(mat.frame, -1.42, 3.21, -1.57, .81, .31, .10)
+    geometry.addPlate(mat.sign, local(-1.42, 3.21, -1.622), .78, .285, angle, 0, 0, undefined, signRegion(24))
+    geometry.addPlate(mat.sign, local(-1.42, 3.21, -1.518), .78, .285, angle + Math.PI, 0, 0, undefined, signRegion(24))
+
+    slab(mat.frame, 0, 2.448, -1.668, 2.84, .42, .09)
+    geometry.addPlate(mat.sign, local(.23, 2.45, -1.717), 1.20, .39, angle, 0, 0, undefined, signRegion(24))
+    const ref = Number(entrance.ref ?? entrance.name.match(/(\d+)번/)?.[1])
+    if (Number.isInteger(ref) && ref > 0 && ref <= 16) {
+      geometry.addPlate(mat.exitNumber, local(-.72, 2.45, -1.719), .366, .366,
+        angle, 0, 0, undefined, [(ref - 1) / 16 + .001, .016, 1 / 16 - .002, .968])
+    }
+  }
+
+  finish() {
+    this.batch.finish(this.scene, this.parent, this.shadows, this.mat.granite)
+  }
+}

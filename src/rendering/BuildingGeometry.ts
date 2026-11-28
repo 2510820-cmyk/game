@@ -1,0 +1,212 @@
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Point } from '../world/types'
+import { getBuildingMaterials, type BuildingMaterial } from './BuildingMaterials'
+
+type Vertex = [number, number, number]
+type UV = [number, number]
+type Quad = [Vertex, Vertex, Vertex, Vertex]
+type Sway = (height: number) => Point
+const capUv: [UV, UV, UV, UV] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+
+class BuildingSurface {
+  positions: number[] = []
+  normals: number[] = []
+  indices: number[] = []
+  uvs: number[] = []
+
+  append(vertices: Vertex[], triangles: number[], normal: Vertex, uvs: UV[], sway?: Sway) {
+    const offset = this.positions.length / 3
+    for (let index = 0; index < vertices.length; index++) {
+      const [x, y, z] = vertices[index]
+      if (sway) {
+        const [shiftX, shiftZ] = sway(y)
+        const [nextX, nextZ] = sway(y + 0.025)
+        const adjustedY = normal[1] - 40 * (normal[0] * (nextX - shiftX) + normal[2] * (nextZ - shiftZ))
+        const length = Math.hypot(normal[0], adjustedY, normal[2])
+        this.positions.push(x + shiftX, y, z + shiftZ)
+        this.normals.push(normal[0] / length, adjustedY / length, normal[2] / length)
+      } else {
+        this.positions.push(x, y, z)
+        this.normals.push(...normal)
+      }
+      this.uvs.push(...uvs[index])
+    }
+    for (const index of triangles) this.indices.push(offset + index)
+  }
+}
+
+function side(a: Point, b: Point, c: Point) {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+}
+
+export function cleanFootprint(footprint: Point[]): Point[] {
+  let area = 0
+  const ring = footprint.filter((point, index) => {
+    const next = footprint[(index + 1) % footprint.length]
+    area += point[0] * next[1] - next[0] * point[1]
+    return Math.hypot(point[0] - next[0], point[1] - next[1]) > 0.025
+  })
+  const simplified = ring.filter((point, index) => {
+    const previous = ring[(index + ring.length - 1) % ring.length]
+    const next = ring[(index + 1) % ring.length]
+    return Math.abs(side(previous, point, next)) > 0.002
+  })
+  return area < 0 ? simplified.reverse() : simplified
+}
+
+function capTriangles(ring: Point[]) {
+  const remaining = ring.map((_, index) => index)
+  const triangles: number[] = []
+  while (remaining.length > 3) {
+    const windingPoint = remaining.findIndex((center, index) => {
+      const left = remaining[(index + remaining.length - 1) % remaining.length]
+      const right = remaining[(index + 1) % remaining.length]
+      const a = ring[left]
+      const b = ring[center]
+      const c = ring[right]
+      if (side(a, b, c) <= 0) return false
+
+      return !remaining.some((point) => point !== left && point !== center && point !== right
+        && side(a, b, ring[point]) >= -0.0001
+        && side(b, c, ring[point]) >= -0.0001
+        && side(c, a, ring[point]) >= -0.0001)
+    })
+    if (windingPoint < 0) return []
+    triangles.push(
+      remaining[(windingPoint + remaining.length - 1) % remaining.length],
+      remaining[windingPoint],
+      remaining[(windingPoint + 1) % remaining.length],
+    )
+    remaining.splice(windingPoint, 1)
+  }
+  return triangles.concat(remaining)
+}
+
+export class FacadeEdge {
+  readonly length: number
+  readonly dx: number
+  readonly dz: number
+
+  constructor(readonly start: Point, end: Point, readonly index = 0) {
+    this.length = Math.hypot(end[0] - start[0], end[1] - start[1])
+    this.dx = (end[0] - start[0]) / this.length
+    this.dz = (end[1] - start[1]) / this.length
+  }
+
+  at(distance: number, elevation: number, projection: number): Vertex {
+    return [
+      this.start[0] + this.dx * distance + this.dz * projection,
+      elevation,
+      this.start[1] + this.dz * distance - this.dx * projection,
+    ]
+  }
+}
+
+export class BuildingGeometry {
+  sway?: Sway
+  private readonly surfaces = new Map<string, {
+    material: BuildingMaterial
+    collision: boolean
+    data: BuildingSurface
+  }>()
+
+  private surface(material: BuildingMaterial, collision = false) {
+    const id = collision ? `shell-${material}` : material
+    let surface = this.surfaces.get(id)
+    if (!surface) {
+      surface = { material, collision, data: new BuildingSurface() }
+      this.surfaces.set(id, surface)
+    }
+    return surface.data
+  }
+
+  panel(
+    edge: FacadeEdge,
+    start: number,
+    end: number,
+    bottom: number,
+    top: number,
+    projection: number,
+    material: BuildingMaterial,
+    collision = false,
+    texture?: { sign: number } | { tiles: UV },
+  ) {
+    if (end - start < 0.01 || top - bottom < 0.01) return
+    const [u, v] = texture && 'tiles' in texture ? texture.tiles : [(end - start) * 0.39, (top - bottom) * 0.39]
+    let uv: [UV, UV, UV, UV] = [[0, 0], [u, 0], [u, v], [0, v]]
+    if (texture && 'sign' in texture) {
+      const { sign } = texture
+      const inset = 0.006
+      const left = (sign % 4) / 4 + inset
+      const right = left + 0.25 - inset * 2
+      const upper = 1 - Math.floor(sign / 4) / 8 - inset
+      const lower = upper - 0.125 + inset * 2
+      uv = [[left, lower], [right, lower], [right, upper], [left, upper]]
+    }
+
+    this.face(material, [
+      edge.at(start, bottom, projection), edge.at(end, bottom, projection),
+      edge.at(end, top, projection), edge.at(start, top, projection),
+    ], [edge.dz, 0, -edge.dx], uv, collision)
+  }
+
+  box(
+    edge: FacadeEdge,
+    start: number,
+    end: number,
+    bottom: number,
+    top: number,
+    rear: number,
+    front: number,
+    material: BuildingMaterial,
+  ) {
+    if (end - start < 0.01 || top - bottom < 0.01 || front - rear < 0.01) return
+    const a = edge.at(start, bottom, rear)
+    const b = edge.at(end, bottom, rear)
+    const c = edge.at(end, bottom, front)
+    const d = edge.at(start, bottom, front)
+    const e = edge.at(start, top, rear)
+    const f = edge.at(end, top, rear)
+    const g = edge.at(end, top, front)
+    const h = edge.at(start, top, front)
+    this.face(material, [d, c, g, h], [edge.dz, 0, -edge.dx])
+    this.face(material, [b, a, e, f], [-edge.dz, 0, edge.dx])
+    this.face(material, [a, d, h, e], [-edge.dx, 0, -edge.dz])
+    this.face(material, [c, b, f, g], [edge.dx, 0, edge.dz])
+    this.face(material, [e, h, g, f], [0, 1, 0])
+    this.face(material, [a, b, c, d], [0, -1, 0])
+  }
+
+  roof(ring: Point[], elevation: number, material: BuildingMaterial) {
+    const vertices: Vertex[] = ring.map(([x, z]) => [x, elevation, z])
+    const triangles = capTriangles(ring)
+    if (triangles.length === 0) return
+    this.surface(material, true).append(vertices, triangles, [0, 1, 0],
+      ring.map(([x, z]) => [x * 0.39, z * 0.39]), this.sway)
+  }
+
+  private face(material: BuildingMaterial, points: Quad, normal: Vertex, uvs = capUv, collision = false) {
+    this.surface(material, collision).append(points, [0, 1, 2, 0, 2, 3], normal, uvs, this.sway)
+  }
+
+  finish(scene: Scene, chunkId: string, collisionEnabled: boolean): Mesh[] {
+    const materials = getBuildingMaterials(scene)
+    return [...this.surfaces].map(([id, { material, data, collision }]) => {
+      const mesh = new Mesh(`architecture-${chunkId}-${id}`, scene)
+      const vertices = new VertexData()
+      vertices.positions = data.positions
+      vertices.indices = data.indices
+      vertices.normals = data.normals
+      vertices.uvs = data.uvs
+      vertices.applyToMesh(mesh, false)
+      mesh.material = materials[material]
+      mesh.receiveShadows = true
+      mesh.checkCollisions = collision && collisionEnabled
+      mesh.isPickable = collision
+      mesh.freezeWorldMatrix()
+      return mesh
+    })
+  }
+}

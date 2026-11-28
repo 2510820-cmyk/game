@@ -1,0 +1,46 @@
+# SEOUL: GANGNAM
+
+서울 강남역 사거리 주변을 1인칭 시점으로 탐험하는 브라우저 3D 도시 수직 슬라이스입니다. 첫 지역은 약 256m × 256m이며, OpenStreetMap의 도로 중심선과 건물 윤곽을 바탕으로 생성했습니다. 한글 상가 간판, 지하철 출입구, 중앙 차선과 횡단보도, 가로시설을 거리 눈높이에서 살펴볼 수 있습니다.
+
+## 로컬 실행
+
+Node.js 24와 npm을 사용합니다. 데스크톱에서 마우스, 키보드와 WebGL 2를 지원하는 브라우저를 사용하세요.
+
+```sh
+npm ci
+npm run dev
+```
+
+터미널에 표시되는 주소를 열고 탐색을 시작합니다.
+
+| 입력 | 동작 |
+| --- | --- |
+| W, A, S, D | 카메라 이동 |
+| 마우스 | 시점 회전 |
+| Shift | 빠르게 이동 |
+| C | 도보와 자유 시점 전환 |
+| Space, Ctrl | 자유 시점 상승 및 하강 |
+| Esc | 포인터 잠금 해제 및 탐색 일시정지 |
+
+## 검증과 빌드
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+이미 설치한 Chromium으로 테스트하려면 `PLAYWRIGHT_CHROMIUM_EXECUTABLE`에 실행 파일 경로를 지정합니다. 브라우저 검증은 빌드된 `dist/`를 대상으로 실행되며 스크린샷은 `test-results/`에 기록됩니다.
+
+## GitHub Pages 준비
+
+기본 빌드는 상대 경로를 사용합니다. 저장소 경로를 명시하는 경우 `VITE_BASE_PATH=/game/ npm run build`를 사용하고 `dist/`를 Pages에 올립니다. 워크플로는 타입 검사, 단위 테스트, 빌드와 브라우저 검증을 수행합니다.
+
+- [단계별 진행 상태](docs/ROADMAP.md)
+- [시스템과 지리 데이터](docs/ARCHITECTURE.md)
+- [에셋과 출처](docs/ASSETS.md)
+- [성능 검증](docs/PERFORMANCE.md)
+
+지도 데이터 © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright).

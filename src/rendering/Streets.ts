@@ -1,0 +1,503 @@
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import type { Scene } from '@babylonjs/core/scene'
+import type { ChunkData, Point, Road } from '../world/types'
+import { StreetProps } from './StreetProps'
+import { StreetSurfaces, streetPalette } from './StreetSurfaces'
+
+interface Alignment {
+  from: Point
+  dx: number
+  dz: number
+}
+
+interface Segment extends Alignment {
+  road: Road
+  to: Point
+  length: number
+}
+
+interface Crossing {
+  center: Point
+  direction: Point
+  halfWidth: number
+  depth: number
+}
+
+const plazaY = -0.013
+const roadY = 0.012
+const paintY = 0.026
+const sidewalkY = 0.15
+const east: Point = [0.933, 0.36]
+const north: Point = [-east[1], east[0]]
+const junction: Point = [0, 2]
+const gangnamJunction: Crossing[] = [
+  { center: [40, 17.4], direction: east, halfWidth: 21, depth: 4 },
+  { center: [-41, -13.8], direction: [-east[0], -east[1]], halfWidth: 20, depth: 4 },
+  { center: [-14.5, 39.6], direction: north, halfWidth: 21, depth: 4 },
+  { center: [15.4, -38], direction: [-north[0], -north[1]], halfWidth: 20, depth: 4 },
+]
+
+function isBoulevard(road: Road) {
+  return road.kind === 'primary' && road.width >= 8
+}
+
+function isPedestrian(road: Road) {
+  return ['footway', 'pedestrian', 'path', 'steps', 'cycleway'].includes(road.kind)
+}
+
+function segments(roads: Road[]) {
+  return roads.flatMap(road => road.points.slice(1).flatMap((to, i): Segment[] => {
+    const from = road.points[i]
+    const x = to[0] - from[0]
+    const z = to[1] - from[1]
+    const length = Math.hypot(x, z)
+    return length > 0.01 ? [{ road, from, to, dx: x / length, dz: z / length, length }] : []
+  }))
+}
+
+function at(segment: Alignment, distance: number, offset: number): Point {
+  return [
+    segment.from[0] + segment.dx * distance - segment.dz * offset,
+    segment.from[1] + segment.dz * distance + segment.dx * offset,
+  ]
+}
+
+function distanceToSegment(point: Point, segment: Segment) {
+  const x = point[0] - segment.from[0]
+  const z = point[1] - segment.from[1]
+  const distance = Math.max(0, Math.min(segment.length, x * segment.dx + z * segment.dz))
+  return Math.hypot(x - segment.dx * distance, z - segment.dz * distance)
+}
+
+function pointInFootprint(point: Point, ring: Point[]) {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [x, z] = ring[i]
+    const [lastX, lastZ] = ring[j]
+    if ((z > point[1]) !== (lastZ > point[1])
+        && point[0] < ((lastX - x) * (point[1] - z)) / (lastZ - z) + x) inside = !inside
+  }
+  return inside
+}
+
+function belongsToChunk(point: Point, chunk: ChunkData, size: number) {
+  return Math.floor(point[0] / size) === chunk.x && Math.floor(point[1] / size) === chunk.z
+}
+
+function roadStrip(section: Alignment, start: number, end: number, left: number, right: number) {
+  return [at(section, start, left), at(section, end, left), at(section, end, right), at(section, start, right)]
+}
+
+function axis(center: Point, direction: Point): Alignment {
+  return { from: center, dx: direction[0], dz: direction[1] }
+}
+
+// The surveyed centerlines omit the continuous asphalt between the through and turning lanes.
+const junctionDeck: Point[][] = (() => {
+  const center = axis(junction, east)
+  const beveledCenter: Point[] = [
+    at(center, -34, -23), at(center, -23, -34), at(center, 23, -34), at(center, 34, -23),
+    at(center, 34, 23), at(center, 23, 34), at(center, -23, 34), at(center, -34, 23),
+  ]
+  const apron = gangnamJunction.map(({ direction }) => {
+    const arm = axis(junction, direction)
+    return [at(arm, 28, -23), at(arm, 49, -17), at(arm, 49, 17), at(arm, 28, 23)]
+  })
+  return [beveledCenter, ...apron]
+})()
+
+function inJunctionDeck(point: Point) {
+  return junctionDeck.some(ring => pointInFootprint(point, ring))
+}
+
+function proceduralSeed(point: Point) {
+  return (Math.imul(Math.round(point[0] * 19), 20341) ^ Math.imul(Math.round(point[1] * 23), 52067)) >>> 0
+}
+
+function bendOffset(atPoint: Point, before: Segment, after: Segment, halfWidth: number): Point {
+  const scale = Math.max(0.65, 1 + before.dx * after.dx + before.dz * after.dz)
+  return [
+    atPoint[0] - ((before.dz + after.dz) / scale) * halfWidth,
+    atPoint[1] + ((before.dx + after.dx) / scale) * halfWidth,
+  ]
+}
+
+function distanceToJunction([x, z]: Point) {
+  return Math.hypot(x - junction[0], z - junction[1])
+}
+
+function inCrossingArea(point: Point, margin = 2) {
+  return gangnamJunction.some(crossing => {
+    const dx = point[0] - crossing.center[0]
+    const dz = point[1] - crossing.center[1]
+    const [tx, tz] = crossing.direction
+    return Math.abs(dx * tx + dz * tz) < crossing.depth * 0.5 + margin
+      && Math.abs(-dx * tz + dz * tx) < crossing.halfWidth + 1
+  })
+}
+
+function makeRoad(
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, road: Road, lod: number,
+) {
+  if (road.crossing) return
+  const path = segments([road])
+  const half = road.width * 0.5
+  const pedestrian = isPedestrian(road)
+  const y = pedestrian ? sidewalkY - 0.005 : roadY + (road.kind.endsWith('_link') ? 0.002 : 0)
+  const surface = pedestrian ? palette.sidewalk : palette.asphalt
+  let traveled = 0
+  const first = path[0]
+  const phaseOrigin = first ? first.from[0] * first.dx + first.from[1] * first.dz : 0
+  path.forEach((section, i) => {
+    const leftStart = i === 0 ? at(section, 0, -half) : bendOffset(section.from, path[i - 1], section, -half)
+    const rightStart = i === 0 ? at(section, 0, half) : bendOffset(section.from, path[i - 1], section, half)
+    const leftEnd = i === path.length - 1 ? at(section, section.length, -half) : bendOffset(section.to, section, path[i + 1], -half)
+    const rightEnd = i === path.length - 1 ? at(section, section.length, half) : bendOffset(section.to, section, path[i + 1], half)
+    const strip = [leftStart, leftEnd, rightEnd, rightStart]
+    if (!pedestrian || !inJunctionDeck(at(section, section.length * 0.5, 0))) {
+      geometry.flat(surface, strip, y)
+    }
+
+    if (!pedestrian && road.width >= 5.8 && lod < 2) {
+      const major = isBoulevard(road)
+      const count = Math.max(2, Math.min(8, road.lanes))
+      const laneWidth = road.width / count
+      if (major) {
+        for (const side of [-1, 1]) {
+          const edge = side * (half - 0.21)
+          for (let start = 0; start < section.length; start += 2.7) {
+            const end = Math.min(section.length, start + 2.7)
+            const sample = at(section, (start + end) * 0.5, edge)
+            if (distanceToJunction(sample) > 50)
+              geometry.flat(palette.white, roadStrip(section, start, end, edge - 0.08, edge + 0.08), paintY)
+          }
+        }
+      }
+      const phase = phaseOrigin + traveled
+      if (major && lod === 0 && road.oneWay) {
+        const x = section.from[0] - junction[0]
+        const z = section.from[1] - junction[1]
+        const along = x * section.dx + z * section.dz
+        const squareRoot = 61 ** 2 - x ** 2 - z ** 2 + along ** 2
+        const arrow = squareRoot > 0 ? -along - Math.sqrt(squareRoot) : -1
+        if (arrow > 2.7 && arrow < section.length - 1.7) {
+          for (let lane = 0; lane < count; lane++) {
+            const lateral = -half + (lane + 0.5) * laneWidth
+            geometry.flat(palette.white, roadStrip(section, arrow - 1.9, arrow + 0.24, lateral - 0.105, lateral + 0.105), paintY)
+            geometry.flat(palette.white, [
+              at(section, arrow + 0.23, lateral - 0.47),
+              at(section, arrow + 1.63, lateral),
+              at(section, arrow + 0.23, lateral + 0.47),
+            ], paintY)
+          }
+        }
+      }
+      for (let lane = 1; lane < count; lane++) {
+        const lateral = -half + lane * laneWidth
+        const opposing = !road.oneWay && lane === Math.ceil(count * 0.5)
+        const transit = major && count >= 4 && lane === 1 && road.name === '강남대로'
+        const interval = opposing ? 2 : 8
+        const dash = opposing ? 2 : 3.6
+        let start = -((phase % interval + interval) % interval)
+        for (; start < section.length; start += interval) {
+          const from = Math.max(0, start)
+          const to = Math.min(section.length, start + dash)
+          if (to <= from) continue
+          const midpoint = at(section, (from + to) * 0.5, lateral)
+          if ((major && distanceToJunction(midpoint) < 48) || inCrossingArea(midpoint, 1.8)) continue
+          const mat = opposing ? palette.warm : transit ? palette.blue : palette.white
+          const width = transit ? 0.14 : 0.072
+          geometry.flat(mat, roadStrip(section, from, to, lateral - width, lateral + width), paintY)
+        }
+      }
+    }
+    traveled += section.length
+  })
+}
+
+function sourceRoadId(road: Road) {
+  return road.id.split('@', 1)[0]
+}
+
+function roadIsCovered(point: Point, context: Segment[], except?: Road, padding = 0) {
+  const excluded = except && sourceRoadId(except)
+  return context.some(segment =>
+    (!excluded || sourceRoadId(segment.road) !== excluded)
+    && !isPedestrian(segment.road)
+    && distanceToSegment(point, segment) < segment.road.width * 0.5 + padding,
+  )
+}
+
+function sidewalkWidth(road: Road) {
+  if (isPedestrian(road) || road.kind.endsWith('_link')) return 0
+  if (isBoulevard(road)) return 4.8
+  return road.width > 5 ? 1.65 : 0
+}
+
+function gutterGrate(geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, section: Segment, distance: number, offset: number) {
+  geometry.flat(palette.dark, roadStrip(section, distance - 0.35, distance + 0.35, offset - 0.16, offset + 0.16), paintY)
+  for (let slat = -0.29; slat <= 0.31; slat += 0.095) {
+    geometry.flat(palette.iron, roadStrip(section, distance + slat - 0.025, distance + slat + 0.025, offset - 0.14, offset + 0.14), paintY + 0.002)
+  }
+}
+
+function manhole(geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, [x, z]: Point) {
+  function circle(radius: number): Point[] {
+    return Array.from({ length: 14 }, (_, i) => {
+      const angle = i / 14 * 2 * Math.PI
+      return [x + Math.cos(angle) * radius, z + Math.sin(angle) * radius]
+    })
+  }
+  geometry.flat(palette.dark, circle(0.36), paintY - 0.005)
+  geometry.flat(palette.iron, circle(0.315), paintY - 0.003)
+}
+
+function sidewalks(
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, section: Segment, context: Segment[],
+  highDetail: boolean,
+) {
+  const width = sidewalkWidth(section.road)
+  if (!width) return
+  const half = section.road.width * 0.5
+  for (const side of [-1, 1]) {
+    const inside = side * (half - 0.02)
+    const outside = side * (half + width)
+    const chamfer = side * (half + 0.18)
+    let start: number | undefined
+    const steps = Math.ceil(section.length / 1.4)
+    const step = section.length / steps
+    for (let sample = 0; sample <= steps; sample++) {
+      const distance = sample * step
+      const concrete = at(section, distance, inside + side * 0.55)
+      const roadOnSide = roadIsCovered(concrete, context, section.road, 0.1)
+      const central = [inside, (inside + outside) * 0.5, outside]
+        .some(offset => inJunctionDeck(at(section, distance, offset)))
+      const skip = roadOnSide || central || inCrossingArea(concrete, 0.25)
+      if (!skip && start === undefined) start = distance
+      if ((!skip && sample < steps) || start === undefined) continue
+      const t = skip ? distance - step : distance
+      if (t > start + 0.15) {
+        const top = [at(section, start, chamfer), at(section, t, chamfer), at(section, t, outside), at(section, start, outside)]
+        const facing = [at(section, start, inside), at(section, t, inside)]
+        const order = <T,>(points: T[]) => side === 1 ? points : points.reverse()
+        const startUV = (section.from[0] * section.dx + section.from[1] * section.dz + start) / 3.52
+        const endUV = startUV + (t - start) / 3.52
+        const widthUV = width / 3.52
+        geometry.flat(palette.sidewalk, order(top), sidewalkY, order<Point>([[startUV, 0], [endUV, 0], [endUV, widthUV], [startUV, widthUV]]))
+        geometry.face(palette.curb, order([
+          [facing[0][0], roadY, facing[0][1]], [facing[1][0], roadY, facing[1][1]],
+          [facing[1][0], sidewalkY - 0.03, facing[1][1]], [facing[0][0], sidewalkY - 0.03, facing[0][1]],
+        ]))
+        geometry.face(palette.curbBevel, order([
+          [facing[0][0], sidewalkY - 0.03, facing[0][1]], [facing[1][0], sidewalkY - 0.03, facing[1][1]],
+          [top[side === 1 ? 1 : 2][0], sidewalkY, top[side === 1 ? 1 : 2][1]],
+          [top[side === 1 ? 0 : 3][0], sidewalkY, top[side === 1 ? 0 : 3][1]],
+        ]))
+        if (highDetail && t - start > 9) {
+          const middle = (start + t) * 0.5
+          gutterGrate(geometry, palette, section, middle, inside - side * 0.22)
+          if (side === 1 && t - start > 16) manhole(geometry, palette, at(section, middle + 4, side * half * 0.38))
+        }
+      }
+      start = undefined
+    }
+  }
+}
+
+function markCrossing(
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, crossing: Crossing, context?: Segment[],
+) {
+  const section = axis(crossing.center, crossing.direction)
+  for (let stripe = -crossing.halfWidth + 0.25; stripe < crossing.halfWidth - 0.2; stripe += 1.02) {
+    const midpoint = at(section, 0, stripe)
+    if (context && !inJunctionDeck(midpoint) && !roadIsCovered(midpoint, context, undefined, 0.15)) continue
+    geometry.flat(palette.white, roadStrip(section, -crossing.depth * 0.5, crossing.depth * 0.5, stripe, stripe + 0.54), paintY + 0.004)
+  }
+  if (context) {
+    const stopT = crossing.depth * 0.5 + 1.25
+    const end = crossing.halfWidth - 1
+    for (let offset = 1.4; offset < end; offset += 1.4) {
+      if (!roadIsCovered(at(section, stopT, offset), context)) continue
+      geometry.flat(palette.white, roadStrip(section, stopT, stopT + 0.32, offset, Math.min(end, offset + 1.4)), paintY + 0.004)
+    }
+  }
+}
+
+function raisedPad(
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, points: Point[], height: number,
+) {
+  geometry.flat(palette.sidewalk, points, height)
+  points.forEach(([x, z], i) => {
+    const [nextX, nextZ] = points[(i + 1) % points.length]
+    geometry.face(palette.curb, [[x, plazaY, z], [nextX, plazaY, nextZ], [nextX, height, nextZ], [x, height, z]])
+  })
+}
+
+function stationForecourt(
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, point: Point, direction: Point,
+) {
+  const section = axis(point, direction)
+  raisedPad(geometry, palette, roadStrip(section, -2.8, 3.1, -2.65, 2.65), sidewalkY + 0.002)
+  geometry.flat(palette.tactile, roadStrip(section, -2.45, -2.10, -1.05, 1.05), sidewalkY + 0.006)
+}
+
+function populateStreets(
+  chunk: ChunkData, context: Segment[], sectionList: Segment[], props: StreetProps,
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, chunkSize: number, lod: number,
+) {
+  const placed: Point[] = []
+  const closeToBuilding = (p: Point) => chunk.buildings.some(building => pointInFootprint(p, building.footprint))
+  const freeSpot = (point: Point, radius: number) =>
+    belongsToChunk(point, chunk, chunkSize)
+    && !placed.some(other => Math.hypot(other[0] - point[0], other[1] - point[1]) < radius)
+    && !chunk.entrances.some(entrance => Math.hypot(entrance.position[0] - point[0], entrance.position[1] - point[1]) < 6)
+    && !closeToBuilding(point)
+    && !roadIsCovered(point, context, undefined, 0.2)
+
+  const plazaPlanter: Point = [-34.7, -47.4]
+  if (lod === 0 && freeSpot(plazaPlanter, 2.8)) {
+    const base = axis(plazaPlanter, east)
+    raisedPad(geometry, palette, roadStrip(base, -1.52, 1.52, -0.95, .82), sidewalkY + 0.002)
+    props.planterBench(plazaPlanter[0], plazaPlanter[1], Math.atan2(-east[1], east[0]))
+    placed.push(plazaPlanter)
+  }
+
+  for (const stop of chunk.mappedPoints ?? []) {
+    if (stop.kind !== 'bus_stop') continue
+    const near = context.filter(section => isBoulevard(section.road) && distanceToSegment(stop.position, section) < 27)
+      .sort((a, b) => distanceToSegment(stop.position, a) - distanceToSegment(stop.position, b))
+    for (const section of near) {
+      const x = stop.position[0] - section.from[0]
+      const z = stop.position[1] - section.from[1]
+      const along = x * section.dx + z * section.dz
+      if (along < 0 || along > section.length) continue
+      const side = Math.sign(-x * section.dz + z * section.dx) || 1
+      const offset = side * Math.max(section.road.width * 0.5 + 1.3, Math.abs(-x * section.dz + z * section.dx))
+      const spot = at(section, along, offset)
+      const shelterCorners = [-2.2, 2.2].flatMap(length =>
+        [-0.72, 0.72].map(depth => at(section, along + length, offset + depth)),
+      )
+      if (!freeSpot(spot, 10) || shelterCorners.some(corner => closeToBuilding(corner) || roadIsCovered(corner, context))) continue
+      raisedPad(geometry, palette, roadStrip(section, along - 2.7, along + 2.7, offset - 1.18, offset + 1.18), sidewalkY + 0.003)
+      props.busShelter(spot[0], spot[1], Math.atan2(side * section.dz, -side * section.dx) + Math.PI)
+      placed.push(spot)
+      break
+    }
+  }
+
+  for (const section of sectionList) {
+    if (!isBoulevard(section.road) || section.length < 3) continue
+    const [dx, dz] = [section.dx, section.dz]
+    const phase = section.from[0] * dx + section.from[1] * dz
+    const pitch = lod === 0 ? 13.7 : 27.4
+    const base = (phase % pitch + pitch) % pitch
+    const half = section.road.width * 0.5
+    for (const side of [-1, 1]) {
+      for (let t = 0.9 * pitch - base; t < section.length; t += pitch) {
+        if (t < 0.5) continue
+        const curb = at(section, t, side * (half + 0.83))
+        const ratio = Math.abs(dx * east[0] + dz * east[1])
+        const offAxis = ratio > 0.7 ? Math.abs((curb[0] - junction[0]) * north[0] + (curb[1] - junction[1]) * north[1]) : Math.abs((curb[0] - junction[0]) * east[0] + (curb[1] - junction[1]) * east[1])
+        if (distanceToJunction(curb) < 41 || offAxis < 12 || inCrossingArea(curb, 2.4)) continue
+        const seed = proceduralSeed(curb)
+        if (seed % 3 === 0) {
+          if (freeSpot(curb, 5)) {
+            props.lamp(curb[0], curb[1], Math.atan2(-side * dx, side * dz), false)
+            placed.push(curb)
+          }
+        } else {
+          const tree = at(section, t, side * (half + 1.65))
+          if (freeSpot(tree, 8)) {
+            props.tree(tree[0], tree[1], seed)
+            placed.push(tree)
+          }
+        }
+      }
+    }
+  }
+  for (const crossing of gangnamJunction) {
+    if (belongsToChunk(crossing.center, chunk, chunkSize)) {
+      markCrossing(geometry, palette, crossing, context)
+    }
+    const alignment = axis(crossing.center, crossing.direction)
+    const signal = at(alignment, -2.7, -crossing.halfWidth - 1)
+    if (freeSpot(signal, 2)) {
+      const name = crossing.direction === north || crossing.direction[1] < -0.85 ? '강남대로' : '테헤란로'
+      props.signal(signal[0], signal[1], Math.atan2(crossing.direction[0], crossing.direction[1]) + Math.PI, name)
+      const offset = -crossing.halfWidth - 1
+      raisedPad(geometry, palette, roadStrip(alignment, -3.05, -2.35, offset - 0.35, offset + 0.35), sidewalkY + 0.001)
+      placed.push(signal)
+    }
+    for (const side of [-1, 1]) {
+      const walkEdge = side * (crossing.halfWidth + 1.25)
+      const pad = at(alignment, 0, walkEdge)
+      if (!freeSpot(pad, 1.7)) continue
+      raisedPad(geometry, palette, roadStrip(alignment, -2.6, 2.6, walkEdge - 1.03, walkEdge + 1.03), sidewalkY + 0.002)
+      geometry.flat(palette.tactile, roadStrip(alignment, -2.10, 2.10,
+        walkEdge - side * 0.57 - 0.24, walkEdge - side * 0.57 + 0.24), sidewalkY + 0.006)
+      const bollard = at(alignment, 2.28, walkEdge)
+      if (lod === 0) props.bollard(bollard[0], bollard[1])
+      placed.push(pad)
+    }
+  }
+  for (const point of chunk.mappedPoints ?? []) {
+    if (point.kind !== 'crossing' || inCrossingArea(point.position, 2)) continue
+    const candidates = context.filter(section => !isPedestrian(section.road)
+      && !isBoulevard(section.road) && distanceToSegment(point.position, section) < 2.5)
+    const road = candidates.reduce<Segment | undefined>((nearest, candidate) =>
+      !nearest || distanceToSegment(point.position, candidate) < distanceToSegment(point.position, nearest) ? candidate : nearest,
+    undefined)
+    if (road) markCrossing(geometry, palette, {
+      center: point.position, direction: [road.dx, road.dz],
+      halfWidth: road.road.width * 0.46, depth: 2.6,
+    })
+  }
+  for (const entrance of chunk.entrances) {
+    stationForecourt(geometry, palette, entrance.position, [Math.sin(entrance.bearing), Math.cos(entrance.bearing)])
+    props.entrance(entrance)
+  }
+}
+
+export function buildStreets(
+  scene: Scene, chunk: ChunkData, lod: number, shadows?: ShadowGenerator, chunkSize = 128,
+) {
+  const root = new TransformNode(`streets ${chunk.id}`, scene)
+  const geometry = new StreetSurfaces()
+  const palette = streetPalette(scene)
+  const x = chunk.x * chunkSize
+  const z = chunk.z * chunkSize
+  const ground: Point[] = [[x, z], [x + chunkSize, z], [x + chunkSize, z + chunkSize], [x, z + chunkSize]]
+  // Plaza paving fills setbacks and unmapped sidewalk areas below both the curbs and roadway.
+  const groundUV = ground.map(([u, v]): Point => [
+    (u * east[0] + v * east[1]) / 3.52,
+    (u * north[0] + v * north[1]) / 3.52,
+  ])
+  geometry.flat(palette.sidewalk, ground, plazaY, groundUV)
+  const sectionList = segments(chunk.roads)
+  const surroundings = chunk.adjacentRoads ?? []
+  const surroundingIds = new Set(surroundings.map(sourceRoadId))
+  const context = segments([...surroundings, ...chunk.roads.filter(road => !surroundingIds.has(sourceRoadId(road)))])
+  for (const road of chunk.roads) makeRoad(geometry, palette, road, lod)
+  if (belongsToChunk(junction, chunk, chunkSize)) {
+    for (const ring of junctionDeck) geometry.flat(palette.asphalt, ring, roadY - 0.003)
+    // Infill the unmapped asphalt between divided approaches, leaving their outer surveyed edges intact.
+    for (const direction of [east, north]) {
+      const alignment = axis(junction, direction)
+      geometry.flat(palette.asphalt, roadStrip(alignment, -56, 56, -10.5, 10.5), roadY - 0.003)
+      for (const side of [-1, 1]) {
+        const ring = [at(alignment, side * 56, -10.5), at(alignment, side * 76, -4.6),
+          at(alignment, side * 76, 4.6), at(alignment, side * 56, 10.5)]
+        geometry.flat(palette.asphalt, side > 0 ? ring : ring.reverse(), roadY - 0.003)
+      }
+    }
+  }
+  if (lod < 2) {
+    for (const section of sectionList) sidewalks(geometry, palette, section, context, lod === 0)
+    const props = new StreetProps(scene, root, shadows)
+    populateStreets(chunk, context, sectionList, props, geometry, palette, chunkSize, lod)
+    props.finish()
+  }
+  geometry.finish(scene, root)
+  return root
+}

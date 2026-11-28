@@ -1,0 +1,106 @@
+const navigationCodes = new Set([
+  "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
+  "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "Space", "KeyC", "Escape",
+]);
+
+export class ExploreInput {
+  readonly keys = new Set<string>();
+  private drag: { pointerId: number; x: number; y: number } | undefined;
+  private lookX = 0;
+  private lookY = 0;
+  private active = false;
+  private locked = false;
+  private readonly events = new AbortController();
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    touch: HTMLElement,
+    onPause: () => void,
+    onCameraToggle: () => void,
+  ) {
+    const options = { signal: this.events.signal };
+    const press = (code: string, repeat = false) => {
+      if (!this.active || !navigationCodes.has(code)) return;
+      this.keys.add(code);
+      if (repeat) return;
+      if (code === "Escape") onPause();
+      if (code === "KeyC") onCameraToggle();
+    };
+    window.addEventListener("keydown", event => {
+      if (!this.active || !navigationCodes.has(event.code)) return;
+      event.preventDefault();
+      press(event.code, event.repeat);
+    }, options);
+    window.addEventListener("keyup", event => this.keys.delete(event.code), options);
+    window.addEventListener("blur", () => {
+      if (this.active) onPause();
+    }, options);
+    document.addEventListener("pointerlockchange", () => {
+      const wasLocked = this.locked;
+      this.locked = document.pointerLockElement === this.canvas;
+      if (wasLocked && !this.locked && this.active) onPause();
+    }, options);
+    canvas.addEventListener("pointerdown", event => {
+      if (!this.active || this.locked) return;
+      canvas.setPointerCapture(event.pointerId);
+      this.drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    }, options);
+    window.addEventListener("pointermove", event => {
+      if (!this.active) return;
+      if (this.locked) {
+        this.lookX += event.movementX;
+        this.lookY += event.movementY;
+      } else if (this.drag?.pointerId === event.pointerId) {
+        this.lookX += event.clientX - this.drag.x;
+        this.lookY += event.clientY - this.drag.y;
+        this.drag.x = event.clientX;
+        this.drag.y = event.clientY;
+      }
+    }, options);
+    const endDrag = (event: PointerEvent) => {
+      if (this.drag?.pointerId === event.pointerId) this.drag = undefined;
+    };
+    window.addEventListener("pointerup", endDrag, options);
+    window.addEventListener("pointercancel", endDrag, options);
+    for (const button of touch.querySelectorAll<HTMLButtonElement>("button[data-key]")) {
+      const code = button.dataset.key!;
+      button.addEventListener("pointerdown", event => {
+        button.setPointerCapture(event.pointerId);
+        press(code);
+      }, options);
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        button.addEventListener(type, () => this.keys.delete(code), options);
+      }
+    }
+  }
+
+  start() {
+    this.active = true;
+    this.canvas.focus({ preventScroll: true });
+    if (matchMedia("(pointer: coarse)").matches) return;
+    try {
+      void this.canvas.requestPointerLock?.()?.catch(() => undefined);
+    } catch {
+      // Drag-to-look stays available when an embed blocks pointer lock.
+    }
+  }
+
+  stop() {
+    this.active = false;
+    this.keys.clear();
+    this.lookX = this.lookY = 0;
+    this.drag = undefined;
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+  }
+
+  consumeLook() {
+    const delta = { x: this.lookX, y: this.lookY };
+    this.lookX = this.lookY = 0;
+    return delta;
+  }
+
+  dispose() {
+    this.stop();
+    this.events.abort();
+  }
+}

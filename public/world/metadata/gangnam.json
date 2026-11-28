@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "origin": {
+    "latitude": 37.49794,
+    "longitude": 127.0276
+  },
+  "bounds": {
+    "minX": -128,
+    "minZ": -128,
+    "maxX": 128,
+    "maxZ": 128
+  },
+  "chunkSize": 128,
+  "spawn": {
+    "position": [
+      -46,
+      -54
+    ],
+    "heading": 0.62
+  },
+  "chunks": [
+    {
+      "id": "-1_-1",
+      "x": -1,
+      "z": -1,
+      "url": "world/chunks/-1_-1.json"
+    },
+    {
+      "id": "-1_0",
+      "x": -1,
+      "z": 0,
+      "url": "world/chunks/-1_0.json"
+    },
+    {
+      "id": "0_-1",
+      "x": 0,
+      "z": -1,
+      "url": "world/chunks/0_-1.json"
+    },
+    {
+      "id": "0_0",
+      "x": 0,
+      "z": 0,
+      "url": "world/chunks/0_0.json"
+    }
+  ],
+  "attribution": "© OpenStreetMap contributors",
+  "sourceUrl": "https://api.openstreetmap.org/api/0.6/map.json?bbox=127.0252,37.4960,127.0300,37.4999",
+  "licenseUrl": "https://www.openstreetmap.org/copyright"
+}

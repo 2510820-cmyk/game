@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171d20">
+  <link rel="icon" href="data:,">
+  <meta name="description" content="강남역 사거리와 테헤란로의 실제 도로를 바탕으로 만든 3D 도시 탐험 게임.">
+  <title>SEOUL: GANGNAM</title>
+</head>
+<body>
+  <main id="game">
+    <canvas id="viewport" aria-label="강남역 주변 3D 탐험 화면" tabindex="0"></canvas>
+    <div id="reticle" hidden aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header id="location">
+      <span class="location-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><strong>강남역 사거리</strong><small>서울특별시 · 테헤란로</small></div>
+    </header>
+
+    <section id="menu" aria-labelledby="game-title">
+      <div id="menu-content">
+        <h1 id="game-title">SEOUL<span>:</span><br>GANGNAM</h1>
+        <p>강남역 사거리 주변을 탐험하세요.</p>
+        <button id="enter-world" type="button" disabled><span class="play-mark" aria-hidden="true"></span><span id="enter-label">탐험 시작</span></button>
+      </div>
+    </section>
+
+    <section id="controls" aria-label="탐험 조작">
+      <div class="key-row"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>이동</span></div>
+      <div class="key-row"><span><kbd>마우스</kbd></span><span>시점</span></div>
+      <div class="key-row"><span><kbd>Shift</kbd></span><span>빠르게 이동</span></div>
+      <div class="key-row"><span><kbd>C</kbd></span><span>도보 / 자유 시점</span></div>
+      <div class="key-row"><span><kbd>Esc</kbd></span><span>일시정지</span></div>
+    </section>
+
+    <div id="touch" hidden aria-label="터치 조작">
+      <div class="dpad">
+        <button type="button" data-key="KeyW" aria-label="앞">▲</button>
+        <button type="button" data-key="KeyA" aria-label="왼쪽">◀</button>
+        <button type="button" data-key="KeyS" aria-label="뒤">▼</button>
+        <button type="button" data-key="KeyD" aria-label="오른쪽">▶</button>
+      </div>
+      <button type="button" data-key="KeyC">시점</button>
+      <button type="button" data-key="Escape">일시정지</button>
+    </div>
+
+    <div id="hud" hidden>
+      <div id="compass" aria-label="방향"></div>
+      <div id="mode">도보 시점</div>
+      <div id="altitude" hidden><kbd>Space</kbd> 상승 <kbd>Ctrl</kbd> 하강</div>
+    </div>
+    <p id="status" role="status">강남역 주변 지도를 불러오는 중</p>
+    <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

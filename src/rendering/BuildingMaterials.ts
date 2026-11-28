@@ -1,0 +1,134 @@
+import { Color3 } from '@babylonjs/core/Maths/math.color'
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
+import { Texture } from '@babylonjs/core/Materials/Textures/texture'
+import type { Scene } from '@babylonjs/core/scene'
+
+const palette = {
+  limestone: ['#a99e89', 0.91, 0],
+  paleConcrete: ['#c7c6be', 0.92, 0],
+  warmConcrete: ['#aca494', 0.89, 0],
+  brick: ['#755447', 0.92, 0],
+  charcoal: ['#494e51', 0.68, 0.29],
+  aluminum: ['#979995', 0.46, 0.48],
+  trim: ['#363e43', 0.51, 0.33],
+  roof: ['#6e7271', 0.91, 0],
+  rooftopSteel: ['#8d9697', 0.58, 0.44],
+  glassBlue: ['#536b78', 0.22, 0.45],
+  glassGrey: ['#5c686d', 0.29, 0.34],
+  glassGreen: ['#4c6868', 0.24, 0.49],
+  glassShadow: ['#34434b', 0.26, 0.39],
+  glassPale: ['#71838a', 0.29, 0.32],
+  shopDark: ['#403b37', 0.37, 0.20],
+  shopWarm: ['#a88e71', 0.46, 0.08],
+  shopInterior: ['#51443a', 0.60, 0.06],
+  awningGreen: ['#506356', 0.85, 0],
+  awningRed: ['#70453f', 0.8, 0],
+  wood: ['#826750', 0.87, 0],
+  plantSoil: ['#504b3c', 0.99, 0],
+  plantLeaf: ['#506444', 0.83, 0],
+  distantCurtain: ['#ffffff', 0.39, 0.17],
+  distantLimestone: ['#ffffff', 0.83, 0.06],
+  distantConcrete: ['#ffffff', 0.80, 0.06],
+  sign: ['#ffffff', 0.7, 0],
+} as const
+
+export type BuildingMaterial = keyof typeof palette
+type Library = Record<BuildingMaterial, PBRMaterial>
+const libraries = new WeakMap<Scene, Library>()
+const masonry = new Set<BuildingMaterial>(['limestone', 'paleConcrete', 'warmConcrete', 'brick', 'roof', 'wood'])
+
+function grain(x: number, y: number): number {
+  const value = Math.imul(x + y * 15731, 0x45d9f3b)
+  return (Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 24) / 255
+}
+
+function makeGrain(scene: Scene) {
+  const size = 128
+  const color = new Uint8Array(size * size * 4)
+  const normal = new Uint8Array(size * size * 4)
+  function elevation(x: number, y: number) {
+    return grain((x + size) % size, (y + size) % size)
+  }
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const index = (y * size + x) * 4
+      const mottling = elevation(x, y) * 0.58 + grain(x >> 3, y >> 3) * 0.42
+      const value = 215 + Math.floor(mottling * 40)
+      color.set([value, value, value, 255], index)
+      const nx = (elevation(x - 1, y) - elevation(x + 1, y)) * 32
+      const ny = (elevation(x, y - 1) - elevation(x, y + 1)) * 32
+      normal.set([128 + nx, 128 + ny, 252, 255], index)
+    }
+  }
+  const colorMap = RawTexture.CreateRGBATexture(color, size, size, scene)
+  colorMap.name = 'Architecture aggregate'
+  colorMap.gammaSpace = true
+  const normalMap = RawTexture.CreateRGBATexture(normal, size, size, scene)
+  normalMap.name = 'Architecture aggregate normal'
+  normalMap.gammaSpace = false
+  normalMap.level = 0.31
+  return { colorMap, normalMap }
+}
+
+const distantFacades = {
+  distantCurtain: { frame: [117, 132, 139], pane: [72, 107, 123], sidelight: [57, 83, 98], jamb: 3, floor: 7 },
+  distantLimestone: { frame: [170, 149, 115], pane: [60, 78, 81], sidelight: [71, 82, 86], jamb: 10, floor: 11 },
+  distantConcrete: { frame: [171, 171, 164], pane: [74, 94, 98], sidelight: [65, 78, 83], jamb: 8, floor: 13 },
+}
+
+function makeDistantWall(scene: Scene, key: keyof typeof distantFacades): RawTexture {
+  const size = 64
+  const { frame, pane, sidelight, jamb, floor } = distantFacades[key]
+  const pixels = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const window = y > floor && y < size - floor / 2 && x > jamb && x < size - jamb && x !== 43
+      const profile = window ? (x < 43 ? pane : sidelight) : frame
+      const shade = window ? 0.85 + 0.20 * y / size : 0.94 + grain(x, y) * 0.08
+      const index = (y * size + x) * 4
+      pixels.set([profile[0] * shade, profile[1] * shade, profile[2] * shade, 255], index)
+    }
+  }
+  const texture = RawTexture.CreateRGBATexture(pixels, size, size, scene, true)
+  texture.name = key
+  texture.gammaSpace = true
+  return texture
+}
+
+export function getBuildingMaterials(scene: Scene): Library {
+  const existing = libraries.get(scene)
+  if (existing) return existing
+
+  const grainMaps = makeGrain(scene)
+  const materials = {} as Library
+  for (const key of Object.keys(palette) as BuildingMaterial[]) {
+    const [color, roughness, metallic] = palette[key]
+    const material = new PBRMaterial(`architecture-${key}`, scene)
+    material.albedoColor = Color3.FromHexString(color).toLinearSpace()
+    material.roughness = roughness
+    material.metallic = metallic
+    // Railings and the brise-soleil are thin sections visible from both sides.
+    material.backFaceCulling = false
+    material.twoSidedLighting = true
+    if (masonry.has(key)) {
+      material.albedoTexture = grainMaps.colorMap
+      material.bumpTexture = grainMaps.normalMap
+    }
+    materials[key] = material
+  }
+  for (const key of Object.keys(distantFacades) as Array<keyof typeof distantFacades>) {
+    materials[key].albedoTexture = makeDistantWall(scene, key)
+  }
+
+  const atlas = new Texture(`${import.meta.env.BASE_URL}assets/textures/storefront-signs.png`, scene, false, true)
+  atlas.wrapU = Texture.CLAMP_ADDRESSMODE
+  atlas.wrapV = Texture.CLAMP_ADDRESSMODE
+  materials.sign.albedoTexture = atlas
+  materials.sign.emissiveTexture = atlas
+  materials.sign.emissiveColor = new Color3(0.22, 0.22, 0.22)
+  materials.shopWarm.emissiveColor = new Color3(0.09, 0.059, 0.025)
+  libraries.set(scene, materials)
+  return materials
+}
