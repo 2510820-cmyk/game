@@ -111,6 +111,14 @@ function roadPose(road: Road, fraction: number, lane: number) {
   }
 }
 
+export function parkedTraffic(data: ChunkData) {
+  return (traffic[data.id] ?? []).flatMap((placement, index) => {
+    const road = data.roads.find(item => item.id.startsWith(`way/${placement.way}@`))
+    const pose = road && roadPose(road, placement.distance, placement.lane)
+    return pose ? [{ ...placement, ...pose, id: `traffic/${data.id}/${index}` }] : []
+  })
+}
+
 type Profile = [height: number, halfWidth: number, front: number, rear: number]
 
 function shell(scene: Scene, name: string, profiles: Profile[], cap: boolean) {
@@ -166,23 +174,19 @@ function shell(scene: Scene, name: string, profiles: Profile[], cap: boolean) {
 }
 
 export function buildTrafficProps(scene: Scene, data: ChunkData, lod: number, assets?: AssetPlacement[]): Mesh[] {
-  const placements = traffic[data.id]
-  if (!placements?.length) return []
+  const placements = parkedTraffic(data)
+  if (!placements.length) return []
   const kit = materialsFor(scene)
   const sets = new Map<PBRMaterial, Mesh[]>()
   const modelFallbacks: { position: Vector3; yaw: number; sets: Map<PBRMaterial, Mesh[]> }[] = []
   const parents: TransformNode[] = []
-  for (const [index, placement] of placements.entries()) {
-    const road = data.roads.find(item => item.id.startsWith(`way/${placement.way}@`))
-    const pose = road && roadPose(road, placement.distance, placement.lane)
-    if (!pose) continue
-
-    const car = new TransformNode(`traffic/${data.id}/${index}`, scene)
-    car.position.copyFrom(pose.position)
-    car.rotation.y = pose.heading
+  for (const placement of placements) {
+    const car = new TransformNode(placement.id, scene)
+    car.position.copyFrom(placement.position)
+    car.rotation.y = placement.heading
     parents.push(car)
     const carSets = placement.model && assets ? new Map<PBRMaterial, Mesh[]>() : sets
-    if (carSets !== sets) modelFallbacks.push({ position: pose.position, yaw: pose.heading, sets: carSets })
+    if (carSets !== sets) modelFallbacks.push({ position: placement.position, yaw: placement.heading, sets: carSets })
     const add = (mesh: Mesh, material: PBRMaterial) => {
       mesh.parent = car
       const set = carSets.get(material)

@@ -13,3 +13,5 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 로컬 Phase 2.1 재검증과 점프 캡처를 마쳤다. 다음 체크포인트는 세단 서스펜션, 가속·제동·후진과 자동 변속에 대한 실제 WASM 테스트다.
 
 2.2 물리 모듈 이후에는 네 바퀴의 물리 상태를 주행용 GLB에 적용하고 스트리밍 청크와 정적 충돌체를 연결한다. 도보 입력과 분리된 시운전에서 실제 브라우저 검증을 수행한다.
+
+주행용 GLB와 충돌 자원이 준비됐다. `SedanVisual.updateWheels(car.wheels)`와 `world.advance(dt, car.beforeStep, car.afterStep)`를 시운전 모드에서 호출한다. 도보 기본 모드 회귀 및 테헤란로 청크 횡단을 Chromium에서 확인한다.

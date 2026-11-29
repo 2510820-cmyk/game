@@ -39,3 +39,11 @@ Poly Haven 스캔은 [CC0](https://polyhaven.com/license)이다. `prepare-facade
 Phase 2의 물리 라이브러리와 WASM은 잠금 파일의 `@babylonjs/havok` 1.3.10 npm 배포본에서 가져온다. 배포 조건은 [패키지 라이선스](https://unpkg.com/@babylonjs/havok@1.3.10/LICENSE)를 따른다.
 
 배포 빌드는 [Havok 저작권 및 MIT 허가문](../public/licenses/havok.txt)을 `licenses/havok.txt`에 포함한다.
+
+### 주행 세단
+
+`driving-sedan.glb`는 저장소의 원본 주차 세단 형상을 바탕으로 만들었다. 6,476개 삼각형과 일곱 재질을 사용하며, 앞·뒤 네 바퀴에 각각 조향축과 회전축을 둔다. 런타임에서 서스펜션 변위와 각 바퀴 회전각을 적용한다. 번호판과 외형은 가상 차량용이다. Blender에서 저장소 루트 기준으로 재생성할 수 있다.
+
+```sh
+blender -b -t 2 --python-exit-code 1 --python scripts/optimize-assets/generate-driving-sedan.py
+```

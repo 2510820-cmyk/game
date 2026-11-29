@@ -4,6 +4,8 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import type { Scene } from "@babylonjs/core/scene";
 import { AssetRegistry, type AssetId, type AssetPlacement } from "../assets/AssetRegistry";
+import type { PhysicsWorld } from "../physics/PhysicsWorld";
+import { VehicleObstacles } from "../physics/VehicleObstacles";
 import { buildBuildings } from "../rendering/Buildings";
 import { graphicsFor } from "../rendering/GraphicsQuality";
 import { buildStreets } from "../rendering/Streets";
@@ -22,12 +24,14 @@ const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
 export class WorldManager {
   readonly chunks: ChunkManager;
   private readonly assets: AssetRegistry;
+  private readonly vehicleObstacles?: VehicleObstacles;
 
   constructor(
     private readonly scene: Scene,
     readonly manifest: Awaited<ReturnType<ChunkLoader["manifest"]>>,
     loader: ChunkLoader,
     private readonly shadows: ShadowGenerator,
+    physics?: PhysicsWorld,
   ) {
     this.assets = new AssetRegistry(scene);
     const bounds = manifest.bounds;
@@ -43,6 +47,7 @@ export class WorldManager {
     surface.roughness = 1;
     surface.metallic = 0;
     ground.material = surface;
+    if (physics) this.vehicleObstacles = new VehicleObstacles(physics, bounds);
     this.chunks = new ChunkManager(
       manifest, loader, scene, (data, lod) => this.buildChunk(data, lod), graphicsFor(scene).detailDistance,
     );
@@ -79,23 +84,33 @@ export class WorldManager {
       built.push(...skyline);
     }
     this.shadows.getShadowMap()?.resetRefreshCounter();
-
-    return {
-      dispose: () => {
-        assets.dispose();
-        for (const mesh of street.getChildMeshes()) this.shadows.removeShadowCaster(mesh);
-        street.dispose();
-        for (const mesh of built) {
-          this.shadows.removeShadowCaster(mesh);
-          mesh.dispose();
-        }
-        this.shadows.getShadowMap()?.resetRefreshCounter();
-      },
+    const disposeVisuals = () => {
+      assets.dispose();
+      for (const mesh of street.getChildMeshes()) this.shadows.removeShadowCaster(mesh);
+      street.dispose();
+      for (const mesh of built) {
+        this.shadows.removeShadowCaster(mesh);
+        mesh.dispose();
+      }
+      this.shadows.getShadowMap()?.resetRefreshCounter();
     };
+    try {
+      const releaseObstacles = this.vehicleObstacles?.retainChunk(data);
+      return {
+        dispose: () => {
+          releaseObstacles?.();
+          disposeVisuals();
+        },
+      };
+    } catch (error) {
+      disposeVisuals();
+      throw error;
+    }
   }
 
   dispose() {
     this.chunks.dispose();
+    this.vehicleObstacles?.dispose();
     this.assets.dispose();
   }
 }

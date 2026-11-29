@@ -275,7 +275,7 @@ def shell(name, profiles, material):
     bpy.ops.object.modifier_apply(modifier=bevel.name)
 
 
-def sedan():
+def build_sedan():
     paint = finish("Satin titanium paint", "8D9DA5", .29, .56)
     glass = finish("Deep blue tinted glazing", "263942", .19, .52)
     rubber = finish("Tire and molded trim", "222526", .83)
@@ -324,6 +324,10 @@ def sedan():
     box("Rear license panel", (0, 2.298, .649), (.414, .043, .126), plate, .012)
     box("Front license panel", (0, -2.378, .597), (.404, .032, .105), plate, .012)
     box("Rear light bridge", (0, 2.24, .853), (.93, .054, .033), tail, .010)
+
+
+def sedan():
+    build_sedan()
     export("parked-sedan.glb")
 
 
