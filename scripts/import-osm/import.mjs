@@ -1,12 +1,14 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { CHUNK_SIZE, WORLD_ORIGIN, chunkId, projectCoordinate } from '../../src/world/WorldCoordinates.ts'
+import { writeSkyline } from './skyline.mjs'
 
-const bbox = '127.0252,37.4960,127.0300,37.4999'
+const skyline = process.argv[2] === '--skyline'
+const bbox = skyline ? '127.0214,37.4928,127.0376,37.5039' : '127.0252,37.4960,127.0300,37.4999'
 const sourceUrl = `https://api.openstreetmap.org/api/0.6/map.json?bbox=${bbox}`
 const root = new URL('../../public/world/', import.meta.url)
-const infill = JSON.parse(await readFile(new URL('infill.json', import.meta.url), 'utf8'))
-const input = process.argv[2]
+const infill = skyline ? [] : JSON.parse(await readFile(new URL('infill.json', import.meta.url), 'utf8'))
+const input = process.argv[skyline ? 3 : 2]
 const source = input
   ? JSON.parse(await readFile(resolve(input), 'utf8'))
   : await fetch(sourceUrl).then(async response => {
@@ -324,49 +326,60 @@ function backgroundAreas(area) {
   ]
 }
 
-const chunkRefs = []
-await mkdir(new URL('chunks/', root), { recursive: true })
-await mkdir(new URL('metadata/', root), { recursive: true })
-for (let x = bounds.minX / CHUNK_SIZE; x < bounds.maxX / CHUNK_SIZE; x++) {
-  for (let z = bounds.minZ / CHUNK_SIZE; z < bounds.maxZ / CHUNK_SIZE; z++) {
-    const id = chunkId(x, z)
-    const area = { minX: x * CHUNK_SIZE, minZ: z * CHUNK_SIZE, maxX: (x + 1) * CHUNK_SIZE, maxZ: (z + 1) * CHUNK_SIZE }
-    const nearArea = stretch(area, 42)
-    const backgroundGround = backgroundAreas(area)
-    const localBuildings = buildings.filter(building => within(ownerOf(building.footprint), area))
-    const chunk = {
-      id, x, z,
-      roads: roads.flatMap(road => clippedRoad(road, area, id)),
-      backgroundGround,
-      backgroundRoads: backgroundGround.flatMap((region, index) =>
-        backgroundWays.flatMap(road => clippedRoad(road, region, `${id}-background-${index}`)),
-      ),
-      adjacentRoads: roads.flatMap(road => clippedRoad(road, nearArea, `${id}-context`, true)),
-      buildings: localBuildings.filter(building => overlaps(bboxOf(building.footprint), bounds)),
-      backgroundBuildings: localBuildings.filter(building => {
-        const box = bboxOf(building.footprint)
-        return !overlaps(box, bounds) && overlaps(box, backgroundBounds)
-      }),
-      entrances: entrances.filter(entry => within(entry.position, area)),
-      mappedPoints: mappedPoints.filter(entry => within(entry.position, area)),
-      greenSpaces: greenSpaces.filter(space => overlaps(bboxOf(space.footprint), bounds) && within(ownerOf(space.footprint), area)),
-    }
-    const url = `world/chunks/${id}.json`
-    chunkRefs.push({ id, x, z, url })
-    await writeFile(new URL(`chunks/${id}.json`, root), JSON.stringify(chunk) + '\n')
-    console.log(`${id} · ${chunk.roads.length} road/path fragments · ${chunk.buildings.length} building outlines · ${chunk.entrances.length} station entrances`)
-  }
+if (skyline) {
+  await writeSkyline({
+    root, sourceUrl, sourceBounds: source.bounds, nearBounds: backgroundBounds, buildings,
+    roads: backgroundWays, clippedRoad, bboxOf, overlaps,
+  })
+} else {
+  await writePlayableWorld()
 }
 
-const manifest = {
-  schemaVersion: 1,
-  origin: WORLD_ORIGIN,
-  bounds,
-  chunkSize: CHUNK_SIZE,
-  spawn: { position: [-46, -54], heading: 0.62 },
-  chunks: chunkRefs,
-  attribution: '© OpenStreetMap contributors',
-  sourceUrl,
-  licenseUrl: 'https://www.openstreetmap.org/copyright',
+async function writePlayableWorld() {
+  const chunkRefs = []
+  await mkdir(new URL('chunks/', root), { recursive: true })
+  await mkdir(new URL('metadata/', root), { recursive: true })
+  for (let x = bounds.minX / CHUNK_SIZE; x < bounds.maxX / CHUNK_SIZE; x++) {
+    for (let z = bounds.minZ / CHUNK_SIZE; z < bounds.maxZ / CHUNK_SIZE; z++) {
+      const id = chunkId(x, z)
+      const area = { minX: x * CHUNK_SIZE, minZ: z * CHUNK_SIZE, maxX: (x + 1) * CHUNK_SIZE, maxZ: (z + 1) * CHUNK_SIZE }
+      const nearArea = stretch(area, 42)
+      const backgroundGround = backgroundAreas(area)
+      const localBuildings = buildings.filter(building => within(ownerOf(building.footprint), area))
+      const chunk = {
+        id, x, z,
+        roads: roads.flatMap(road => clippedRoad(road, area, id)),
+        backgroundGround,
+        backgroundRoads: backgroundGround.flatMap((region, index) =>
+          backgroundWays.flatMap(road => clippedRoad(road, region, `${id}-background-${index}`)),
+        ),
+        adjacentRoads: roads.flatMap(road => clippedRoad(road, nearArea, `${id}-context`, true)),
+        buildings: localBuildings.filter(building => overlaps(bboxOf(building.footprint), bounds)),
+        backgroundBuildings: localBuildings.filter(building => {
+          const box = bboxOf(building.footprint)
+          return !overlaps(box, bounds) && overlaps(box, backgroundBounds)
+        }),
+        entrances: entrances.filter(entry => within(entry.position, area)),
+        mappedPoints: mappedPoints.filter(entry => within(entry.position, area)),
+        greenSpaces: greenSpaces.filter(space => overlaps(bboxOf(space.footprint), bounds) && within(ownerOf(space.footprint), area)),
+      }
+      const url = `world/chunks/${id}.json`
+      chunkRefs.push({ id, x, z, url })
+      await writeFile(new URL(`chunks/${id}.json`, root), JSON.stringify(chunk) + '\n')
+      console.log(`${id} · ${chunk.roads.length} road/path fragments · ${chunk.buildings.length} building outlines · ${chunk.entrances.length} station entrances`)
+    }
+  }
+
+  const manifest = {
+    schemaVersion: 1,
+    origin: WORLD_ORIGIN,
+    bounds,
+    chunkSize: CHUNK_SIZE,
+    spawn: { position: [-46, -54], heading: 0.62 },
+    chunks: chunkRefs,
+    attribution: '© OpenStreetMap contributors',
+    sourceUrl,
+    licenseUrl: 'https://www.openstreetmap.org/copyright',
+  }
+  await writeFile(new URL('metadata/gangnam.json', root), JSON.stringify(manifest, null, 2) + '\n')
 }
-await writeFile(new URL('metadata/gangnam.json', root), JSON.stringify(manifest, null, 2) + '\n')

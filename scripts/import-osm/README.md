@@ -13,6 +13,17 @@ node --experimental-strip-types scripts/import-osm/import.mjs gangnam-osm.json
 
 입력 파일을 생략하면 도구에서 OpenStreetMap 지도 API로부터 직접 취득한다. 이 과정은 데이터 갱신 때만 실행한다. 게임은 `public/world/`의 정적 데이터를 읽는다. 추출 범위는 탐색 경계 주변 건물 외곽과 외부 스카이라인까지 확보할 수 있도록 넓게 잡았다. 현재 산출물은 2026-11-27에 취득한 OpenStreetMap 데이터로 만들었다. [취득 요청](https://api.openstreetmap.org/api/0.6/map.json?bbox=127.0252,37.4960,127.0300,37.4999)
 
+## 원거리 경관 다시 만들기
+
+별도 경관은 2026-11-28에 취득한 약 1.43km × 1.23km의 OSM 데이터를 사용한다. 월드 좌표 ±200m의 기존 배경 바깥을 200m 렌더 타일로 분할하고, 중심 지역에 있는 건물 ID를 제외한다. 결과는 경관 전용 매니페스트와 타일 파일에 저장한다. 강남역 탐색 경계와 청크는 기존 파일을 사용한다. [원거리 경관 취득 요청](https://api.openstreetmap.org/api/0.6/map.json?bbox=127.0214,37.4928,127.0376,37.5039)
+
+```sh
+curl -fsSL 'https://api.openstreetmap.org/api/0.6/map.json?bbox=127.0214,37.4928,127.0376,37.5039' -o gangnam-skyline-osm.json
+node --experimental-strip-types scripts/import-osm/import.mjs --skyline gangnam-skyline-osm.json
+```
+
+강남파이낸스센터와 GS타워, 교보타워를 포함한 OSM 건물 1,692개와 도로 조각 643개를 담았다. 높이 태그가 있는 건물 253개는 해당 값을 사용하며 나머지는 층수 또는 외곽 크기를 바탕으로 높이를 추정한다. 원거리 건물은 외곽선과 지붕 높이를 강조하는 단순한 재질로 표현한다.
+
 ## 출처와 추정
 
 | 항목 | 처리 |

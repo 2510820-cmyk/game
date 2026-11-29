@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "visualOnly": true,
+  "origin": {
+    "latitude": 37.49794,
+    "longitude": 127.0276
+  },
+  "bounds": {
+    "minX": -548,
+    "minZ": -570,
+    "maxX": 884,
+    "maxZ": 661
+  },
+  "nearBounds": {
+    "minX": -200,
+    "minZ": -200,
+    "maxX": 200,
+    "maxZ": 200
+  },
+  "tileSize": 200,
+  "buildings": 1692,
+  "roads": 643,
+  "data": "world/skyline/tiles.json",
+  "attribution": "© OpenStreetMap contributors",
+  "sourceUrl": "https://api.openstreetmap.org/api/0.6/map.json?bbox=127.0214,37.4928,127.0376,37.5039",
+  "licenseUrl": "https://www.openstreetmap.org/copyright"
+}

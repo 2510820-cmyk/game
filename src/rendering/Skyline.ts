@@ -1,0 +1,216 @@
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Building, Point, Road, WorldBounds } from '../world/types'
+import { capTriangles, cleanFootprint, FacadeEdge } from './BuildingGeometry'
+
+export interface SkylineManifest {
+  schemaVersion: number
+  visualOnly: boolean
+  origin: { latitude: number; longitude: number }
+  bounds: WorldBounds
+  nearBounds: WorldBounds
+  tileSize: number
+  buildings: number
+  roads: number
+  data: string
+}
+
+export interface SkylineTile {
+  id: string
+  bounds: WorldBounds
+  buildings: Pick<Building, 'id' | 'name' | 'footprint' | 'height' | 'heightSource'>[]
+  roads: Pick<Road, 'id' | 'name' | 'kind' | 'points' | 'width' | 'widthSource'>[]
+}
+
+type Vertex = [x: number, y: number, z: number]
+type Tint = [red: number, green: number, blue: number]
+const quad = [0, 1, 2, 0, 2, 3]
+const groundLevel = -0.048
+const streetsLevel = 0.008
+const groundTint: Tint = [0.48, 0.49, 0.47]
+const quietStreet: Tint = [0.36, 0.375, 0.38]
+const arterialStreet: Tint = [0.33, 0.35, 0.37]
+const concreteTints: Tint[] = [
+  [0.62, 0.59, 0.54], [0.65, 0.65, 0.61], [0.55, 0.51, 0.47], [0.57, 0.60, 0.60], [0.52, 0.55, 0.54],
+]
+const glassTints: Tint[] = [[0.42, 0.52, 0.57], [0.46, 0.54, 0.54], [0.52, 0.57, 0.61], [0.39, 0.47, 0.51]]
+
+const vertexSource = `
+precision highp float;
+attribute vec3 position;
+attribute vec4 color;
+uniform mat4 worldViewProjection;
+uniform mat4 view;
+varying vec4 vColor;
+varying vec3 vViewPosition;
+varying vec2 vGround;
+varying float vHeight;
+void main() {
+  vColor = color;
+  vGround = position.xz;
+  vHeight = position.y;
+  vViewPosition = (view * vec4(position, 1.0)).xyz;
+  gl_Position = worldViewProjection * vec4(position, 1.0);
+}`
+
+const fragmentSource = `
+precision highp float;
+uniform vec3 hazeColor;
+uniform float hazeFar;
+varying vec4 vColor;
+varying vec3 vViewPosition;
+varying vec2 vGround;
+varying float vHeight;
+void main() {
+  float distanceFromEye = length(vViewPosition);
+  float haze = smoothstep(250.0, hazeFar, distanceFromEye);
+  float blocks = sin(vGround.x * 0.053 + vGround.y * 0.031)
+    * cos(vGround.y * 0.07 - vGround.x * 0.018);
+  float storey = abs(fract(vHeight / 3.55) - 0.5);
+  float aa = clamp(fwidth(vHeight) / 3.55, 0.025, 0.44);
+  float bands = 1.0 - smoothstep(0.24 - aa, 0.24 + aa, storey);
+  float facade = (1.0 - vColor.a) * smoothstep(2.0, 6.0, vHeight) * (1.0 - haze);
+  vec3 color = vColor.rgb * (1.0 - 0.13 * facade * bands) + vec3(vColor.a * blocks * 0.012);
+  gl_FragColor = vec4(mix(color, hazeColor, 0.90 * haze), 1.0);
+}`
+
+function tileDistance({ minX, minZ, maxX, maxZ }: WorldBounds) {
+  return Math.hypot(Math.max(minX, -maxX, 0), Math.max(minZ, -maxZ, 0))
+}
+
+function stableColor(id: string) {
+  let seed = 2166136261
+  for (const character of id) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619)
+  return seed >>> 0
+}
+
+class SkylineBatch {
+  private readonly positions: number[] = []
+  private readonly indices: number[] = []
+  private readonly colors: number[] = []
+
+  add(vertices: Vertex[], indices: number[], tint: Tint, ground = false) {
+    const first = this.positions.length / 3
+    for (const corner of vertices) {
+      this.positions.push(...corner)
+      this.colors.push(...tint, ground ? 1 : 0)
+    }
+    for (const index of indices) this.indices.push(first + index)
+  }
+
+  mesh(scene: Scene, material: ShaderMaterial, id: string) {
+    const geometry = new VertexData()
+    geometry.positions = this.positions
+    geometry.indices = this.indices
+    geometry.colors = this.colors
+    const mesh = new Mesh(`skyline-${id}`, scene)
+    geometry.applyToMesh(mesh)
+    mesh.material = material
+    mesh.isPickable = false
+    mesh.freezeWorldMatrix()
+    return mesh
+  }
+}
+
+function emitBuilding(batch: SkylineBatch, building: SkylineTile['buildings'][number]) {
+  const ring = cleanFootprint(building.footprint)
+  if (ring.length < 3) return
+  const seed = stableColor(building.id)
+  const tints = building.height > 42 && seed % 4 !== 0 ? glassTints : concreteTints
+  const tint = tints[seed % tints.length]
+  for (let i = 0; i < ring.length; i++) {
+    const edge = new FacadeEdge(ring[i], ring[(i + 1) % ring.length])
+    const sun = Math.max(0, -0.63 * edge.dz + 0.40 * edge.dx)
+    const shade = 0.78 + 0.27 * sun
+    batch.add([
+      edge.at(0, groundLevel, 0), edge.at(edge.length, groundLevel, 0),
+      edge.at(edge.length, building.height, 0), edge.at(0, building.height, 0),
+    ], quad, [tint[0] * shade, tint[1] * shade, tint[2] * shade + 0.015 * (1 - sun)])
+  }
+  const roof = capTriangles(ring)
+  if (roof.length > 0) {
+    batch.add(ring.map(([x, z]) => [x, building.height, z]), roof,
+      [tint[0] * 0.90 + 0.07, tint[1] * 0.89 + 0.07, tint[2] * 0.87 + 0.07])
+  }
+}
+
+function emitRoad(batch: SkylineBatch, road: SkylineTile['roads'][number]) {
+  const tint = road.width > 10 ? arterialStreet : quietStreet
+  const directions = road.points.slice(1).map((point, i): Point => {
+    const from = road.points[i]
+    const distance = Math.hypot(point[0] - from[0], point[1] - from[1])
+    return [(point[0] - from[0]) / distance, (point[1] - from[1]) / distance]
+  })
+  const offsets = road.points.map((_, i): Point => {
+    const previous = directions[Math.max(0, i - 1)]
+    const next = directions[Math.min(directions.length - 1, i)]
+    const width = road.width * 0.5 / Math.max(0.70, 1 + previous[0] * next[0] + previous[1] * next[1])
+    return [-(previous[1] + next[1]) * width, (previous[0] + next[0]) * width]
+  })
+  const edge = (i: number, side: number): Vertex => [
+    road.points[i][0] + offsets[i][0] * side, streetsLevel, road.points[i][1] + offsets[i][1] * side,
+  ]
+  for (let i = 1; i < road.points.length; i++) {
+    batch.add([edge(i - 1, -1), edge(i, -1), edge(i, 1), edge(i - 1, 1)], quad, tint)
+  }
+}
+
+function buildTile(scene: Scene, material: ShaderMaterial, tile: SkylineTile) {
+  const batch = new SkylineBatch()
+  const { minX, minZ, maxX, maxZ } = tile.bounds
+  batch.add([
+    [minX, groundLevel, minZ], [maxX, groundLevel, minZ],
+    [maxX, groundLevel, maxZ], [minX, groundLevel, maxZ],
+  ], quad, groundTint, true)
+  for (const road of tile.roads) emitRoad(batch, road)
+  for (const building of tile.buildings) emitBuilding(batch, building)
+  return batch.mesh(scene, material, tile.id)
+}
+
+/** An independent backdrop. Its meshes participate in neither collisions nor gameplay. */
+export async function loadSkyline(scene: Scene, radius: number, signal?: AbortSignal) {
+  const read = async <T>(path: string) => {
+    const response = await fetch(import.meta.env.BASE_URL + path, { signal })
+    if (!response.ok) throw new Error(`Cannot load skyline data: ${response.status}`)
+    return await response.json() as T
+  }
+  const manifest = await read<SkylineManifest>('world/metadata/skyline.json')
+  if (manifest.schemaVersion !== 1 || !manifest.visualOnly) throw new Error('Unsupported skyline manifest')
+  const tiles = await read<SkylineTile[]>(manifest.data)
+  signal?.throwIfAborted()
+
+  const material = new ShaderMaterial('distant-district', scene, { vertexSource, fragmentSource }, {
+    attributes: ['position', 'color'],
+    uniforms: ['worldViewProjection', 'view', 'hazeColor', 'hazeFar'],
+  })
+  material.setColor3('hazeColor', scene.fogColor)
+  const meshes = new Map<string, Mesh>()
+  let disposed = false
+  function setRadius(distance: number) {
+    if (disposed) return
+    material.setFloat('hazeFar', Math.max(420, distance))
+    for (const tile of tiles) {
+      const enabled = distance > 0 && tileDistance(tile.bounds) <= distance
+      const mesh = meshes.get(tile.id)
+      if (mesh) mesh.setEnabled(enabled)
+      else if (enabled) meshes.set(tile.id, buildTile(scene, material, tile))
+    }
+  }
+
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    for (const mesh of meshes.values()) mesh.dispose()
+    meshes.clear()
+    material.dispose()
+  }
+  try {
+    setRadius(radius)
+  } catch (error) {
+    dispose()
+    throw error
+  }
+  return { setRadius, dispose }
+}
