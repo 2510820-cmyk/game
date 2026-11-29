@@ -1,11 +1,14 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
 import { ExploreCamera } from "../camera/ExploreCamera";
 import { ExploreInput } from "../input/ExploreInput";
 import { PlayerAvatar } from "../player/PlayerAvatar";
 import { EYE_HEIGHT } from "../player/PlayerMovement";
 import { configureLighting } from "../rendering/LightingSystem";
+import { configureGraphics, graphicsPreset, isGraphicsTier } from "../rendering/GraphicsQuality";
+import { loadSkyline } from "../rendering/Skyline";
 import { ChunkLoader } from "../world/ChunkLoader";
 import { WorldManager } from "../world/WorldManager";
 
@@ -30,11 +33,25 @@ export class Game {
   private explorer?: ExploreCamera;
   private avatar?: PlayerAvatar;
   private input?: ExploreInput;
+  private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
   private playing = false;
   private elapsedSinceTelemetry = 0;
   private readonly events = new AbortController();
 
   async start() {
+    const touchDisplay = matchMedia("(pointer: coarse)").matches;
+    const currentUrl = new URL(window.location.href);
+    const requested = currentUrl.searchParams.get("quality");
+    const quality = graphicsPreset(isGraphicsTier(requested) ? requested : touchDisplay ? "mobile" : "balanced");
+    const selector = element<HTMLSelectElement>("graphics-quality");
+    selector.value = quality.tier;
+    selector.addEventListener("change", () => {
+      if (!isGraphicsTier(selector.value) || selector.value === quality.tier) return;
+      currentUrl.searchParams.set("quality", selector.value);
+      window.location.replace(currentUrl.toString());
+    }, { signal: this.events.signal });
+    this.canvas.dataset.quality = quality.tier;
+
     this.engine = new Engine(this.canvas, true, {
       stencil: true,
       antialias: true,
@@ -43,19 +60,26 @@ export class Game {
     const engine = this.engine;
     if (engine.webGLVersion < 2) throw new Error("WebGL 2 is required");
     const softwareRenderer = /SwiftShader|llvmpipe|softpipe/i.test(engine.getGlInfo().renderer);
-    const touchDisplay = matchMedia("(pointer: coarse)").matches;
-    const displayScale = Math.max(1, Math.min(2, devicePixelRatio / 1.4));
-    engine.setHardwareScalingLevel(softwareRenderer ? Math.max(displayScale, 1.55) : displayScale);
+    const displayScale = Math.max(quality.scale, Math.min(2, devicePixelRatio / quality.dpi));
+    engine.setHardwareScalingLevel(softwareRenderer ? Math.max(displayScale, quality.softwareScale) : displayScale);
     const worldLoader = new ChunkLoader();
     const manifest = await worldLoader.manifest();
     this.scene = new Scene(engine);
     const scene = this.scene;
+    configureGraphics(scene, quality);
     scene.collisionsEnabled = true;
     scene.skipPointerMovePicking = true;
 
     this.explorer = new ExploreCamera(scene, manifest);
     const explorer = this.explorer;
-    const shadows = configureLighting(scene, softwareRenderer || touchDisplay ? 512 : 1024);
+    const shadows = configureLighting(scene, quality, softwareRenderer);
+    if (quality.postProcess) new FxaaPostProcess("high-quality-fxaa", 1, explorer.camera);
+    const skyline = loadSkyline(scene, quality.skylineRadius, this.events.signal).then(view => {
+      if (this.events.signal.aborted) view.dispose();
+      else this.skyline = view;
+    }).catch(error => {
+      if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
+    });
     this.world = new WorldManager(scene, manifest, worldLoader, shadows);
     const world = this.world;
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), () => {
@@ -78,7 +102,7 @@ export class Game {
 
     await world.chunks.initialize(...manifest.spawn.position);
     explorer.initialize();
-    this.avatar = await PlayerAvatar.load(scene);
+    [this.avatar] = await Promise.all([PlayerAvatar.load(scene), world.readyAssets(), skyline]);
     for (const mesh of this.avatar.meshes) shadows.addShadowCaster(mesh, false);
     this.updateAvatar(0);
 
@@ -156,6 +180,11 @@ export class Game {
     this.canvas.dataset.speed = this.explorer.player.speed.toFixed(2);
     this.canvas.dataset.gait = this.explorer.player.gait;
     this.canvas.dataset.chunks = String(this.world.chunks.size);
+    const { loadedModels, activeInstances, failedModels } = this.world.assetStats;
+    this.canvas.dataset.models = String(loadedModels);
+    this.canvas.dataset.instances = String(activeInstances);
+    this.canvas.dataset.assetFailures = String(failedModels);
+    this.canvas.dataset.skyline = this.skyline ? "ready" : "fallback";
     const angle = ((camera.rotation.y * 180 / Math.PI) % 360 + 360) % 360;
     const heading = directions[Math.round(angle / 45) % directions.length];
     element("compass").textContent = `${heading} ${Math.round(angle) % 360}°`;
@@ -181,7 +210,8 @@ export class Game {
     this.input?.dispose();
     this.avatar?.dispose();
     this.explorer?.dispose();
-    this.world?.chunks.dispose();
+    this.world?.dispose();
+    this.skyline?.dispose();
     this.scene?.dispose();
     this.engine?.dispose();
   }

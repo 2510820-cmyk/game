@@ -1,6 +1,7 @@
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import type { Scene } from '@babylonjs/core/scene'
+import { graphicsFor } from './GraphicsQuality'
 
 export type Pavement = 'asphalt' | 'sidewalk' | 'plaza'
 
@@ -29,8 +30,8 @@ function noise(u: number, v: number, cells: number) {
   return low * (1 - tz) + high * tz
 }
 
-function createTexture(scene: Scene, label: string, pixels: Uint8ClampedArray, color: boolean) {
-  const tex = RawTexture.CreateRGBATexture(pixels, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE)
+function createTexture(scene: Scene, label: string, pixels: Uint8ClampedArray, color: boolean, dimension = size) {
+  const tex = RawTexture.CreateRGBATexture(pixels, dimension, dimension, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE)
   tex.name = label
   tex.wrapU = Texture.WRAP_ADDRESSMODE
   tex.wrapV = Texture.WRAP_ADDRESSMODE
@@ -39,12 +40,41 @@ function createTexture(scene: Scene, label: string, pixels: Uint8ClampedArray, c
   return tex
 }
 
-export function pavementMaps(scene: Scene, style: Pavement) {
+export function asphaltMaps(scene: Scene) {
+  const source = import.meta.env.BASE_URL + 'assets/textures/pavement/'
+  const resolution = graphicsFor(scene).maxTextureSize <= 512 ? '512' : '1k'
+  const load = (pass: string, srgb: boolean) => {
+    const tex = new Texture(source + `asphalt_01_${pass}_${resolution}.jpg`, scene)
+    tex.gammaSpace = srgb
+    tex.wrapU = Texture.WRAP_ADDRESSMODE
+    tex.wrapV = Texture.WRAP_ADDRESSMODE
+    tex.uScale = tex.vScale = 4 / 2.1
+    tex.anisotropicFilteringLevel = 8
+    return tex
+  }
+  const macroSize = 128
+  const pixels = new Uint8ClampedArray(macroSize * macroSize * 4)
+  for (let z = 0; z < macroSize; z++) {
+    for (let x = 0; x < macroSize; x++) {
+      const u = x / macroSize
+      const v = z / macroSize
+      const weathering = 30 * (noise(u, v, 5) - .5) + 16 * (noise(u, v, 13) - .5)
+      pixels.set([127.5 + weathering, 128, 128, 128], (z * macroSize + x) * 4)
+    }
+  }
+  const macro = createTexture(scene, 'asphalt broad wear', pixels, false, macroSize)
+  macro.uScale = 4 / 92.0
+  macro.vScale = 4 / 83.0
+  const normal = load('nor_gl', false)
+  normal.level = .58
+  return { color: load('diff', true), normal, roughness: load('rough', false), macro }
+}
+
+export function pavementMaps(scene: Scene, style: Exclude<Pavement, 'asphalt'>) {
   const color = new Uint8ClampedArray(size * size * 4)
   const orm = new Uint8ClampedArray(color.length)
   const normal = new Uint8ClampedArray(color.length)
   const height = new Float32Array(size * size)
-  const asphalt = style === 'asphalt'
   const plaza = style === 'plaza'
   const blockWidth = plaza ? 64 : 32
   const courseHeight = plaza ? 64 : 16
@@ -58,34 +88,20 @@ export function pavementMaps(scene: Scene, style: Pavement) {
       const grit = hash(x, z)
       const mottling = noise(u, v, 5) - 0.5
       const mineral = noise(u, v, 61) - 0.5
-      let tone: number
-      let rough: number
-      let ao = 255
-
-      if (asphalt) {
-        const pebble = noise(u, v, 203)
-        const chips = pebble > 0.76 ? (pebble - 0.76) * 96 : 0
-        tone = 76 + 23 * mottling + 14 * mineral + 12 * (grit - 0.5) + chips
-        height[i] = 0.4 * pebble + 0.12 * mineral + 0.15 * grit
-        rough = 232 + 16 * mineral - 11 * (pebble - 0.5)
-      } else {
-        const row = Math.floor(z / courseHeight)
-        const staggeredX = (x + (row % 2) * blockWidth / 2) % size
-        const column = Math.floor(staggeredX / blockWidth)
-        const dx = staggeredX % blockWidth
-        const dz = z % courseHeight
-        const edge = Math.min(dx, dz, blockWidth - 1 - dx, courseHeight - 1 - dz)
-        const bevel = Math.min(1, edge / (plaza ? 2.5 : 1.6))
-        const stone = hash(column, row)
-        const slab = (plaza ? 147 : 132) + (stone - 0.5) * 16 + 17 * mottling + 14 * mineral + 10 * (grit - 0.5)
-        tone = 94 + (slab - 94) * bevel
-        height[i] = bevel * (0.60 + 0.085 * stone + 0.055 * grit)
-        ao = 183 + 72 * bevel
-        rough = 231 - 24 * bevel + 17 * mineral
-      }
-
-      color.set(asphalt ? [tone * 1.015, tone * 1.008, tone, 255]
-        : [tone * 1.04, tone * 1.025, tone, 255], p)
+      const row = Math.floor(z / courseHeight)
+      const staggeredX = (x + (row % 2) * blockWidth / 2) % size
+      const column = Math.floor(staggeredX / blockWidth)
+      const dx = staggeredX % blockWidth
+      const dz = z % courseHeight
+      const edge = Math.min(dx, dz, blockWidth - 1 - dx, courseHeight - 1 - dz)
+      const bevel = Math.min(1, edge / (plaza ? 2.5 : 1.6))
+      const stone = hash(column, row)
+      const slab = (plaza ? 148 : 135) + (stone - 0.5) * 15 + 14 * mottling + 13 * mineral + 10 * (grit - 0.5)
+      const tone = 105 + (slab - 105) * bevel
+      height[i] = bevel * (0.60 + 0.085 * stone + 0.055 * grit)
+      const ao = 201 + 54 * bevel
+      const rough = 231 - 24 * bevel + 17 * mineral
+      color.set([tone * 1.04, tone * 1.025, tone, 255], p)
       orm.set([ao, rough, 0, 255], p)
     }
   }
@@ -93,8 +109,8 @@ export function pavementMaps(scene: Scene, style: Pavement) {
   const sample = (x: number, z: number) => height[((z + size) % size) * size + ((x + size) % size)]
   for (let z = 0; z < size; z++) {
     for (let x = 0; x < size; x++) {
-      const dx = (sample(x - 1, z) - sample(x + 1, z)) * (asphalt ? 0.24 : 0.37)
-      const dz = (sample(x, z - 1) - sample(x, z + 1)) * (asphalt ? 0.24 : 0.37)
+      const dx = (sample(x - 1, z) - sample(x + 1, z)) * .29
+      const dz = (sample(x, z - 1) - sample(x, z + 1)) * .29
       const strength = 127 / Math.hypot(dx, dz, 1)
       normal.set([128 + dx * strength, 128 + dz * strength, 128 + strength, 255], (z * size + x) * 4)
     }

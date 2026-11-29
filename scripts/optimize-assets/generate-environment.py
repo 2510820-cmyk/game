@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "public/assets/textures"
-SUN = (-0.63, 0.67, -0.40)
+SUN = (-0.42, 0.78, -0.465)
 VIEW_HEIGHT = 6.0
 
 
@@ -36,19 +36,20 @@ def buildings():
     return by_id.values()
 
 
-def ray_crossings(corners, dx, dz):
+def ray_crossings(corners, dx, dz, origin):
     for a, b in zip(corners, corners[1:] + corners[:1]):
         sx, sz = b[0] - a[0], b[1] - a[1]
         det = dx * sz - dz * sx
         if abs(det) < 1e-5:
             continue
-        distance = (a[0] * sz - a[1] * sx) / det
-        along = (a[0] * dz - a[1] * dx) / det
+        x, z = a[0] - origin[0], a[1] - origin[1]
+        distance = (x * sz - z * sx) / det
+        along = (x * dz - z * dx) / det
         if 2 < distance < 235 and 0 <= along <= 1:
             yield distance, along, (sx, sz)
 
 
-def skyline_columns(width):
+def skyline_columns(width, origin):
     entries = list(buildings())
     columns = []
     for j in range(width):
@@ -57,7 +58,7 @@ def skyline_columns(width):
         hits = []
         for entry in entries:
             corners = entry["footprint"]
-            hit = min(ray_crossings(corners, dx, dz), default=None)
+            hit = min(ray_crossings(corners, dx, dz, origin), default=None)
             if hit is None:
                 continue
             distance, along, tangent = hit
@@ -115,4 +116,5 @@ def write_hdr(path, width, height, columns=None):
 
 
 write_hdr(OUTPUT / "gangnam-afternoon.hdr", 256, 128)
-write_hdr(OUTPUT / "gangnam-reflections.hdr", 512, 256, skyline_columns(512))
+for suffix, origin in (("", (0, 0)), ("-west", (-89, -28)), ("-east", (72, 27))):
+    write_hdr(OUTPUT / f"gangnam-reflections{suffix}.hdr", 512, 256, skyline_columns(512, origin))

@@ -3,15 +3,25 @@ import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import type { Scene } from "@babylonjs/core/scene";
+import { AssetRegistry, type AssetId, type AssetPlacement } from "../assets/AssetRegistry";
 import { buildBuildings } from "../rendering/Buildings";
+import { graphicsFor } from "../rendering/GraphicsQuality";
 import { buildStreets } from "../rendering/Streets";
 import { buildTrafficProps } from "../rendering/TrafficProps";
 import { ChunkLoader } from "./ChunkLoader";
 import { ChunkManager } from "./ChunkManager";
 import type { ChunkData } from "./types";
 
+const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
+  parkedSedan: 1,
+  retailStorefront: 2,
+  streetBench: 2,
+  streetTree: 3,
+};
+
 export class WorldManager {
   readonly chunks: ChunkManager;
+  private readonly assets: AssetRegistry;
 
   constructor(
     private readonly scene: Scene,
@@ -19,6 +29,7 @@ export class WorldManager {
     loader: ChunkLoader,
     private readonly shadows: ShadowGenerator,
   ) {
+    this.assets = new AssetRegistry(scene);
     const bounds = manifest.bounds;
     const ground = CreateGround("ground-beyond-slice", {
       width: bounds.maxX - bounds.minX + 300,
@@ -32,16 +43,35 @@ export class WorldManager {
     surface.roughness = 1;
     surface.metallic = 0;
     ground.material = surface;
-    this.chunks = new ChunkManager(manifest, loader, scene, (data, lod) => this.buildChunk(data, lod));
+    this.chunks = new ChunkManager(
+      manifest, loader, scene, (data, lod) => this.buildChunk(data, lod), graphicsFor(scene).detailDistance,
+    );
+  }
+
+  get assetStats() {
+    return this.assets.stats;
+  }
+
+  readyAssets() {
+    return this.assets.whenReady();
   }
 
   private buildChunk(data: ChunkData, lod: number) {
-    const street = buildStreets(this.scene, data, lod, this.shadows, this.manifest.chunkSize);
-    const built = buildBuildings(this.scene, data, lod);
-    built.push(...buildTrafficProps(this.scene, data, lod));
+    const placements: AssetPlacement[] | undefined = lod === 0 ? [] : undefined;
+    const street = buildStreets(this.scene, data, lod, this.shadows, this.manifest.chunkSize, placements);
+    const built = buildBuildings(this.scene, data, lod, placements);
+    built.push(...buildTrafficProps(this.scene, data, lod, placements));
+    const counts = new Map<AssetId, number>();
+    const useMobileLimits = graphicsFor(this.scene).tier === "mobile";
+    const assets = this.assets.attach(data.id, placements?.filter(({ asset }) => {
+      if (!useMobileLimits) return true;
+      const count = (counts.get(asset) ?? 0) + 1;
+      counts.set(asset, count);
+      return count <= MOBILE_MODEL_LIMITS[asset];
+    }) ?? [], this.shadows);
     for (const mesh of built) {
       const façadeDetail = /-(glass|sign|shop)/.test(mesh.name) && !mesh.checkCollisions;
-      if (!façadeDetail && mesh.getTotalVertices() > 0 && lod === 0) this.shadows.addShadowCaster(mesh);
+      if (!façadeDetail && mesh.isVisible && mesh.getTotalVertices() > 0 && lod === 0) this.shadows.addShadowCaster(mesh);
     }
     if (data.backgroundBuildings?.length) {
       const skyline = buildBuildings(this.scene, { ...data, buildings: data.backgroundBuildings }, 2);
@@ -52,6 +82,7 @@ export class WorldManager {
 
     return {
       dispose: () => {
+        assets.dispose();
         for (const mesh of street.getChildMeshes()) this.shadows.removeShadowCaster(mesh);
         street.dispose();
         for (const mesh of built) {
@@ -61,5 +92,10 @@ export class WorldManager {
         this.shadows.getShadowMap()?.resetRefreshCounter();
       },
     };
+  }
+
+  dispose() {
+    this.chunks.dispose();
+    this.assets.dispose();
   }
 }

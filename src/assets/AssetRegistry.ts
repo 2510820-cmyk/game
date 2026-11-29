@@ -1,0 +1,144 @@
+import "@babylonjs/loaders/glTF";
+import "@babylonjs/core/Meshes/instancedMesh";
+import type { AssetContainer, InstantiatedEntries } from "@babylonjs/core/assetContainer";
+import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Scene } from "@babylonjs/core/scene";
+
+const models = {
+  parkedSedan: "parked-sedan.glb",
+  retailStorefront: "retail-storefront.glb",
+  streetBench: "street-bench.glb",
+  streetTree: "street-tree.glb",
+};
+
+export type AssetId = keyof typeof models;
+
+export interface AssetPlacement {
+  asset: AssetId;
+  position: readonly [number, number, number];
+  yaw: number;
+  scale?: number | readonly [number, number, number];
+  onReady?: () => void;
+}
+
+interface AssetInstance {
+  root: TransformNode;
+  entries: InstantiatedEntries;
+}
+
+/** Shares detached glTF templates between the live chunks of one scene. */
+export class AssetRegistry {
+  private readonly requests = new Map<AssetId, Promise<AssetContainer | undefined>>();
+  private readonly templates = new Map<AssetId, AssetContainer>();
+  private readonly pending = new Set<Promise<void>>();
+  private readonly attachments = new Set<() => void>();
+  private activeInstances = 0;
+  private failedModels = 0;
+  private disposed = false;
+
+  constructor(private readonly scene: Scene) {}
+
+  get stats() {
+    return {
+      loadedModels: this.templates.size,
+      activeInstances: this.activeInstances,
+      failedModels: this.failedModels,
+    };
+  }
+
+  attach(chunkId: string, placements: readonly AssetPlacement[], shadows?: ShadowGenerator) {
+    const instances: AssetInstance[] = [];
+    let live = true;
+    const dispose = () => {
+      if (!live) return;
+      live = false;
+      this.attachments.delete(dispose);
+      for (const { root, entries } of instances) {
+        for (const mesh of root.getChildMeshes()) shadows?.removeShadowCaster(mesh, false);
+        entries.dispose();
+        root.dispose();
+      }
+      this.activeInstances -= instances.length;
+      instances.length = 0;
+      shadows?.getShadowMap()?.resetRefreshCounter();
+    };
+    this.attachments.add(dispose);
+
+    for (const [index, placement] of placements.entries()) {
+      const pending = this.load(placement.asset).then(template => {
+        if (!template || !live || this.disposed || this.scene.isDisposed) return;
+        const name = `asset/${chunkId}/${placement.asset}/${index}`;
+        const entries = template.instantiateModelsToScene(source => `${name}/${source}`, false, { doNotInstantiate: false });
+        const root = new TransformNode(name, this.scene);
+        for (const child of entries.rootNodes) child.parent = root;
+        instances.push({ root, entries });
+        this.activeInstances++;
+        root.position.set(...placement.position);
+        root.rotation.y = placement.yaw;
+        if (typeof placement.scale === "number") root.scaling.setAll(placement.scale);
+        else if (placement.scale) root.scaling.set(...placement.scale);
+
+        for (const mesh of root.getChildMeshes()) {
+          mesh.isPickable = false;
+          mesh.checkCollisions = false;
+          mesh.receiveShadows = true;
+          if (mesh.getTotalVertices() > 0) shadows?.addShadowCaster(mesh, false);
+        }
+        placement.onReady?.();
+        shadows?.getShadowMap()?.resetRefreshCounter();
+      }).catch(error => {
+        console.warn(`Unable to place ${placement.asset} in ${chunkId}`, error);
+      });
+      this.pending.add(pending);
+      void pending.then(() => this.pending.delete(pending));
+    }
+
+    return { dispose };
+  }
+
+  async whenReady() {
+    await Promise.all(this.pending);
+  }
+
+  private load(id: AssetId) {
+    const existing = this.requests.get(id);
+    if (existing) return existing;
+
+    const url = `${import.meta.env.BASE_URL}assets/models/${models[id]}`;
+    const request = LoadAssetContainerAsync(url, this.scene)
+      .then(template => {
+        if (this.disposed || this.scene.isDisposed) {
+          template.dispose();
+          return;
+        }
+        for (const mesh of template.meshes) {
+          mesh.isPickable = false;
+          mesh.checkCollisions = false;
+          mesh.receiveShadows = true;
+        }
+        this.templates.set(id, template);
+        return template;
+      })
+      .catch(error => {
+        if (!this.disposed) {
+          this.failedModels++;
+          console.warn(`Unable to load ${models[id]}`, error);
+        }
+        return undefined;
+      });
+    this.requests.set(id, request);
+    return request;
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const dispose of this.attachments) dispose();
+    for (const template of this.templates.values()) template.dispose();
+    this.templates.clear();
+    this.requests.clear();
+    this.pending.clear();
+  }
+}

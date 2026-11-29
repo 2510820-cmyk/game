@@ -24,6 +24,15 @@
         <h1 id="game-title">SEOUL<span>:</span><br>GANGNAM</h1>
         <p>강남역 사거리 주변을 탐험하세요.</p>
         <button id="enter-world" type="button" disabled><span class="play-mark" aria-hidden="true"></span><span id="enter-label">탐험 시작</span></button>
+        <label class="graphics-settings" for="graphics-quality">
+          <span>그래픽 품질</span>
+          <select id="graphics-quality" aria-describedby="graphics-note">
+            <option value="mobile">Mobile</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">High</option>
+          </select>
+          <small id="graphics-note">변경하면 탐험 화면을 다시 불러옵니다.</small>
+        </label>
       </div>
     </section>
 

@@ -39,6 +39,7 @@ export class ChunkManager {
     private readonly loader: ChunkLoader,
     private readonly scene: Scene,
     private readonly createView: (data: ChunkData, lod: number) => ChunkView,
+    private readonly detailDistance = DETAIL_DISTANCE,
   ) {}
 
   get size() {
@@ -88,7 +89,7 @@ export class ChunkManager {
       );
       const active = this.active.get(reference.id);
       if (distance > VIEW_DISTANCE + (active ? UNLOAD_MARGIN : 0)) continue;
-      const lod = distance <= DETAIL_DISTANCE + (active?.lod === 0 ? DETAIL_MARGIN : 0) ? 0 : 1;
+      const lod = distance <= this.detailDistance + (active?.lod === 0 ? DETAIL_MARGIN : 0) ? 0 : 1;
       const predicted = Math.hypot(
         minX + size / 2 - x - velocityX * 2.5,
         minZ + size / 2 - z - velocityZ * 2.5,

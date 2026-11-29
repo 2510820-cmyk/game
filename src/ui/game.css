@@ -29,7 +29,10 @@ button { font: inherit; cursor: pointer; }
 #enter-world { display: inline-flex; gap: 11px; align-items: center; justify-content: center; min-height: 49px; padding: 0 28px; border-radius: 3px; border: 1px solid #ffd2aa; background: #ffbd76; color: #241a12; font-weight: 700; pointer-events: auto; }
 #enter-world:hover:enabled { background: #ffd2aa; }
 #enter-world:disabled { opacity: .65; cursor: wait; }
-button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.graphics-settings { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 5px 10px; max-width: 252px; margin-top: 15px; pointer-events: auto; font-size: .87rem; text-shadow: 0 1px 6px #111a21; }
+.graphics-settings select { font: inherit; min-height: 38px; padding: 0 10px; color: inherit; background: #10181deb; border: 1px solid #eee6; border-radius: 3px; }
+.graphics-settings small { grid-column: 1 / -1; color: #e2e7e8; }
 .play-mark { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid currentColor; }
 #controls { position: absolute; right: clamp(20px, 5.4vw, 74px); bottom: clamp(42px, 9vh, 110px); width: 195px; padding: 12px 15px; background: #10181dc9; border: 1px solid #dee7e22c; border-radius: 4px; }
 [data-playing="true"] #controls { display: none; }

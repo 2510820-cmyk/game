@@ -3,6 +3,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import type { Scene } from '@babylonjs/core/scene'
+import { applyScannedFacades } from './FacadeSurfaceMaps'
 
 const palette = {
   limestone: ['#bbad90', 0.84, 0],
@@ -14,18 +15,25 @@ const palette = {
   trim: ['#363e43', 0.51, 0.33],
   roof: ['#6e7271', 0.91, 0],
   rooftopSteel: ['#8d9697', 0.58, 0.44],
-  glassBlue: ['#325c76', 0.19, 0.47],
-  glassGrey: ['#5e696c', 0.32, 0.30],
-  glassGreen: ['#3e6d6b', 0.20, 0.42],
-  glassShadow: ['#253640', 0.26, 0.45],
-  glassPale: ['#7795a1', 0.14, 0.42],
-  gtGlass: ['#2d5673', 0.13, 0.55],
+  glassBlue: ['#425d6d', 0.15, 0],
+  glassGrey: ['#58666c', 0.27, 0],
+  glassGreen: ['#4c665f', 0.18, 0],
+  glassShadow: ['#354652', 0.24, 0],
+  glassPale: ['#667982', 0.13, 0],
+  glassBlind: ['#53646a', 0.31, 0],
+  gtGlass: ['#314c61', 0.13, 0],
   gtFin: ['#333e47', 0.39, 0.52],
   araStone: ['#aa8b76', 0.85, 0.04],
   araGranite: ['#4a4545', 0.42, 0.14],
-  meritzGlass: ['#487e86', 0.18, 0.42],
+  meritzGlass: ['#506c6d', 0.16, 0],
   meritzGranite: ['#46454a', 0.66, 0.09],
   samsungSteel: ['#9caeb5', 0.39, 0.6],
+  stoneSpandrel: ['#a5a99c', 0.71, 0],
+  curtainSpandrel: ['#434d55', 0.53, 0.11],
+  tileAccent: ['#b1a690', 0.46, 0],
+  rainscreen: ['#a0a6a5', 0.44, 0.61],
+  rainscreenDark: ['#626a6a', 0.54, 0.62],
+  serviceWall: ['#555c5b', 0.65, 0.43],
   shopDark: ['#242b2d', 0.51, 0.12],
   shopWarm: ['#ecc491', 0.51, 0.07],
   shopInterior: ['#6d5040', 0.68, 0.02],
@@ -47,7 +55,8 @@ export type BuildingMaterial = keyof typeof palette
 type Library = Record<BuildingMaterial, PBRMaterial>
 const libraries = new WeakMap<Scene, Library>()
 const masonry = new Set<BuildingMaterial>([
-  'limestone', 'paleConcrete', 'warmConcrete', 'brick', 'roof', 'wood', 'araStone', 'araGranite', 'meritzGranite',
+  'limestone', 'paleConcrete', 'warmConcrete', 'brick', 'roof', 'wood', 'araStone',
+  'araGranite', 'meritzGranite', 'stoneSpandrel', 'tileAccent',
 ])
 
 function grain(x: number, y: number): number {
@@ -143,6 +152,10 @@ export function getBuildingMaterials(scene: Scene): Library {
     // Railings and the brise-soleil are thin sections visible from both sides.
     material.backFaceCulling = false
     material.twoSidedLighting = true
+    if (key.startsWith('glass') || key.endsWith('Glass')) {
+      material.metallicF0Factor = 1.2
+      material.indexOfRefraction = 1.48
+    }
     if (masonry.has(key)) {
       material.albedoTexture = grainMaps.colorMap
       material.bumpTexture = grainMaps.normalMap
@@ -166,6 +179,7 @@ export function getBuildingMaterials(scene: Scene): Library {
     materials[key].emissiveColor = new Color3(0.29, 0.27, 0.24)
   }
   materials.shopWarm.emissiveColor = new Color3(0.23, 0.15, 0.065)
+  applyScannedFacades(scene, materials)
   libraries.set(scene, materials)
   return materials
 }

@@ -1,39 +1,14 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
+import type { AssetPlacement } from '../assets/AssetRegistry'
 import type { Building, ChunkData, Point, Road } from '../world/types'
 import { BuildingGeometry, FacadeEdge, cleanFootprint } from './BuildingGeometry'
 import type { BuildingMaterial } from './BuildingMaterials'
+import { archetypeStyle, classifyBuilding, type FacadeStyle } from './BuildingArchetypes'
+import { commercialGallery, curtainWallFacade, recessedFacade } from './OfficeFacades'
+import { graphicsFor } from './GraphicsQuality'
 
-interface FacadeStyle {
-  wall: BuildingMaterial
-  frame: BuildingMaterial
-  podium: BuildingMaterial
-  glass: [BuildingMaterial, BuildingMaterial, BuildingMaterial]
-  rhythm: number
-  glazed: boolean
-  finDepth?: number
-  compactWindows?: boolean
-}
-
-const styles: FacadeStyle[] = [
-  { wall: 'charcoal', frame: 'aluminum', podium: 'limestone',
-    glass: ['glassBlue', 'glassGrey', 'glassShadow'], rhythm: 2.3, glazed: true },
-  { wall: 'limestone', frame: 'warmConcrete', podium: 'charcoal',
-    glass: ['glassGrey', 'glassPale', 'glassShadow'], rhythm: 3.2, glazed: false },
-  { wall: 'paleConcrete', frame: 'aluminum', podium: 'warmConcrete',
-    glass: ['glassPale', 'glassBlue', 'glassGrey'], rhythm: 2.2, glazed: true },
-  { wall: 'brick', frame: 'charcoal', podium: 'limestone',
-    glass: ['glassShadow', 'glassGreen', 'glassGrey'], rhythm: 2.8, glazed: false },
-  { wall: 'warmConcrete', frame: 'trim', podium: 'paleConcrete',
-    glass: ['glassGrey', 'glassShadow', 'glassBlue'], rhythm: 3.4, glazed: false },
-  { wall: 'charcoal', frame: 'aluminum', podium: 'charcoal',
-    glass: ['glassGreen', 'glassBlue', 'glassPale'], rhythm: 1.85, glazed: true },
-]
-
-const gtStyle: FacadeStyle = {
-  wall: 'gtFin', frame: 'gtFin', podium: 'araGranite',
-  glass: ['gtGlass', 'glassBlue', 'glassShadow'], rhythm: 1.55, glazed: true, finDepth: 0.51,
-}
+const gtStyle = archetypeStyle('curvedFacade')
 const meritzGlassStyle: FacadeStyle = {
   wall: 'meritzGlass', frame: 'aluminum', podium: 'meritzGranite',
   glass: ['meritzGlass', 'glassGreen', 'glassGrey'], rhythm: 2.85, glazed: true,
@@ -122,7 +97,7 @@ function upperFacade(
       const left = bay * bayWidth + reveal
       const right = (bay + 1) * bayWidth - reveal
       const choice = variation(seed ^ (edge.index * 809 + bay * 53 + floor * 2317))
-      const glass = style.glass[choice < 0.70 ? 0 : choice < 0.9 ? 1 : 2]
+      const glass = style.glass[style.glazed && floor === levels - 1 && levels > 6 && !style.finDepth ? 1 : 0]
       geometry.panel(edge, left - 0.044, right + 0.044, lower - 0.07, upper + 0.064, 0.038, style.frame)
       geometry.panel(edge, left, right, lower, upper, 0.074, glass)
       if (lod === 0 && !style.glazed && bayWidth > 1.6) {
@@ -132,14 +107,12 @@ function upperFacade(
         const mid = left + (right - left) * 0.66
         geometry.panel(edge, mid - 0.026, mid + 0.026, lower, upper, 0.102, style.frame)
       }
-      if (lod === 0 && choice > 0.974 && upper - lower > 0.9) {
+      if (lod === 0 && floor < 4 && choice > .993 && upper - lower > 0.9) {
         geometry.panel(edge, left + 0.17, right - 0.14, upper - 0.31, upper - 0.27, 0.102, 'shopWarm')
       }
-      if (lod === 0 && style.glazed && floor <= 4 && choice > 0.85 && upper - lower > .65) {
-        const blindY = upper - (upper - lower) * (0.21 + choice * 0.24)
-        geometry.panel(edge, left + .04, right - .04, blindY, upper - .03, .086,
-          choice > .95 ? 'shopPorcelain' : 'glassPale')
-        geometry.panel(edge, left + .041, right - .041, blindY + .025, blindY + .047, .093, 'trim')
+      if (lod === 0 && style.glazed && floor <= 4 && choice > .986 && upper - lower > .65) {
+        const blindY = upper - (upper - lower) * .17
+        geometry.panel(edge, left + .04, right - .04, blindY, upper - .03, .086, 'glassBlind')
       }
     }
 
@@ -196,9 +169,18 @@ function bladeSign(
   geometry.box(wall, x - 0.11, x + 0.11, top - 0.23, top - 0.17, 0.006, 0.33, 'trim')
 }
 
+interface StorefrontAssets {
+  scene: Scene
+  chunkId: string
+  limit: number
+  placements: AssetPlacement[]
+  fallbacks: Mesh[]
+}
+
 function storefront(
   geometry: BuildingGeometry, edge: FacadeEdge, style: FacadeStyle, ground: number,
   height: number, seed: number, frontage: boolean, exposure: number, lod: number,
+  assets?: StorefrontAssets, featured = false,
 ) {
   geometry.panel(edge, 0, edge.length, ground, height, 0.007, style.podium)
   if (lod >= 2 || !frontage || edge.length < 2.5 || height - ground < 2.5) return
@@ -221,41 +203,56 @@ function storefront(
     const displaySpan = displayRight - displayLeft
     const surround: BuildingMaterial = variant > 0.69 ? 'wood' : variant > 0.36 ? 'trim' : 'shopPorcelain'
     const back: BuildingMaterial = variant > 0.38 ? 'shopInterior' : 'shopDark'
+    const sign = shopSigns[Math.floor(variation(seed + edge.index * 109 + index * 34) * shopSigns.length)]
+    const placed = assets && assets.placements.length < assets.limit && depth > .19 && right - left > 2.4
+      && index === (featured ? Math.min(1, count - 1) : Math.floor(count * .55))
+    const display = placed ? new BuildingGeometry() : geometry
 
-    geometry.panel(edge, left, right, ground + .08, lintel, 0.037, back)
-    geometry.box(edge, left, right, ground, ground + 0.09, 0.019, depth, surround)
-    geometry.box(edge, left - 0.058, right + 0.058, lintel - 0.045, lintel + 0.112, 0.019, depth + 0.035, surround)
+    display.panel(edge, left, right, ground + .08, lintel, 0.037, back)
+    display.box(edge, left, right, ground, ground + 0.09, 0.019, depth, surround)
+    display.box(edge, left - 0.058, right + 0.058, lintel - 0.045, lintel + 0.112, 0.019, depth + 0.035, surround)
     for (const upright of [left, doorLeft, doorRight, right]) {
-      geometry.box(edge, upright - 0.043, upright + 0.043, ground + 0.09, lintel, 0.027, depth + 0.014, surround)
+      display.box(edge, upright - 0.043, upright + 0.043, ground + 0.09, lintel, 0.027, depth + 0.014, surround)
     }
 
-    geometry.panel(edge, doorLeft + 0.04, doorRight - 0.05, ground + 0.091, lintel - 0.08, 0.091, 'glassShadow')
-    geometry.box(edge, doorLeft + 0.029, doorRight - 0.03, ground + 1.92, ground + 1.97, 0.085, 0.129, surround)
-    geometry.box(edge, doorRight - 0.15, doorRight - 0.112, ground + 0.91, ground + 1.13, 0.095, 0.166, 'aluminum')
-    geometry.box(edge, displayLeft, displayRight, ground + .18, ground + .42, 0.024, depth, surround)
+    display.panel(edge, doorLeft + 0.04, doorRight - 0.05, ground + 0.091, lintel - 0.08, 0.091, 'glassShadow')
+    display.box(edge, doorLeft + 0.029, doorRight - 0.03, ground + 1.92, ground + 1.97, 0.085, 0.129, surround)
+    display.box(edge, doorRight - 0.15, doorRight - 0.112, ground + 0.91, ground + 1.13, 0.095, 0.166, 'aluminum')
+    display.box(edge, displayLeft, displayRight, ground + .18, ground + .42, 0.024, depth, surround)
     if (lod === 0 && displaySpan > 1.08) {
-      geometry.panel(edge, displayLeft + 0.058, displayRight - 0.058, ground + .42, lintel - .10, depth - .015,
+      display.panel(edge, displayLeft + 0.058, displayRight - 0.058, ground + .42, lintel - .10, depth - .015,
         depth > .18 ? 'shopGlass' : 'shopDark')
       const center = (displayLeft + displayRight) / 2
-      geometry.box(edge, center - 0.023, center + 0.023, ground + .41, lintel - .05, depth - 0.031, depth + 0.012, surround)
-      geometry.box(edge, displayLeft + .09, displayRight - .09, lintel - .225, lintel - .165, .07, Math.max(.13, depth - .05), 'shopWarm')
+      display.box(edge, center - 0.023, center + 0.023, ground + .41, lintel - .05, depth - 0.031, depth + 0.012, surround)
+      display.box(edge, displayLeft + .09, displayRight - .09, lintel - .225, lintel - .165, .07, Math.max(.13, depth - .05), 'shopWarm')
 
       const counterY = ground + (variant > 0.62 ? 0.95 : 0.71)
-      geometry.box(edge, displayLeft + .12, displayRight - .11, counterY - .28, counterY, .055, depth * .8, 'wood')
-      geometry.box(edge, displayLeft + .09, displayRight - .09, counterY, counterY + .046, .037, depth * .86, 'shopPorcelain')
+      display.box(edge, displayLeft + .12, displayRight - .11, counterY - .28, counterY, .055, depth * .8, 'wood')
+      display.box(edge, displayLeft + .09, displayRight - .09, counterY, counterY + .046, .037, depth * .86, 'shopPorcelain')
       const items = Math.min(6, Math.floor(displaySpan * 2.1))
       for (let item = 0; item < items; item++) {
         const x = displayLeft + 0.18 + item * (displaySpan - .35) / items
         const itemHeight = .08 + variation(seed ^ (item * 141 + index * 913)) * .22
         const material = item % 3 === 1 ? 'awningRed' : item % 3 === 2 ? 'awningGreen' : 'shopPorcelain'
-        geometry.box(edge, x, x + .094, counterY + .047, counterY + .047 + itemHeight,
+        display.box(edge, x, x + .094, counterY + .047, counterY + .047 + itemHeight,
           .073, Math.max(.11, depth * .7), material)
       }
     }
 
+    if (placed) {
+      const fallback = display.finish(assets.scene, assets.chunkId + '-module-' + assets.placements.length, false)
+      assets.fallbacks.push(...fallback)
+      assets.placements.push({
+        asset: 'retailStorefront',
+        position: edge.at((left + right) / 2, ground + .015, .042),
+        yaw: Math.atan2(edge.dz, -edge.dx),
+        scale: [(right - left) / 3.5, (lintel - ground - .045) / 2.45, Math.max(.70, depth / .638)],
+        onReady: () => { for (const mesh of fallback) mesh.setEnabled(false) },
+      })
+    }
+
     const boardTop = Math.min(height - .046, lintel + 1.17)
     const boardBottom = lintel + 0.105
-    const sign = shopSigns[Math.floor(variation(seed + edge.index * 109 + index * 34) * shopSigns.length)]
     const signWidth = Math.min(right - left - 0.08, (boardTop - boardBottom) * (variant < 0.35 ? 2.82 : 4.1))
     const center = variant < 0.35 ? left + signWidth * .53 : (left + right) * .5
     geometry.box(edge, left - .06, right + .06, boardBottom - .037, boardTop + .041, .021, depth + .063, surround)
@@ -485,7 +482,10 @@ function araFacade(
   }
 }
 
-function constructBuilding(geometry: BuildingGeometry, building: Building, roads: Road[], lod: number) {
+function constructBuilding(
+  geometry: BuildingGeometry, building: Building, roads: Road[], lod: number, high: boolean,
+  assets?: StorefrontAssets,
+) {
   const footprint = cleanFootprint(building.footprint)
   if (footprint.length < 3) return
   const walls = edges(footprint)
@@ -495,12 +495,16 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
   const samsung = building.name === '삼성전자 서초사옥'
   const meritz = building.name === '메리츠타워'
   const ara = building.name === '아라타워'
-  const office = samsung || meritz
-  const streetFloor = office ? 5.7 : ara ? 6.15 : 3.49 + variation(seed ^ 715) * 1.16
+  const kind = classifyBuilding(building, seed)
+  const curved = kind === 'curvedFacade'
+  const commercial = kind === 'commercialComplex'
+  const recessed = kind === 'stoneCladOffice' || kind === 'lowRiseRetail' || kind === 'metalPanelStructure'
+  const office = samsung || meritz || ((kind === 'curtainWallOffice' || kind === 'stoneCladOffice') && height > 56)
+  let streetFloor = 3.49 + variation(seed ^ 715) * 1.16
+  if (office) streetFloor = 5.73
+  else if (commercial) streetFloor = ara ? 6.15 : 5.28 + variation(seed ^ 11471) * .91
   const podium = Math.min(height - 0.19, height >= 7 ? streetFloor : height - 0.21)
-  const curved = building.name === 'GT타워'
-  const baseStyle = curved ? gtStyle : ara ? araStyle : samsung ? samsungVertical
-    : styles[height > 60 ? [0, 2, 4, 5][seed % 4] : seed % styles.length]
+  const baseStyle = curved ? gtStyle : ara ? araStyle : samsung ? samsungVertical : archetypeStyle(kind)
   const levels = Math.max(1, Math.round(building.levels) - 1)
   if (curved) {
     geometry.sway = (elevation) => {
@@ -539,15 +543,28 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
         const top = podium + (floor + 1) * (height - podium) / levels
         geometry.panel(wall, 0, wall.length, bottom, top, 0, style.wall, true)
       }
+    } else if (recessed) {
+      geometry.collisionWall(wall, 0.02, height)
+      geometry.panel(wall, 0, wall.length, 0.02, podium + .085, 0, style.wall)
     } else {
       geometry.panel(wall, 0, wall.length, 0.02, height, 0, style.wall, true)
     }
-    if (office || (ara && wall === main)) lobbyFacade(geometry, wall, style, ground, podium, wall === main, lod)
-    else storefront(geometry, wall, style, ground, podium, seed, frontage, exposure, lod)
-    if (wall.length > 1.4 && lod < 2) {
-      geometry.box(wall, 0, wall.length, podium - 0.077, podium + 0.072, 0, 0.16, style.frame)
-      if (ara) araFacade(geometry, wall, podium + 0.076, height, levels, seed, wall === main, lod)
-      else upperFacade(geometry, wall, style, podium + 0.076, height, levels, seed, lod)
+    if (office || (ara && wall === main)) {
+      lobbyFacade(geometry, wall, style, ground, podium, wall === main, lod)
+    } else {
+      const featured = ara && wall.length > 14 && wall.start[1] < -8
+      const useModule = featured || (wall === main && commercial && seed % 2 === 0)
+      storefront(geometry, wall, style, ground, podium, seed, frontage, exposure, lod,
+        useModule ? assets : undefined, featured)
+      if (commercial && frontage && lod < 2) commercialGallery(geometry, wall, podium, lod, high)
+    }
+    if (lod < 2) {
+      geometry.box(wall, 0, wall.length, podium - 0.077, podium + 0.085, 0, 0.16, style.frame)
+      const start = podium + .079
+      if (ara) araFacade(geometry, wall, start, height, levels, seed, wall === main, lod)
+      else if (recessed) recessedFacade(geometry, wall, style, kind, start, height, levels, seed, lod, high)
+      else if (curved || samsung) upperFacade(geometry, wall, style, start, height, levels, seed, lod)
+      else curtainWallFacade(geometry, wall, style, start, height, levels, seed, lod, high)
     }
 
     if (!office && !ara && !curved && podium > 3 && (wall === main || (exposure < 6 && height < 32))) {
@@ -559,9 +576,18 @@ function constructBuilding(geometry: BuildingGeometry, building: Building, roads
 }
 
 /** Build disposable per-material geometry. Shared scene materials survive chunk eviction. */
-export function buildBuildings(scene: Scene, chunk: ChunkData, lod: number): Mesh[] {
+export function buildBuildings(scene: Scene, chunk: ChunkData, lod: number, assetPlacements?: AssetPlacement[]): Mesh[] {
   const geometry = new BuildingGeometry()
   const roads = [...chunk.roads, ...(chunk.adjacentRoads ?? [])]
-  for (const building of chunk.buildings) constructBuilding(geometry, building, roads, lod)
-  return geometry.finish(scene, chunk.id, lod === 0)
+  const tier = graphicsFor(scene).tier
+  const assets = lod === 0 && assetPlacements
+    ? { scene, chunkId: chunk.id, limit: assetPlacements.length + (tier === 'high' ? 3 : 1),
+      placements: assetPlacements, fallbacks: [] as Mesh[] }
+    : undefined
+  const featured = assets && chunk.buildings.find(building => building.name === '아라타워')
+  if (featured) constructBuilding(geometry, featured, roads, lod, tier === 'high', assets)
+  for (const building of chunk.buildings) {
+    if (building !== featured) constructBuilding(geometry, building, roads, lod, tier === 'high', assets)
+  }
+  return [...geometry.finish(scene, chunk.id, lod === 0), ...(assets?.fallbacks ?? [])]
 }

@@ -7,6 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
+import type { AssetPlacement } from '../assets/AssetRegistry'
 import type { ChunkData, Road } from '../world/types'
 
 type Finish = 'ivory' | 'graphite' | 'blue' | 'silver' | 'wine'
@@ -16,6 +17,7 @@ type Placement = {
   lane: number
   finish: Finish
   van?: boolean
+  model?: boolean
 }
 
 // Fractions follow the source way's direction within its owning chunk.
@@ -23,20 +25,21 @@ type Placement = {
 const traffic: Record<string, Placement[]> = {
   '-1_-1': [
     { way: '1117538957', distance: .60, lane: 2, finish: 'ivory' },
+    { way: '472042764', distance: .23, lane: 1, finish: 'silver', model: true },
     { way: '480850873', distance: .47, lane: 2, finish: 'graphite' },
   ],
   '-1_0': [
-    { way: '523141074', distance: .52, lane: 2, finish: 'silver' },
+    { way: '523141074', distance: .52, lane: 2, finish: 'silver', model: true },
     { way: '520307304', distance: .44, lane: 1, finish: 'blue', van: true },
   ],
   '0_-1': [
-    { way: '521766182', distance: .43, lane: 2, finish: 'graphite' },
+    { way: '521766182', distance: .43, lane: 2, finish: 'graphite', model: true },
     { way: '1229817205', distance: .40, lane: 1, finish: 'ivory', van: true },
   ],
   '0_0': [
     { way: '520307303', distance: .47, lane: 2, finish: 'ivory' },
     { way: '375049565', distance: .31, lane: 3, finish: 'wine' },
-    { way: '975332778', distance: .56, lane: 1, finish: 'silver' },
+    { way: '975332778', distance: .56, lane: 1, finish: 'silver', model: true },
   ],
 }
 
@@ -162,11 +165,12 @@ function shell(scene: Scene, name: string, profiles: Profile[], cap: boolean) {
   return mesh
 }
 
-export function buildTrafficProps(scene: Scene, data: ChunkData, lod: number): Mesh[] {
+export function buildTrafficProps(scene: Scene, data: ChunkData, lod: number, assets?: AssetPlacement[]): Mesh[] {
   const placements = traffic[data.id]
   if (!placements?.length) return []
   const kit = materialsFor(scene)
   const sets = new Map<PBRMaterial, Mesh[]>()
+  const modelFallbacks: { position: Vector3; yaw: number; sets: Map<PBRMaterial, Mesh[]> }[] = []
   const parents: TransformNode[] = []
   for (const [index, placement] of placements.entries()) {
     const road = data.roads.find(item => item.id.startsWith(`way/${placement.way}@`))
@@ -177,11 +181,13 @@ export function buildTrafficProps(scene: Scene, data: ChunkData, lod: number): M
     car.position.copyFrom(pose.position)
     car.rotation.y = pose.heading
     parents.push(car)
+    const carSets = placement.model && assets ? new Map<PBRMaterial, Mesh[]>() : sets
+    if (carSets !== sets) modelFallbacks.push({ position: pose.position, yaw: pose.heading, sets: carSets })
     const add = (mesh: Mesh, material: PBRMaterial) => {
       mesh.parent = car
-      const set = sets.get(material)
+      const set = carSets.get(material)
       if (set) set.push(mesh)
-      else sets.set(material, [mesh])
+      else carSets.set(material, [mesh])
       return mesh
     }
     const box = (name: string, position: Vector3, size: Vector3, material: PBRMaterial) => {
@@ -236,20 +242,35 @@ export function buildTrafficProps(scene: Scene, data: ChunkData, lod: number): M
     box('rear plate', new Vector3(0, .52, rear - .008), new Vector3(.41, .114, .037), kit.lamps)
   }
 
-  const merged: Mesh[] = []
-  for (const [material, meshes] of sets) {
-    for (const mesh of meshes) mesh.computeWorldMatrix(true)
-    const mesh = Mesh.MergeMeshes(meshes, true, true)
-    if (!mesh) {
-      for (const source of meshes) source.dispose()
-      continue
+  const merge = (partSets: Map<PBRMaterial, Mesh[]>, suffix = '') => {
+    const merged: Mesh[] = []
+    for (const [material, meshes] of partSets) {
+      for (const mesh of meshes) mesh.computeWorldMatrix(true)
+      const mesh = Mesh.MergeMeshes(meshes, true, true)
+      if (!mesh) {
+        for (const source of meshes) source.dispose()
+        continue
+      }
+      mesh.name = `traffic/${data.id}${suffix}/${material.name}`
+      mesh.material = material
+      mesh.receiveShadows = true
+      mesh.isPickable = false
+      mesh.checkCollisions = Object.values(kit.paint).includes(material)
+      merged.push(mesh)
     }
-    mesh.name = `traffic/${data.id}/${material.name}`
-    mesh.material = material
-    mesh.receiveShadows = true
-    mesh.isPickable = false
-    mesh.checkCollisions = Object.values(kit.paint).includes(material)
-    merged.push(mesh)
+    return merged
+  }
+  const merged = merge(sets)
+  for (const [index, fallback] of modelFallbacks.entries()) {
+    const meshes = merge(fallback.sets, `/fallback-${index}`)
+    merged.push(...meshes)
+    assets?.push({
+      asset: 'parkedSedan',
+      position: [fallback.position.x, fallback.position.y, fallback.position.z],
+      yaw: fallback.yaw,
+      // Keep the existing body shell for character collisions.
+      onReady: () => meshes.forEach(mesh => { mesh.isVisible = false }),
+    })
   }
   for (const parent of parents) parent.dispose()
   return merged

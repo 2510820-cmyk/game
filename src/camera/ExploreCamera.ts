@@ -21,9 +21,9 @@ export class ExploreCamera {
   readonly player: PlayerMovement;
   readonly velocity = new Vector3();
   private yaw: number;
-  private pitch = 0.19;
+  private pitch = 0.15;
   private walkYaw: number;
-  private walkPitch = 0.19;
+  private walkPitch = 0.15;
   private modeValue: ExploreMode = "third";
   private readonly vector = new Vector3();
   private readonly target = new Vector3();
@@ -37,7 +37,7 @@ export class ExploreCamera {
     this.yaw = this.walkYaw = manifest.spawn.heading;
     this.camera = new FreeCamera("explorer", this.player.position.clone(), scene);
     this.camera.minZ = 0.15;
-    this.camera.maxZ = 420;
+    this.camera.maxZ = 1100;
     this.camera.fov = CHASE_FOV;
     this.camera.ellipsoid.set(0.25, 0.25, 0.25);
     this.camera.inertia = 0;

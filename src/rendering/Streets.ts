@@ -1,6 +1,7 @@
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
+import type { AssetPlacement } from '../assets/AssetRegistry'
 import type { ChunkData, Point, Road, WorldBounds } from '../world/types'
 import { roadConnections, sourceRoadId } from './RoadConnections'
 import { StreetProps } from './StreetProps'
@@ -138,6 +139,65 @@ function inCrossingArea(point: Point, margin = 2) {
   })
 }
 
+function turnGuides(
+  geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, context: Segment[],
+) {
+  const nodes = new Map<string, { inbound: Segment[]; outbound: Segment[] }>()
+  for (const segment of context) {
+    if (!segment.road.oneWay || !isBoulevard(segment.road)) continue
+    const points = segment.road.points
+    const source = segment.road.sourceNodeIds
+    if (source?.length !== points.length) continue
+    const index = points.indexOf(segment.from)
+    for (const [point, id, direction] of [
+      [segment.from, source[index], 'outbound'],
+      [segment.to, source[index + 1], 'inbound'],
+    ] as const) {
+      if (!id?.startsWith('node/') || distanceToJunction(point) > 19) continue
+      const entry = nodes.get(id) ?? { inbound: [], outbound: [] }
+      entry[direction].push(segment)
+      nodes.set(id, entry)
+    }
+  }
+
+  // Guide only the opposing Gangnam-daero approaches. Painting every allowed turn
+  // would produce a circle in the middle of the crossing.
+  const markedApproaches = new Set<string>()
+  for (const { inbound, outbound } of nodes.values()) {
+    for (const incoming of inbound) {
+      if (incoming.road.name !== '강남대로') continue
+      for (const outgoing of outbound) {
+        const leftTurn = incoming.dx * outgoing.dz - incoming.dz * outgoing.dx
+        if (leftTurn < .82) continue
+        const approach = incoming.dz > 0 ? 'northbound' : 'southbound'
+        if (markedApproaches.has(approach)) continue
+        markedApproaches.add(approach)
+        const pivot = incoming.to
+        const from = at(axis(pivot, [incoming.dx, incoming.dz]), -23, -1.15)
+        const to = at(axis(pivot, [outgoing.dx, outgoing.dz]), 24, -1.15)
+        const curve = (t: number): Point => {
+          const s = 1 - t
+          return [
+            s * s * from[0] + 2 * s * t * pivot[0] + t * t * to[0],
+            s * s * from[1] + 2 * s * t * pivot[1] + t * t * to[1],
+          ]
+        }
+        for (let dash = .04; dash < .94; dash += .085) {
+          const start = curve(dash)
+          const end = curve(dash + .041)
+          if (!inJunctionDeck(start) || !inJunctionDeck(end)
+              || inCrossingArea(start, 1) || inCrossingArea(end, 1)) continue
+          const dx = end[0] - start[0]
+          const dz = end[1] - start[1]
+          const length = Math.hypot(dx, dz)
+          const guide = axis(start, [dx / length, dz / length])
+          geometry.flat(palette.guide, roadStrip(guide, 0, length, -.085, .085), paintY + .002)
+        }
+      }
+    }
+  }
+}
+
 function makeRoad(
   geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, road: Road, lod: number,
 ) {
@@ -162,7 +222,7 @@ function makeRoad(
 
     if (!pedestrian && road.width >= 5.8 && lod < 2) {
       const major = isBoulevard(road)
-      const count = Math.max(2, Math.min(8, road.lanes))
+      const count = Math.max(1, Math.min(8, road.lanes))
       const laneWidth = road.width / count
       if (major) {
         for (const side of [-1, 1]) {
@@ -176,6 +236,19 @@ function makeRoad(
         }
       }
       const phase = phaseOrigin + traveled
+      if (major && lod === 0 && section.length > 8.6) {
+        const seam = ((phase % 23) + 23) % 23
+        for (let t = 8 - seam; t < section.length - 4; t += 23) {
+          if (t < 2.6) continue
+          const offset = (proceduralSeed(at(section, t, 0)) % 2 ? 1 : -1) * half * .49
+          const center = at(section, t, offset)
+          if (distanceToJunction(center) < 54 || inCrossingArea(center, 3.5)) continue
+          geometry.flat(palette.asphaltRepair, [
+            at(section, t - 2.12, offset - .78), at(section, t + 3.52, offset - .65),
+            at(section, t + 3.68, offset + .41), at(section, t - 1.84, offset + .59),
+          ], roadY + .007)
+        }
+      }
       if (major && lod === 0 && road.oneWay) {
         const x = section.from[0] - junction[0]
         const z = section.from[1] - junction[1]
@@ -197,7 +270,8 @@ function makeRoad(
       for (let lane = 1; lane < count; lane++) {
         const lateral = -half + lane * laneWidth
         const opposing = !road.oneWay && lane === Math.ceil(count * 0.5)
-        const transit = major && count >= 4 && lane === 1 && road.name === '강남대로'
+        const transit = major && road.oneWay && count >= 4 &&
+          lane === count - 1 && road.name === '강남대로'
         const interval = opposing ? 2 : 8
         const dash = opposing ? 2 : 3.6
         let start = -((phase % interval + interval) % interval)
@@ -207,8 +281,9 @@ function makeRoad(
           if (to <= from) continue
           const midpoint = at(section, (from + to) * 0.5, lateral)
           if ((major && distanceToJunction(midpoint) < 48) || inCrossingArea(midpoint, 1.8)) continue
-          const mat = opposing ? palette.warm : transit ? palette.blue : palette.white
-          const width = transit ? 0.14 : 0.072
+          const busApproach = transit && distanceToJunction(midpoint) > 74
+          const mat = opposing ? palette.warm : busApproach ? palette.blue : palette.white
+          const width = busApproach ? 0.14 : 0.072
           geometry.flat(mat, roadStrip(section, from, to, lateral - width, lateral + width), paintY)
         }
       }
@@ -313,10 +388,20 @@ function markCrossing(
   }
   if (context) {
     const stopT = crossing.depth * 0.5 + 1.25
-    const end = crossing.halfWidth - 1
-    for (let offset = 1.4; offset < end; offset += 1.4) {
-      if (!roadIsCovered(at(section, stopT, offset), context)) continue
-      geometry.flat(palette.white, roadStrip(section, stopT, stopT + 0.32, offset, Math.min(end, offset + 1.4)), paintY + 0.004)
+    const inbound = context.filter(road => isBoulevard(road.road) &&
+      road.dx * section.dx + road.dz * section.dz < -.72)
+    const end = crossing.halfWidth - .6
+    let start: number | undefined
+    for (let offset = -end; offset <= end + .38; offset += .38) {
+      const onApproach = offset <= end &&
+        roadIsCovered(at(section, stopT + .16, offset), inbound, undefined, -.18)
+      if (onApproach && start === undefined) start = offset
+      if (!onApproach && start !== undefined) {
+        if (offset - start > 1.52) {
+          geometry.flat(palette.white, roadStrip(section, stopT, stopT + .32, start, offset - .38), paintY + .004)
+        }
+        start = undefined
+      }
     }
   }
 }
@@ -413,6 +498,7 @@ function decorateMedians(
 function populateStreets(
   chunk: ChunkData, context: Segment[], sectionList: Segment[], props: StreetProps,
   geometry: StreetSurfaces, palette: ReturnType<typeof streetPalette>, chunkSize: number, lod: number,
+  assetPlacements?: AssetPlacement[],
 ) {
   const placed: Point[] = []
   decorateMedians(chunk, chunkSize, context, props, geometry, palette)
@@ -470,6 +556,19 @@ function populateStreets(
     ]
     for (const { position, angle } of kiosks) {
       if (providePlazaPad(position, angle, 1.38, .65)) props.wayfindingKiosk(position[0], position[1], angle)
+    }
+    if (assetPlacements) {
+      const furniture: { asset: AssetPlacement['asset']; position: Point; yaw: number; width: number; depth: number }[] = [
+        { asset: 'streetTree', position: [-26, -48], yaw: .46, width: 1.22, depth: 1.22 },
+        { asset: 'streetBench', position: [-27, -43.2], yaw: plantingAngle, width: 2.16, depth: .91 },
+        { asset: 'streetBench', position: [-71, 9], yaw: plantingAngle, width: 2.16, depth: .91 },
+        { asset: 'streetTree', position: [52, -77], yaw: -.32, width: 1.22, depth: 1.22 },
+        { asset: 'streetBench', position: [56, 41], yaw: plantingAngle, width: 2.16, depth: .91 },
+      ]
+      for (const { asset, position, yaw, width, depth } of furniture) {
+        if (!providePlazaPad(position, yaw, width, depth)) continue
+        assetPlacements.push({ asset, position: [position[0], sidewalkY + .002, position[1]], yaw })
+      }
     }
   }
 
@@ -573,6 +672,7 @@ function populateStreets(
 
 export function buildStreets(
   scene: Scene, chunk: ChunkData, lod: number, shadows?: ShadowGenerator, chunkSize = 128,
+  assetPlacements?: AssetPlacement[],
 ) {
   const root = new TransformNode(`streets ${chunk.id}`, scene)
   const geometry = new StreetSurfaces()
@@ -607,11 +707,12 @@ export function buildStreets(
         geometry.flat(palette.asphalt, side > 0 ? ring : ring.reverse(), roadY - 0.003)
       }
     }
+    if (lod < 2) turnGuides(geometry, palette, context)
   }
   if (lod < 2) {
     for (const section of sectionList) sidewalks(geometry, palette, section, context, lod === 0)
     const props = new StreetProps(scene, root, shadows)
-    populateStreets(chunk, context, sectionList, props, geometry, palette, chunkSize, lod)
+    populateStreets(chunk, context, sectionList, props, geometry, palette, chunkSize, lod, assetPlacements)
     props.finish()
   }
   geometry.finish(scene, root)

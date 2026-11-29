@@ -3,12 +3,16 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Point } from '../world/types'
 import { getBuildingMaterials, type BuildingMaterial } from './BuildingMaterials'
+import { districtMaterial } from './DistrictReflections'
 
 type Vertex = [number, number, number]
 type UV = [number, number]
 type Quad = [Vertex, Vertex, Vertex, Vertex]
 type Sway = (height: number) => Point
 const capUv: [UV, UV, UV, UV] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+const surfaceUv = (width: number, height: number): [UV, UV, UV, UV] => [
+  [0, 0], [width * .39, 0], [width * .39, height * .39], [0, height * .39],
+]
 
 class BuildingSurface {
   positions: number[] = []
@@ -56,7 +60,7 @@ export function cleanFootprint(footprint: Point[]): Point[] {
   return area < 0 ? simplified.reverse() : simplified
 }
 
-function capTriangles(ring: Point[]) {
+export function capTriangles(ring: Point[]) {
   const remaining = ring.map((_, index) => index)
   const triangles: number[] = []
   while (remaining.length > 3) {
@@ -106,6 +110,7 @@ export class FacadeEdge {
 
 export class BuildingGeometry {
   sway?: Sway
+  private readonly collider = new BuildingSurface()
   private readonly surfaces = new Map<string, {
     material: BuildingMaterial
     collision: boolean
@@ -153,6 +158,32 @@ export class BuildingGeometry {
     ], [edge.dz, 0, -edge.dx], uv, collision)
   }
 
+  /** Preserve footprint collision where the visual façade has recessed openings. */
+  collisionWall(edge: FacadeEdge, bottom: number, top: number) {
+    this.collider.append([
+      edge.at(0, bottom, 0), edge.at(edge.length, bottom, 0),
+      edge.at(edge.length, top, 0), edge.at(0, top, 0),
+    ], [0, 1, 2, 0, 2, 3], [edge.dz, 0, -edge.dx], capUv, this.sway)
+  }
+
+  /** Return faces of a window opening, with the frame extending into the wall. */
+  reveal(
+    edge: FacadeEdge, from: number, to: number, bottom: number, top: number,
+    setback: number, wall: number, material: BuildingMaterial,
+  ) {
+    const z = wall - setback
+    const height = top - bottom
+    const width = to - from
+    const a = edge.at(from, bottom, wall), b = edge.at(to, bottom, wall)
+    const c = edge.at(to, top, wall), d = edge.at(from, top, wall)
+    const e = edge.at(from, bottom, z), f = edge.at(to, bottom, z)
+    const g = edge.at(to, top, z), h = edge.at(from, top, z)
+    this.face(material, [a, e, h, d], [edge.dx, 0, edge.dz], surfaceUv(setback, height))
+    this.face(material, [f, b, c, g], [-edge.dx, 0, -edge.dz], surfaceUv(setback, height))
+    this.face(material, [a, b, f, e], [0, 1, 0], surfaceUv(width, setback))
+    this.face(material, [h, g, c, d], [0, -1, 0], surfaceUv(width, setback))
+  }
+
   box(
     edge: FacadeEdge,
     start: number,
@@ -173,15 +204,18 @@ export class BuildingGeometry {
     const f = edge.at(end, top, rear)
     const g = edge.at(end, top + frontRise, front)
     const h = edge.at(start, top + frontRise, front)
-    this.face(material, [d, c, g, h], [edge.dz, 0, -edge.dx])
-    this.face(material, [b, a, e, f], [-edge.dz, 0, edge.dx])
-    this.face(material, [a, d, h, e], [-edge.dx, 0, -edge.dz])
-    this.face(material, [c, b, f, g], [edge.dx, 0, edge.dz])
+    const faceUv = surfaceUv(end - start, top - bottom)
+    const endUv = surfaceUv(front - rear, top - bottom)
+    const lengthUv = surfaceUv(end - start, front - rear)
+    this.face(material, [d, c, g, h], [edge.dz, 0, -edge.dx], faceUv)
+    this.face(material, [b, a, e, f], [-edge.dz, 0, edge.dx], faceUv)
+    this.face(material, [a, d, h, e], [-edge.dx, 0, -edge.dz], endUv)
+    this.face(material, [c, b, f, g], [edge.dx, 0, edge.dz], endUv)
     const slope = frontRise / (front - rear)
     const length = Math.hypot(slope, 1)
     const topNormal: Vertex = [-slope * edge.dz / length, 1 / length, slope * edge.dx / length]
-    this.face(material, [e, h, g, f], topNormal)
-    this.face(material, [a, b, c, d], [-topNormal[0], -topNormal[1], -topNormal[2]])
+    this.face(material, [e, h, g, f], topNormal, lengthUv)
+    this.face(material, [a, b, c, d], [-topNormal[0], -topNormal[1], -topNormal[2]], lengthUv)
   }
 
   roof(ring: Point[], elevation: number | ((point: Point) => number), material: BuildingMaterial, underside = false) {
@@ -220,7 +254,11 @@ export class BuildingGeometry {
 
   finish(scene: Scene, chunkId: string, collisionEnabled: boolean): Mesh[] {
     const materials = getBuildingMaterials(scene)
-    return [...this.surfaces].map(([id, { material, data, collision }]) => {
+    const batches = [...this.surfaces]
+    if (collisionEnabled && this.collider.indices.length > 0) {
+      batches.push(['collision', { material: 'charcoal', collision: true, data: this.collider }])
+    }
+    return batches.map(([id, { material, data, collision }]) => {
       const mesh = new Mesh(`architecture-${chunkId}-${id}`, scene)
       const vertices = new VertexData()
       vertices.positions = data.positions
@@ -228,8 +266,10 @@ export class BuildingGeometry {
       vertices.normals = data.normals
       vertices.uvs = data.uvs
       vertices.applyToMesh(mesh, false)
-      mesh.material = materials[material]
-      mesh.receiveShadows = true
+      const bounds = mesh.getBoundingInfo().boundingBox.center
+      mesh.material = districtMaterial(scene, materials[material], bounds.x, bounds.z)
+      mesh.isVisible = id !== 'collision'
+      mesh.receiveShadows = mesh.isVisible
       mesh.checkCollisions = collision && collisionEnabled
       mesh.isPickable = collision
       mesh.freezeWorldMatrix()

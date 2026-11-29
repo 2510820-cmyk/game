@@ -6,7 +6,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Point } from '../world/types'
 
-import { pavementMaps, type Pavement } from './PavementTextures'
+import { asphaltMaps, pavementMaps, type Pavement } from './PavementTextures'
 
 const streetPalettes = new WeakMap<Scene, ReturnType<typeof createPalette>>()
 
@@ -18,7 +18,7 @@ function material(scene: Scene, name: string, color: string, roughness: number, 
   return surface
 }
 
-function pavement(scene: Scene, name: string, style: Pavement) {
+function pavement(scene: Scene, name: string, style: Exclude<Pavement, 'asphalt'>) {
   const surface = material(scene, name, '#ffffff', 1)
   const maps = pavementMaps(scene, style)
   surface.albedoTexture = maps.color
@@ -30,14 +30,33 @@ function pavement(scene: Scene, name: string, style: Pavement) {
   return surface
 }
 
+function asphalt(scene: Scene, name: string, color: string, maps: ReturnType<typeof asphaltMaps>) {
+  const surface = material(scene, name, color, 1)
+  surface.albedoTexture = maps.color
+  surface.bumpTexture = maps.normal
+  surface.metallicTexture = maps.roughness
+  surface.useRoughnessFromMetallicTextureAlpha = false
+  surface.useRoughnessFromMetallicTextureGreen = true
+  surface.useMetallnessFromMetallicTextureBlue = false
+  surface.detailMap.texture = maps.macro
+  surface.detailMap.diffuseBlendLevel = .56
+  surface.detailMap.bumpLevel = 0
+  surface.detailMap.roughnessBlendLevel = 0
+  surface.detailMap.isEnabled = true
+  return surface
+}
+
 function createPalette(scene: Scene) {
+  const roadMaps = asphaltMaps(scene)
   return {
-    asphalt: pavement(scene, 'asphalt', 'asphalt'),
+    asphalt: asphalt(scene, 'asphalt', '#e8edf4', roadMaps),
+    asphaltRepair: asphalt(scene, 'asphalt repairs', '#d0d7df', roadMaps),
     sidewalk: pavement(scene, 'sidewalk pavers', 'sidewalk'),
     plaza: pavement(scene, 'plaza pavers', 'plaza'),
     curb: material(scene, 'granite curb', '#9b9990', 0.86),
     curbBevel: material(scene, 'granite edge', '#bcb9ae', 0.81),
     white: material(scene, 'worn white road paint', '#e9e7da', 0.85),
+    guide: material(scene, 'faded traffic guidance paint', '#cccbbf', 0.87),
     warm: material(scene, 'amber center lines', '#dba34c', 0.79),
     blue: material(scene, 'transit lane blue', '#597f9b', 0.88),
     iron: material(scene, 'cast iron covers', '#474a46', 0.81, 0.17),
@@ -56,7 +75,7 @@ export function streetPalette(scene: Scene) {
 }
 
 type Vertex = [x: number, y: number, z: number]
-type Buffers = { positions: number[]; indices: number[]; uvs: number[]; colors?: number[] }
+type Buffers = { positions: number[]; indices: number[]; uvs: number[] }
 
 export class StreetSurfaces {
   private readonly batches = new Map<PBRMaterial, Buffers>()
@@ -64,7 +83,7 @@ export class StreetSurfaces {
   face(surface: PBRMaterial, vertices: Vertex[], uvs?: Point[]) {
     let batch = this.batches.get(surface)
     if (!batch) {
-      batch = { positions: [], indices: [], uvs: [], colors: surface.name === 'asphalt' ? [] : undefined }
+      batch = { positions: [], indices: [], uvs: [] }
       this.batches.set(surface, batch)
     }
     const start = batch.positions.length / 3
@@ -73,11 +92,6 @@ export class StreetSurfaces {
       const uv = uvs?.[index] ?? [x / 4, z / 4]
       batch.positions.push(x, y, z)
       batch.uvs.push(...uv)
-      if (batch.colors) {
-        // A broad wear field spans road pieces using the same world coordinates on both sides of a seam.
-        const wear = 0.93 + Math.sin(x * 0.096 + z * 0.043) * 0.049 + Math.cos(z * 0.16 - x * 0.056) * 0.037
-        batch.colors.push(wear, wear, wear, 1)
-      }
       if (index >= 2) batch.indices.push(start, start + index - 1, start + index)
     }
   }
@@ -93,7 +107,6 @@ export class StreetSurfaces {
       data.indices = batch.indices
       data.uvs = batch.uvs
       data.normals = []
-      data.colors = batch.colors ?? null
       VertexData.ComputeNormals(batch.positions, batch.indices, data.normals, {
         useRightHandedSystem: scene.useRightHandedSystem,
       })
