@@ -109,3 +109,7 @@ Chromium 156의 WebGL 2와 ANGLE SwiftShader에서 같은 빌드 설정으로 �
 - [캐릭터 중심 3인칭과 광장 가로시설](visual/phase-1-5/05-character-chase.jpg)
 
 Phase 2 비교용으로 기존 강남역 스폰의 Balanced 3인칭 화면을 같은 브라우저·뷰포트 조건으로 보관했다. [Phase 1.5 기준 화면](visual/phase-2/before/spawn.jpg)
+
+### Phase 2.1과 2.2 실제 화면
+
+800 × 500 Chromium WebGL 2에서 촬영했다. 보행자는 점프했을 때 발과 바닥의 접촉 음영 사이가 벌어진다. 시운전 화면은 강남역 사거리에서 주행 세단을 고정 방향으로 따라간다. 차체·도시는 기존 생성 에셋을 사용한다. [점프](visual/phase-2/stages/2.1-jump.jpg) · [세단 시운전](visual/phase-2/stages/2.2-sedan.jpg)

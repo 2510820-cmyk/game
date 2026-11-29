@@ -57,3 +57,7 @@ npm run test:e2e
 지도 데이터 © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright).
 
 Phase 2 개발은 `phase-2-vehicle-gameplay` 브랜치에서 진행한다. 실행 환경과 인수 절차는 [개발 인수 문서](docs/HANDOFF.md), 단계별 결과는 [개발 기록](docs/PROGRESS.md)에 있다.
+
+## Phase 2.2 차량 물리 시운전
+
+시작 메뉴에서 **차량 물리 시운전 → 시운전 시작**을 선택한다. 테헤란로 서행 차로에서 출발하며 W로 가속하고 A와 D로 조향한다. S를 누르고 있으면 제동 후 후진하며 Space는 브레이크만 작동한다. Esc로 일시정지할 수 있다. 메뉴의 **도보 탐험**을 선택하면 캐릭터로 돌아간다. [실제 시운전 화면](docs/visual/phase-2/stages/2.2-sedan.jpg)

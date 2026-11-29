@@ -15,3 +15,5 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 2.2 물리 모듈 이후에는 네 바퀴의 물리 상태를 주행용 GLB에 적용하고 스트리밍 청크와 정적 충돌체를 연결한다. 도보 입력과 분리된 시운전에서 실제 브라우저 검증을 수행한다.
 
 주행용 GLB와 충돌 자원이 준비됐다. `SedanVisual.updateWheels(car.wheels)`와 `world.advance(dt, car.beforeStep, car.afterStep)`를 시운전 모드에서 호출한다. 도보 기본 모드 회귀 및 테헤란로 청크 횡단을 Chromium에서 확인한다.
+
+2.2 시운전을 연다. 게임 시작 메뉴에서 **차량 물리 시운전**을 선택하거나 배포 경로에 `?mode=vehicle-trial`을 붙인다. 2.3에서는 같은 `SedanPhysics`와 `SedanVisual`을 도보 월드에 두고, 근접한 차량에 승차 후 정지 상태에서 안전하게 하차하는 흐름과 차량 카메라를 연결한다. 2.4의 전용 모바일 운전 UI·계기판과 실기기 성능 검증은 후속 항목이다.

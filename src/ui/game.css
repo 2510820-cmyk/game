@@ -28,6 +28,7 @@ h1 span { color: #ffbd76; margin-left: .06em; }
 button { font: inherit; cursor: pointer; }
 #enter-world { display: inline-flex; gap: 11px; align-items: center; justify-content: center; min-height: 49px; padding: 0 28px; border-radius: 3px; border: 1px solid #ffd2aa; background: #ffbd76; color: #241a12; font-weight: 700; pointer-events: auto; }
 #enter-world:hover:enabled { background: #ffd2aa; }
+#switch-trial { display: inline-block; margin-left: 12px; padding: 10px 4px; color: #fff3df; pointer-events: auto; text-underline-offset: 4px; }
 #enter-world:disabled { opacity: .65; cursor: wait; }
 button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .graphics-settings { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 5px 10px; max-width: 252px; margin-top: 15px; pointer-events: auto; font-size: .87rem; text-shadow: 0 1px 6px #111a21; }
