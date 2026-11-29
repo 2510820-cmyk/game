@@ -107,3 +107,5 @@ Chromium 156의 WebGL 2와 ANGLE SwiftShader에서 같은 빌드 설정으로 �
 - [아라타워 앞 상가 GLB와 진열창](visual/phase-1-5/03-street-level-shop.jpg)
 - [커튼월 유리·창틀 근접](visual/phase-1-5/04-curtain-wall-close.jpg)
 - [캐릭터 중심 3인칭과 광장 가로시설](visual/phase-1-5/05-character-chase.jpg)
+
+Phase 2 비교용으로 기존 강남역 스폰의 Balanced 3인칭 화면을 같은 브라우저·뷰포트 조건으로 보관했다. [Phase 1.5 기준 화면](visual/phase-2/before/spawn.jpg)

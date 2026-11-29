@@ -22,6 +22,7 @@ const directions = ["북", "북동", "동", "남동", "남", "남서", "서", "�
 const cameraLabels = { third: "3인칭 시점", first: "1인칭 시점", fly: "자유 시점" };
 
 export class Game {
+  private physics?: import("../physics/PhysicsWorld").PhysicsWorld;
   private readonly canvas = element<HTMLCanvasElement>("viewport");
   private readonly container = element("game");
   private readonly startButton = element<HTMLButtonElement>("enter-world");
@@ -66,6 +67,12 @@ export class Game {
     const manifest = await worldLoader.manifest();
     this.scene = new Scene(engine);
     const scene = this.scene;
+    const { PhysicsWorld } = await import("../physics/PhysicsWorld");
+    this.physics = await PhysicsWorld.create(scene);
+    const bounds = manifest.bounds;
+    this.physics.box("district-road-foundation", new Vector3((bounds.minX + bounds.maxX) / 2, -0.51, (bounds.minZ + bounds.maxZ) / 2),
+      new Vector3(bounds.maxX - bounds.minX, 1, bounds.maxZ - bounds.minZ));
+    this.canvas.dataset.physics = this.physics.engine.getPhysicsPluginName();
     configureGraphics(scene, quality);
     scene.collisionsEnabled = true;
     scene.skipPointerMovePicking = true;
@@ -116,6 +123,7 @@ export class Game {
       lastRenderAt = now;
       const dt = Math.min(engine.getDeltaTime() / 1000, 0.10);
       if (this.playing) {
+        this.physics!.advance(dt);
         explorer.update(input, dt);
         this.updateAvatar(dt);
       }
@@ -202,7 +210,7 @@ export class Game {
     console.error(error);
     this.status.hidden = false;
     this.status.dataset.state = "error";
-    this.status.textContent = "도시를 불러오지 못했습니다. WebGL 2.0이 지원되는 브라우저에서 새로고침해 주세요.";
+    this.status.textContent = error instanceof Error && error.message.startsWith("차량 물리") ? error.message : "도시를 불러오지 못했습니다. WebGL 2.0이 지원되는 브라우저에서 새로고침해 주세요.";
   }
 
   dispose() {
@@ -211,6 +219,7 @@ export class Game {
     this.avatar?.dispose();
     this.explorer?.dispose();
     this.world?.dispose();
+    this.physics?.dispose();
     this.skyline?.dispose();
     this.scene?.dispose();
     this.engine?.dispose();

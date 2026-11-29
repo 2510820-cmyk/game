@@ -54,3 +54,5 @@ npm run test:e2e
 - [성능 검증](docs/PERFORMANCE.md)
 
 지도 데이터 © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright).
+
+Phase 2 개발은 `phase-2-vehicle-gameplay` 브랜치에서 진행한다. 실행 환경과 인수 절차는 [개발 인수 문서](docs/HANDOFF.md), 단계별 결과는 [개발 기록](docs/PROGRESS.md)에 있다.

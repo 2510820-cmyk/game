@@ -52,3 +52,9 @@ AMD EPYC 9V74 호스트의 클라우드 테스트 컨테이너에서 측정했�
 AMD EPYC 9V74 호스트에서 컨테이너 CPU 시간 예산은 코어 2개 상당이다. 이 환경에서 개선판은 평균 프레임이 느려지고 JS 힙이 약 8MiB 증가했다. 표본이 적어 P95 변동의 해석에는 한계가 있다. 활성 삼각형은 상공 약 108만에서 120만, 추적 시점 약 137만에서 152만으로 증가했다. 상공은 마지막 유도선 수정 후 다시 측정했고, 추적은 그 직전 동일 에셋·조명 빌드에서 측정했다. [기준 측정 파일](visual/phase-1-5/before.json) · [개선판 측정 파일](visual/phase-1-5/after.json)
 
 최종 코드에서 `npm run typecheck`, `npm test` 13건, `/game/` 프로덕션 빌드, `npm run test:e2e` 3건이 통과했다. 데스크톱에서 캐릭터·카메라 전환과 청크 경계 통과를, 모바일 에뮬레이션에서 두 손가락 달리기 및 방향 버튼과 시점 드래그 동시 입력을 검증했다. High 씬 로딩과 Balanced의 환경 GLB 4종, 11개 인스턴스, 에셋 로딩 실패 0건을 확인했다. Vite 진입 JS는 1,952.21kB, gzip 491.09kB로 큰 번들 안내가 남는다.
+
+## Phase 2 시작 기준선
+
+`158b1eb`의 실제 프로덕션 빌드에서 3인칭 스폰 위치를 측정했다. AMD EPYC 9V74, CPU 예산 2코어, Chromium 156.0.8078.79, SwiftShader, Balanced, 800 × 500 뷰포트, 516 × 322 렌더 버퍼, 활성 청크 4개다. 20개 씬 완료 간격에서 평균 0.879 FPS, 평균 1137.5ms, P95 1430.1ms, 프레임당 343 draw calls, 활성 메시 372개였다. Babylon의 활성 인덱스 수를 3으로 나눈 값은 518,484개다. 과거 120만~152만 기록과는 시점·뷰포트·산출 기준이 달라 직접 비교하지 않는다. JS 힙은 117.23MiB, 엔진 텍스처 캐시는 54개다. GPU 메모리 바이트는 측정할 수 없었다.
+
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node scripts/verify/profile.mjs <체크아웃> <출력경로>`로 재현한다. 기준 체크아웃에는 잠금 파일의 의존성이 설치되어 있어야 한다. [측정 원본](visual/phase-2/before/profile.json) · [시작 화면](visual/phase-2/before/spawn.jpg)
