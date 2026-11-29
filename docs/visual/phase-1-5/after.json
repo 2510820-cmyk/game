@@ -1,0 +1,306 @@
+{
+  "stage": "after",
+  "browser": "156.0.8078.79",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "viewport": {
+    "width": 1200,
+    "height": 750
+  },
+  "deviceScaleFactor": 1,
+  "cameraMode": "Fixed QA positions, stationary exploration render loop",
+  "cgroupCpuMax": "200000 100000",
+  "poses": {
+    "01-intersection-overhead": {
+      "pose": {
+        "mode": "fly",
+        "position": [
+          0,
+          82,
+          0
+        ],
+        "pitch": 1.42,
+        "yaw": 0.17,
+        "fov": 0.97,
+        "player": [
+          -46,
+          0,
+          -54
+        ]
+      },
+      "render": {
+        "xyz": [
+          0,
+          82,
+          0
+        ],
+        "pitch": 1.42,
+        "yaw": 0.17,
+        "fov": 0.97,
+        "mode": "fly",
+        "chunks": 4,
+        "rgbaWidth": 774,
+        "rgbaHeight": 483,
+        "activeMeshes": 287,
+        "activeTriangles": 1195277,
+        "graphicsTier": "balanced",
+        "loadedModels": "4",
+        "modelInstances": "11",
+        "assetFailures": "0",
+        "skylineTiles": "ready",
+        "shadowMap": 512,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "webgl": 2
+      },
+      "png": "01-intersection-overhead.png",
+      "performance": {
+        "frameIntervalSamples": 9,
+        "observedDurationMs": 14322.5,
+        "meanFps": 0.6283819165648455,
+        "meanFrameMs": 1591.388888888889,
+        "medianFrameMs": 1638.6000000000931,
+        "p95FrameMs": 3473.1999999999534,
+        "samplesMs": [
+          1024.4000000001397,
+          999.7999999998137,
+          1411.5,
+          1770.2000000001863,
+          2004.5,
+          1970.3999999999069,
+          1638.6000000000931,
+          3473.1999999999534,
+          29.899999999906868
+        ],
+        "requestedDurationMs": 16000,
+        "usedJsHeapMiB": 117.97016906738281,
+        "allocatedJsHeapMiB": 119.7890625
+      }
+    },
+    "02-teheran-ro": {
+      "pose": {
+        "mode": "first",
+        "position": [
+          20,
+          2.35,
+          5
+        ],
+        "pitch": 0.01,
+        "yaw": 1.2,
+        "fov": 0.97,
+        "player": [
+          -46,
+          0,
+          -54
+        ]
+      },
+      "render": {
+        "xyz": [
+          20,
+          2.35,
+          5
+        ],
+        "pitch": 0.01,
+        "yaw": 1.2,
+        "fov": 0.97,
+        "mode": "first",
+        "chunks": 4,
+        "rgbaWidth": 774,
+        "rgbaHeight": 483,
+        "activeMeshes": 199,
+        "activeTriangles": 1135083,
+        "graphicsTier": "balanced",
+        "loadedModels": "4",
+        "modelInstances": "11",
+        "assetFailures": "0",
+        "skylineTiles": "ready",
+        "shadowMap": 512,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "webgl": 2
+      },
+      "png": "02-teheran-ro.png"
+    },
+    "03-street-level-shop": {
+      "pose": {
+        "mode": "first",
+        "position": [
+          -93,
+          1.85,
+          -18
+        ],
+        "pitch": 0.04,
+        "yaw": -0.57,
+        "fov": 0.97,
+        "player": [
+          -46,
+          0,
+          -54
+        ]
+      },
+      "render": {
+        "xyz": [
+          -93,
+          1.85,
+          -18
+        ],
+        "pitch": 0.04,
+        "yaw": -0.57,
+        "fov": 0.97,
+        "mode": "first",
+        "chunks": 4,
+        "rgbaWidth": 774,
+        "rgbaHeight": 483,
+        "activeMeshes": 154,
+        "activeTriangles": 1023843,
+        "graphicsTier": "balanced",
+        "loadedModels": "4",
+        "modelInstances": "11",
+        "assetFailures": "0",
+        "skylineTiles": "ready",
+        "shadowMap": 512,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "webgl": 2
+      },
+      "png": "03-street-level-shop.png"
+    },
+    "04-curtain-wall-close": {
+      "pose": {
+        "mode": "first",
+        "position": [
+          35,
+          7,
+          36
+        ],
+        "pitch": -0.19,
+        "yaw": 0.16,
+        "fov": 0.78,
+        "player": [
+          -46,
+          0,
+          -54
+        ]
+      },
+      "render": {
+        "xyz": [
+          35,
+          7,
+          36
+        ],
+        "pitch": -0.19,
+        "yaw": 0.16,
+        "fov": 0.78,
+        "mode": "first",
+        "chunks": 4,
+        "rgbaWidth": 774,
+        "rgbaHeight": 483,
+        "activeMeshes": 152,
+        "activeTriangles": 1109895,
+        "graphicsTier": "balanced",
+        "loadedModels": "4",
+        "modelInstances": "11",
+        "assetFailures": "0",
+        "skylineTiles": "ready",
+        "shadowMap": 512,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "webgl": 2
+      },
+      "png": "04-curtain-wall-close.png"
+    },
+    "05-character-chase": {
+      "pose": {
+        "mode": "third",
+        "position": [
+          -48.29,
+          2.74,
+          -58.11
+        ],
+        "pitch": 0.19,
+        "yaw": 0.62,
+        "fov": 0.89,
+        "player": [
+          -46,
+          0,
+          -54
+        ]
+      },
+      "render": {
+        "xyz": [
+          -48.29,
+          2.74,
+          -58.11
+        ],
+        "pitch": 0.19,
+        "yaw": 0.62,
+        "fov": 0.89,
+        "mode": "third",
+        "chunks": 4,
+        "rgbaWidth": 774,
+        "rgbaHeight": 483,
+        "activeMeshes": 371,
+        "activeTriangles": 1519878,
+        "graphicsTier": "balanced",
+        "loadedModels": "4",
+        "modelInstances": "11",
+        "assetFailures": "0",
+        "skylineTiles": "ready",
+        "shadowMap": 512,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "webgl": 2
+      },
+      "png": "05-character-chase.png",
+      "performance": {
+        "frameIntervalSamples": 8,
+        "observedDurationMs": 14518.099999999977,
+        "meanFps": 0.551036292627824,
+        "meanFrameMs": 1814.762499999997,
+        "medianFrameMs": 1829.5,
+        "p95FrameMs": 2028.1999999999534,
+        "samplesMs": [
+          2028.1999999999534,
+          1886.7000000000698,
+          1602.6999999999534,
+          1799.3000000000466,
+          1673.4000000000233,
+          1868.7999999999302,
+          1859.5999999999767,
+          1799.4000000000233
+        ],
+        "requestedDurationMs": 16000,
+        "usedJsHeapMiB": 119.12231826782227,
+        "allocatedJsHeapMiB": 120.7890625
+      }
+    }
+  },
+  "assetResponses": {
+    "/assets/models/parked-sedan.glb": 200,
+    "/assets/models/player-sam.glb": 200,
+    "/assets/models/retail-storefront.glb": 200,
+    "/assets/models/street-bench.glb": 200,
+    "/assets/models/street-tree.glb": 200,
+    "/assets/textures/facades/brick/color-1024.webp": 200,
+    "/assets/textures/facades/brick/normal-1024.webp": 200,
+    "/assets/textures/facades/brick/orm-1024.webp": 200,
+    "/assets/textures/facades/concrete/color-1024.webp": 200,
+    "/assets/textures/facades/concrete/normal-1024.webp": 200,
+    "/assets/textures/facades/concrete/orm-1024.webp": 200,
+    "/assets/textures/facades/granite/color-1024.webp": 200,
+    "/assets/textures/facades/granite/normal-1024.webp": 200,
+    "/assets/textures/facades/granite/orm-1024.webp": 200,
+    "/assets/textures/facades/painted-metal/color-1024.webp": 200,
+    "/assets/textures/facades/painted-metal/normal-1024.webp": 200,
+    "/assets/textures/facades/painted-metal/orm-1024.webp": 200,
+    "/assets/textures/gangnam-afternoon.hdr": 200,
+    "/assets/textures/gangnam-reflections-east.hdr": 200,
+    "/assets/textures/gangnam-reflections-west.hdr": 200,
+    "/assets/textures/gangnam-wayfinding.png": 200,
+    "/assets/textures/pavement/asphalt_01_diff_1k.jpg": 200,
+    "/assets/textures/pavement/asphalt_01_nor_gl_1k.jpg": 200,
+    "/assets/textures/pavement/asphalt_01_rough_1k.jpg": 200,
+    "/assets/textures/storefront-blades.png": 200,
+    "/assets/textures/storefront-signs.png": 200,
+    "/world/skyline/tiles.json": 200
+  }
+}

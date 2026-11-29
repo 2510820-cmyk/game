@@ -4,14 +4,31 @@
 | --- | --- |
 | 도로 중심선, 건물 윤곽, 지도에 기록된 출입구 | © OpenStreetMap contributors. ODbL 1.0. 원본 취득 범위와 전처리 방법은 `scripts/import-osm/`에 기록한다. [저작권과 라이선스](https://www.openstreetmap.org/copyright) |
 | 입면, 창호, 옥상, 상가와 한글 간판 | 프로젝트에서 생성한 원본 절차적 메시와 텍스처. 상점 이름은 가상의 문자열이다. |
-| 아스팔트, 보도, 가로시설, 식생 및 출입구 구조물 | 프로젝트 코드에서 생성한 원본 형상과 재질. 지도상 위치와 화면에 표현한 모델의 출처를 구분한다. |
+| 보도, 가로시설, 식생 및 출입구 구조물 | 프로젝트 코드에서 생성한 원본 형상과 재질. 지도상 위치와 화면에 표현한 모델의 출처를 구분한다. |
 | 세단과 승합차 | `src/rendering/TrafficProps.ts`에서 생성한 원본 정적 소품. 실제 브랜드나 차종의 디자인을 사용하지 않았다. |
 | 상가 간판과 돌출 간판 아틀라스 | Pillow를 사용하는 `scripts/optimize-assets/generate-signage.py`의 원본 가상 점포 디자인이다. `storefront-signs.png`와 `storefront-blades.png`는 Noto Sans CJK KR로 래스터화했다. [Noto Sans CJK 라이선스 · SIL OFL 1.1](https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE) |
-| 하늘 및 환경 반사 | 프로젝트에서 생성한 하늘 HDR과 OSM 건물 경계·높이를 강남역 중앙에서 투영한 유리 전용 HDR. `scripts/optimize-assets/generate-environment.py`에서 두 맵을 생성한다. |
-| 아스팔트, 보도블록과 광장 석재 | `src/rendering/PavementTextures.ts`에서 생성하는 원본 알베도, 노멀 및 ORM 타일. 알베도는 sRGB이고 노멀·ORM은 선형이다. |
+| 하늘 및 환경 반사 | 프로젝트에서 생성한 맑은 날 하늘 HDR과 OSM 건물 실루엣을 강남역 중앙·서쪽·동쪽에서 투영한 유리 HDR 세 벌. `scripts/optimize-assets/generate-environment.py`에서 재생성한다. |
+| 아스팔트 | Charlotte Baglioni 촬영, Dario Barresi 처리. Poly Haven의 `asphalt_01` CC0 색상, OpenGL 노멀, 거칠기 맵을 2.1m 단위로 적용했다. 모바일은 512px, 그 외 프리셋은 공식 1024px 원본을 사용한다. [에셋](https://polyhaven.com/a/asphalt_01) · [공식 파일 목록](https://api.polyhaven.com/files/asphalt_01) · [CC0 배포 조건](https://polyhaven.com/license) |
+| 보도블록, 광장 석재와 아스팔트의 광역 마모 | `src/rendering/PavementTextures.ts`에서 생성한 원본 타일. 보도 알베도는 sRGB이고 노멀과 ORM은 선형이다. 아스팔트 마모는 실측 월드 좌표로 이어지는 92m × 83m 타일로 적용한다. |
 | 플레이어 3D 캐릭터와 이동 애니메이션 | Innerscene Corp의 Sam 캐릭터와 원본 Idle, Brisk Walk, Jog, Run 클립. 제작에 사용된 MakeHuman/MPFB 몸체, 스킨과 리그를 포함해 CC0 1.0으로 배포된다. [모델 원본과 배포 조건](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 `public/assets/models/player-sam.glb`는 원본 GLB에서 휴대전화 소품과 미사용 클립을 제거하고 텍스처 크기를 줄인 버전이다. `scripts/optimize-assets/prepare-player-avatar.py`에 원본과 출력 경로를 전달해 재생성할 수 있다. 게임에서 1.75m 기준 크기를 적용하며, 각 클립의 디딤발 이동량에 캐릭터의 실제 수평 속도를 맞춰 재생한다.
+
+`public/assets/textures/pavement/`의 `asphalt_01_*_1k.jpg` 세 파일은 Poly Haven에서 제공한 원본이다. `scripts/optimize-assets/resize-pavement.py`를 Pillow 환경에서 실행하면 512px 버전을 재생성한다. 색상은 sRGB로 읽으며, 노멀과 거칠기는 선형으로 읽는다. 거칠기는 금속 성분이 없는 재질에 단일 채널로 사용한다.
+
+## Phase 1.5 건물용 스캔과 모델
+
+| 에셋 | 적용 위치와 출처 |
+| --- | --- |
+| Concrete Wall 008 | 밝고 따뜻한 콘크리트 입면에 2.71m 단위로 적용했다. Charlotte Baglioni 촬영, Dario Barresi 처리. [Poly Haven](https://polyhaven.com/a/concrete_wall_008) |
+| Granite Tile 03 | 석재 패널과 일부 랜드마크 석재 면에 1.802m 단위로 적용했다. Charlotte Baglioni 제작. [Poly Haven](https://polyhaven.com/a/granite_tile_03) |
+| Brick Wall 07 | 상가 벽돌 외벽에 1.70m 단위로 적용했다. Dimitrios Savva 제작. [Poly Haven](https://polyhaven.com/a/brick_wall_07) |
+| Blue Metal Plate | 금속 패널과 서비스 벽에 2.5m 단위로 적용했다. Rob Tuytel 제작. [Poly Haven](https://polyhaven.com/a/blue_metal_plate) |
+| `retail-storefront.glb` | 원본 제작 상가 모듈. 아라타워 및 사거리 북동쪽 저층 상가에 배치했다. 10,756 삼각형, 603KiB. [Blender 생성 코드](../scripts/optimize-assets/generate-retail-storefront.py) |
+| `parked-sedan.glb` | 원본 정적 세단. 6,476 삼각형, 412KiB. [Blender 생성 코드](../scripts/optimize-assets/generate-street-props.py) |
+| `street-tree.glb`, `street-bench.glb` | 원본 느티나무 변형과 목재 벤치. 각 1,808·2,328 삼각형과 129·156KiB. [Blender 생성 코드](../scripts/optimize-assets/generate-street-props.py) |
+
+Poly Haven 스캔은 [CC0](https://polyhaven.com/license)이다. `prepare-facade-scans.py`는 원본 2048px 알베도, OpenGL 노멀, Ambient Occlusion·Roughness·Metallic 패킹 맵을 받아 512·1024·2048px WebP로 만든다. 모든 런타임 에셋은 저장소에서 정적으로 제공한다.
 
 ## 모델 교체
 
