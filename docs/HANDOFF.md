@@ -9,3 +9,5 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 현재 단계와 다음 작업, 검증 이력은 [PROGRESS.md](PROGRESS.md)에 기록한다. 매 단계마다 타입 검사, 단위 테스트, 프로덕션 빌드 및 Chromium E2E를 실행하고 스크린샷과 커밋을 남긴다. CI는 Ubuntu 24.04와 Node 24를 사용한다. 사용자가 승인한 게임플레이 브랜치에서만 작업한다.
 
 2026-11-29 재개 기준은 원격 `640fd0d`다. Phase 2.1 CI 통과를 확인했다. 다음 작업은 동일 커밋의 Chromium 점프·착지 캡처를 보관한 뒤, Phase 2.2 세단의 바퀴별 접지와 타이어 힘을 기존 `PhysicsWorld.advance`의 고정 스텝에 연결하는 것이다.
+
+로컬 Phase 2.1 재검증과 점프 캡처를 마쳤다. 다음 체크포인트는 세단 서스펜션, 가속·제동·후진과 자동 변속에 대한 실제 WASM 테스트다.
