@@ -60,3 +60,7 @@ AMD EPYC 9V74 호스트에서 컨테이너 CPU 시간 예산은 코어 2개 상�
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node scripts/verify/profile.mjs <체크아웃> <출력경로>`로 재현한다. 기준 체크아웃에는 잠금 파일의 의존성이 설치되어 있어야 한다. [측정 원본](visual/phase-2/before/profile.json) · [시작 화면](visual/phase-2/before/spawn.jpg)
 
 실기기 목표는 Mobile 30FPS, 일반 PC의 Balanced 60FPS이며 High는 화면 품질과 플레이 중 프레임 시간의 균형을 평가한다. 현재 측정 환경에는 하드웨어 GPU 장치가 없다.
+
+## Phase 2.2 빌드와 측정 범위
+
+`/game/` 프로덕션 빌드의 진입 JavaScript는 1,968.90kB, gzip 495.42kB다. 2.1 재검증 빌드는 1,954.91kB, gzip 491.17kB였다. 시운전 GLB는 422,784바이트이고 해당 모드를 선택할 때 로드한다. 이 단계에서는 60Hz 고정 물리 스텝과 10ms·40ms 렌더 간격에서 이동 거리의 일치를 테스트했다. 브라우저 E2E 실행 시간은 도심 렌더링 FPS와 별도이며, 주행 시 실기기 프레임 시간은 후속 측정 항목이다.

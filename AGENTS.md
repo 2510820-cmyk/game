@@ -16,7 +16,7 @@
 
 ## 기술과 구조
 
-TypeScript, Babylon.js, Vite, WebGL 2, PBR, Node.js를 기준으로 한다. 월드 소스는 OpenStreetMap이다. 고품질 원본 모델 교체에는 glTF/GLB, 후속 물리 시스템에는 Havok, 오디오에는 Web Audio API, 로컬 저장에는 IndexedDB를 사용한다. WebGPU는 선택적인 렌더링 경로다.
+TypeScript, Babylon.js, Vite, WebGL 2, PBR, Node.js를 기준으로 한다. 월드 소스는 OpenStreetMap이다. 모델에는 glTF/GLB를, 차량 물리에는 Havok을 사용한다. Web Audio API와 IndexedDB는 향후 오디오 및 로컬 저장에 사용한다. WebGPU는 선택적인 렌더링 경로다.
 
 ## 월드 스트리밍
 
