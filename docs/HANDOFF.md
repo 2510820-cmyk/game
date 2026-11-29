@@ -7,3 +7,5 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 `src/core/Game.ts`가 입력, 카메라, 플레이어, 월드와 물리의 수명을 관리한다. `src/world/`는 정적 청크, `src/assets/`는 공유 GLB 템플릿, `src/player/`는 보행 충돌과 아바타, `src/physics/`는 Havok 세계를 담당한다. 기존 시각 자산, 원점, 음수 청크 인덱스와 OSM ID를 보존한다.
 
 현재 단계와 다음 작업, 검증 이력은 [PROGRESS.md](PROGRESS.md)에 기록한다. 매 단계마다 타입 검사, 단위 테스트, 프로덕션 빌드 및 Chromium E2E를 실행하고 스크린샷과 커밋을 남긴다. CI는 Ubuntu 24.04와 Node 24를 사용한다. 사용자가 승인한 게임플레이 브랜치에서만 작업한다.
+
+2026-11-29 재개 기준은 원격 `640fd0d`다. Phase 2.1 CI 통과를 확인했다. 다음 작업은 동일 커밋의 Chromium 점프·착지 캡처를 보관한 뒤, Phase 2.2 세단의 바퀴별 접지와 타이어 힘을 기존 `PhysicsWorld.advance`의 고정 스텝에 연결하는 것이다.
