@@ -6,7 +6,7 @@ const baseURL = `http://127.0.0.1:${port}${path?.startsWith('/') ? path : '/'}`
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 120_000,
+  timeout: 180_000,
   workers: 1,
   use: {
     baseURL,

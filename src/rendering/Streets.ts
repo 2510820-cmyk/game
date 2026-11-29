@@ -160,18 +160,14 @@ function turnGuides(
     }
   }
 
-  // Guide only the opposing Gangnam-daero approaches. Painting every allowed turn
-  // would produce a circle in the middle of the crossing.
-  const markedApproaches = new Set<string>()
+  // Keep one illustrative main approach. Opposing inferred paths can cross when
+  // the mapped road junctions include no lane-level paint geometry.
   for (const { inbound, outbound } of nodes.values()) {
     for (const incoming of inbound) {
-      if (incoming.road.name !== '강남대로') continue
+      if (incoming.road.name !== '강남대로' || incoming.dz <= 0.82) continue
       for (const outgoing of outbound) {
         const leftTurn = incoming.dx * outgoing.dz - incoming.dz * outgoing.dx
         if (leftTurn < .82) continue
-        const approach = incoming.dz > 0 ? 'northbound' : 'southbound'
-        if (markedApproaches.has(approach)) continue
-        markedApproaches.add(approach)
         const pivot = incoming.to
         const from = at(axis(pivot, [incoming.dx, incoming.dz]), -23, -1.15)
         const to = at(axis(pivot, [outgoing.dx, outgoing.dz]), 24, -1.15)
@@ -193,6 +189,7 @@ function turnGuides(
           const guide = axis(start, [dx / length, dz / length])
           geometry.flat(palette.guide, roadStrip(guide, 0, length, -.085, .085), paintY + .002)
         }
+        return
       }
     }
   }

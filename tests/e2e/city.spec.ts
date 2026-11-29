@@ -17,9 +17,13 @@ async function enterDistrict(page: Page, touch = false) {
 
   const canvas = page.locator('#viewport')
   const enter = page.locator('#enter-world')
-  await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 55_000 })
+  await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 80_000 })
   await expect(canvas).toHaveAttribute('data-avatar-ready', 'true', interactionTimeout)
   await expect(canvas).toHaveAttribute('data-chunks', /^[1-9]\d*$/)
+  await expect(canvas).toHaveAttribute('data-models', /^[1-9]\d*$/)
+  await expect(canvas).toHaveAttribute('data-asset-failures', '0')
+  await expect(canvas).toHaveAttribute('data-skyline', 'ready')
+  await expect(canvas).toHaveAttribute('data-quality', touch ? 'mobile' : 'balanced')
   await expect(page.locator('#status')).toBeHidden()
   await expect(enter).toBeEnabled()
   if (touch) await enter.tap()
@@ -103,13 +107,24 @@ test('renders the animated player, walks and runs, and cycles exploration camera
 
   await page.keyboard.press('c')
   await expect(mode).toHaveText('자유 시점')
-  const flyStart = (await readAvatar(canvas)).position[1]
+  const startChunkZ = Math.floor((await readAvatar(canvas)).position[2] / 128)
+  await page.keyboard.down('Shift')
   await page.keyboard.down('Space')
   try {
     await expect.poll(async () => (await readAvatar(canvas)).position[1], interactionTimeout)
-      .toBeGreaterThan(flyStart + 0.15)
+      .toBeGreaterThan(24)
   } finally {
     await page.keyboard.up('Space')
+  }
+  await page.keyboard.down('w')
+  try {
+    await expect.poll(async () => Math.floor((await readAvatar(canvas)).position[2] / 128), { timeout: 45_000 })
+      .toBeGreaterThan(startChunkZ)
+    await expect(canvas).toHaveAttribute('data-chunks', /^[1-9]\d*$/)
+    await expect(canvas).toHaveAttribute('data-asset-failures', '0')
+  } finally {
+    await page.keyboard.up('w')
+    await page.keyboard.up('Shift')
   }
 
   await page.keyboard.press('c')
@@ -152,9 +167,41 @@ test.describe('touch exploration', () => {
       }, interactionTimeout).toBeGreaterThan(0.05)
     } finally {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-      await cdp.detach()
     }
     await expect(canvas).toHaveAttribute('data-gait', 'idle', interactionTimeout)
+    const oldHeading = await page.locator('#compass').textContent()
+    const forward = await touchPoint(controls.locator('[data-key="KeyW"]'), 1)
+    const look = { id: 2, x: 155, y: 380 }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [forward, look] })
+    try {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [forward, { ...look, x: 249 }],
+      })
+      await expect(page.locator('#compass')).not.toHaveText(oldHeading ?? '', interactionTimeout)
+      await expect(canvas).toHaveAttribute('data-gait', 'walk', interactionTimeout)
+    } finally {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await cdp.detach()
+    }
     expect(runtimeErrors).toEqual([])
   })
+})
+
+test('switches to High from the menu and loads the WebGL scene', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().startsWith('BJS -')) errors.push(message.text())
+  })
+  await page.goto('./')
+  await expect(page.locator('#graphics-quality')).toHaveValue('balanced')
+  await page.locator('#graphics-quality').selectOption('high')
+  await expect(page).toHaveURL(/quality=high/)
+  const canvas = page.locator('#viewport')
+  await expect(canvas).toHaveAttribute('data-quality', 'high')
+  await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 95_000 })
+  await expect(canvas).toHaveAttribute('data-skyline', 'ready')
+  await expect(canvas).toHaveAttribute('data-asset-failures', '0')
+  expect(errors).toEqual([])
 })
