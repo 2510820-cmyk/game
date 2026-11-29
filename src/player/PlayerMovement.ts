@@ -27,8 +27,11 @@ export class PlayerMovement {
   private readonly velocity = new Vector3();
   private readonly desiredVelocity = new Vector3();
   private readonly displacement = new Vector3();
-  private readonly floorRay = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), 1.2);
+  private readonly floorRay = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), 4);
   private floorHeight = 0;
+  private verticalSpeed = 0;
+  grounded = true;
+  get groundY() { return this.floorHeight; }
   private floorSampleX = Infinity;
   private floorSampleZ = Infinity;
   yaw: number;
@@ -59,7 +62,7 @@ export class PlayerMovement {
     this.position.y = this.floorHeight;
   }
 
-  update(keys: ReadonlySet<string>, heading: number, firstPerson: boolean, dt: number) {
+  update(keys: ReadonlySet<string>, heading: number, firstPerson: boolean, dt: number, jump = false) {
     if (dt <= 0) return;
     const { forward, strafe, sprint } = movementAxes(keys);
     const sin = Math.sin(heading);
@@ -95,17 +98,43 @@ export class PlayerMovement {
       this.yaw += angleDelta(facing, this.yaw) * (1 - Math.exp(-14 * dt));
     }
 
-    if (Math.hypot(p.x - this.floorSampleX, p.z - this.floorSampleZ) >= 0.16) this.updateFloor();
-    p.y += (this.floorHeight - p.y) * (1 - Math.exp(-18 * dt));
+    if (!this.grounded || Math.hypot(p.x - this.floorSampleX, p.z - this.floorSampleZ) >= 0.08) this.updateFloor();
+    if (jump && this.grounded) {
+      this.verticalSpeed = 4.7;
+      this.grounded = false;
+    }
+    if (this.grounded && p.y - this.floorHeight <= 0.28) {
+      p.y += (this.floorHeight - p.y) * (1 - Math.exp(-25 * dt));
+      return;
+    }
+    this.grounded = false;
+    const rise = this.verticalSpeed * dt - 0.5 * 12.5 * dt * dt;
+    this.verticalSpeed -= 12.5 * dt;
+    if (rise > 0) {
+      const previousY = p.y;
+      this.collider.computeWorldMatrix(true);
+      this.collider.moveWithCollisions(this.displacement.set(0, rise, 0));
+      if (p.y - previousY < rise - 0.005) this.verticalSpeed = 0;
+    } else {
+      const previousY = p.y;
+      this.collider.computeWorldMatrix(true);
+      this.collider.moveWithCollisions(this.displacement.set(0, rise, 0));
+      if (p.y - previousY > rise + 0.005 && p.y > this.floorHeight) this.floorHeight = p.y;
+      if (p.y <= this.floorHeight + 0.015) {
+        p.y = this.floorHeight;
+        this.verticalSpeed = 0;
+        this.grounded = true;
+      }
+    }
   }
 
   private updateFloor() {
     const p = this.position;
     this.floorSampleX = p.x;
     this.floorSampleZ = p.z;
-    this.floorRay.origin.set(p.x, p.y + 0.34, p.z);
+    this.floorRay.origin.set(p.x, p.y + 0.37, p.z);
     const floor = this.scene.pickWithRay(this.floorRay, mesh =>
-      mesh.isEnabled() && (mesh.name === "ground-beyond-slice" ||
+      mesh.isEnabled() && (mesh.name === "ground-beyond-slice" || mesh.name.endsWith("/worn-metro-stone") || mesh.name.endsWith("/metro-stairwell") ||
         (mesh.name.startsWith("streets ") && / (pavers|asphalt)$/.test(mesh.name))),
     );
     this.floorHeight = floor?.pickedPoint?.y ?? this.floorHeight;

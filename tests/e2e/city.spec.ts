@@ -205,3 +205,14 @@ test('switches to High from the menu and loads the WebGL scene', async ({ page }
   await expect(canvas).toHaveAttribute('data-asset-failures', '0')
   expect(errors).toEqual([])
 })
+
+test('jumps on foot, lands and resumes walking', async ({ page }, info) => {
+  const { canvas } = await enterDistrict(page)
+  await page.keyboard.press('Space')
+  await expect(canvas).toHaveAttribute('data-grounded', 'false', interactionTimeout)
+  await page.screenshot({ path: info.outputPath('gangnam-jump.png') })
+  await expect(canvas).toHaveAttribute('data-grounded', 'true', interactionTimeout)
+  await page.keyboard.down('w')
+  await expect(canvas).toHaveAttribute('data-gait', 'walk', interactionTimeout)
+  await page.keyboard.up('w')
+})

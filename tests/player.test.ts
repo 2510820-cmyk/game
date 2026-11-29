@@ -1,5 +1,6 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { PlayerMovement } from "../src/player/PlayerMovement";
@@ -51,4 +52,32 @@ describe("player locomotion", () => {
       engine.dispose();
     }
   });
+});
+
+it("jumps once, lands, then walks up successive curb and stair surfaces", () => {
+  const engine = new NullEngine(), scene = new Scene(engine);
+  scene.collisionsEnabled = true;
+  const player = new PlayerMovement(scene, manifest);
+  const keys = new Set<string>();
+  try {
+    const stone = new StandardMaterial("station stone", scene);
+    for (let i = 0; i < 3; i++) {
+      const height = (i + 1) * 0.15;
+      const step = CreateBox("test/worn-metro-stone", { width: 2, height, depth: 0.51 }, scene);
+      step.material = stone;
+      step.position.set(0, height / 2, 1 + i * 0.5);
+      step.computeWorldMatrix(true);
+    }
+    player.initialize();
+    player.update(keys, 0, false, 1/60, true);
+    for (let i = 0; i < 20; i++) player.update(keys, 0, false, 1/60, true);
+    expect(player.position.y).toBeGreaterThan(0.7);
+    expect(player.grounded).toBe(false);
+    for (let i = 0; i < 90; i++) player.update(keys, 0, false, 1/60);
+    expect(player.grounded).toBe(true);
+    expect(player.position.y).toBeCloseTo(0);
+    keys.add("KeyW");
+    for (let i = 0; i < 82; i++) player.update(keys, 0, false, 1/60);
+    expect(player.position.y).toBeCloseTo(0.45, 1);
+  } finally { player.dispose(); scene.dispose(); engine.dispose(); }
 });

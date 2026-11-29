@@ -88,6 +88,7 @@ export class ExploreCamera {
     const third = this.modeValue === "third";
     this.pitch = clamp(this.pitch + look.y * SENSITIVITY, third ? -0.45 : -1.35, third ? 1.13 : 1.35);
 
+    const jump = input.consumePress("Space");
     if (this.flying) {
       this.updateFlight(input.keys, dt);
       return;
@@ -95,7 +96,7 @@ export class ExploreCamera {
 
     const previousX = this.player.position.x;
     const previousZ = this.player.position.z;
-    this.player.update(input.keys, this.yaw, !third, dt);
+    this.player.update(input.keys, this.yaw, !third, dt, jump);
     const inverseDt = dt > 0 ? 1 / dt : 0;
     this.velocity.set((this.player.position.x - previousX) * inverseDt, 0, (this.player.position.z - previousZ) * inverseDt);
     this.placePlayerCamera(dt);

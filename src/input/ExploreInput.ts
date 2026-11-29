@@ -5,6 +5,7 @@ const navigationCodes = new Set([
 
 export class ExploreInput {
   readonly keys = new Set<string>();
+  private readonly pressed = new Set<string>();
   private drag: { pointerId: number; x: number; y: number } | undefined;
   private lookX = 0;
   private lookY = 0;
@@ -21,6 +22,7 @@ export class ExploreInput {
     const options = { signal: this.events.signal };
     const press = (code: string, repeat = false) => {
       if (!this.active || !navigationCodes.has(code)) return;
+      if (!this.keys.has(code) && !repeat) this.pressed.add(code);
       this.keys.add(code);
       if (repeat) return;
       if (code === "Escape") onPause();
@@ -88,10 +90,13 @@ export class ExploreInput {
   stop() {
     this.active = false;
     this.keys.clear();
+    this.pressed.clear();
     this.lookX = this.lookY = 0;
     this.drag = undefined;
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
   }
+
+  consumePress(code: string) { return this.pressed.delete(code); }
 
   consumeLook() {
     const delta = { x: this.lookX, y: this.lookY };

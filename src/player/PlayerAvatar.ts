@@ -25,9 +25,10 @@ function saturate(value: number) {
 }
 
 function drawPose(clip: Clip, phase: number, weight: number) {
-  if (weight <= 0) return;
+
   const animation = clip.animation;
   animation.weight = weight;
+  if (weight <= 0) return;
   animation.goToFrame(animation.from + (animation.to - animation.from) * phase, true);
 }
 
@@ -92,6 +93,7 @@ export class PlayerAvatar {
     this.idlePhase = (this.idlePhase + dt / this.idle.duration) % 1;
     const lift = saturate((speed - 0.06) / 0.49);
     const gaitWeight = lift * lift * (3 - 2 * lift);
+    for (const clip of [this.walk, this.jog, this.run]) clip.animation.weight = 0;
     if (gaitWeight === 0) {
       this.gaitPhase = 0;
       drawPose(this.idle, this.idlePhase, 1);

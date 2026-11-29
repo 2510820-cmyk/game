@@ -4,6 +4,7 @@ import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
 import { ExploreCamera } from "../camera/ExploreCamera";
 import { ExploreInput } from "../input/ExploreInput";
+import { contactShadow } from "../rendering/ContactShadow";
 import { PlayerAvatar } from "../player/PlayerAvatar";
 import { EYE_HEIGHT } from "../player/PlayerMovement";
 import { configureLighting } from "../rendering/LightingSystem";
@@ -32,6 +33,7 @@ export class Game {
   private scene?: Scene;
   private world?: WorldManager;
   private explorer?: ExploreCamera;
+  private feet?: ReturnType<typeof contactShadow>;
   private avatar?: PlayerAvatar;
   private input?: ExploreInput;
   private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
@@ -111,6 +113,7 @@ export class Game {
     explorer.initialize();
     [this.avatar] = await Promise.all([PlayerAvatar.load(scene), world.readyAssets(), skyline]);
     for (const mesh of this.avatar.meshes) shadows.addShadowCaster(mesh, false);
+    this.feet = contactShadow(scene, "foot-contact", 0.78, 0.98);
     this.updateAvatar(0);
 
     const lastShadowPosition = new Vector3(Infinity, Infinity, Infinity);
@@ -179,6 +182,7 @@ export class Game {
     element("mode").textContent = cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying;
+    element("touch-jump").hidden = flying;
   }
 
   private updateTelemetry() {
@@ -189,6 +193,7 @@ export class Game {
     this.canvas.dataset.position = [p.x, eyeY, p.z].map(axis => axis.toFixed(2)).join(",");
     this.canvas.dataset.camera = camera.position.asArray().map(axis => axis.toFixed(2)).join(",");
     this.canvas.dataset.speed = this.explorer.player.speed.toFixed(2);
+    this.canvas.dataset.grounded = String(this.explorer.player.grounded);
     this.canvas.dataset.gait = this.explorer.player.gait;
     this.canvas.dataset.chunks = String(this.world.chunks.size);
     const { loadedModels, activeInstances, failedModels } = this.world.assetStats;
@@ -204,6 +209,12 @@ export class Game {
   private updateAvatar(dt: number) {
     if (!this.avatar || !this.explorer) return;
     const { player, mode } = this.explorer;
+    if (this.feet) {
+      this.feet.mesh.setEnabled(mode === "third");
+      this.feet.mesh.position.set(player.position.x, player.groundY + 0.012, player.position.z);
+      this.feet.mesh.rotation.y = player.yaw;
+      this.feet.setOpacity(0.34 / (1 + 3 * Math.max(0, player.position.y - player.groundY)));
+    }
     this.avatar.setVisible(mode === "third");
     this.avatar.update(player.position, player.yaw, player.speed, dt);
   }
@@ -219,6 +230,7 @@ export class Game {
   dispose() {
     this.events.abort();
     this.input?.dispose();
+    this.feet?.dispose();
     this.avatar?.dispose();
     this.explorer?.dispose();
     this.world?.dispose();
