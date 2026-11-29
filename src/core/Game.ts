@@ -121,10 +121,13 @@ export class Game {
       const now = performance.now();
       if (!this.playing && now - lastRenderAt < 140) return;
       lastRenderAt = now;
-      const dt = Math.min(engine.getDeltaTime() / 1000, 0.10);
+      const elapsed = engine.getDeltaTime() / 1000;
+      const dt = Math.min(elapsed, 0.10);
       if (this.playing) {
         this.physics!.advance(dt);
-        explorer.update(input, dt);
+        // Flight uses a swept collision move. Give it a bounded travel interval
+        // even when WebGL software rendering takes several hundred milliseconds.
+        explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
         this.updateAvatar(dt);
       }
       const { position, rotation } = explorer.camera;

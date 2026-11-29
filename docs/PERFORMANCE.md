@@ -58,3 +58,5 @@ AMD EPYC 9V74 호스트에서 컨테이너 CPU 시간 예산은 코어 2개 상�
 `158b1eb`의 실제 프로덕션 빌드에서 3인칭 스폰 위치를 측정했다. AMD EPYC 9V74, CPU 예산 2코어, Chromium 156.0.8078.79, SwiftShader, Balanced, 800 × 500 뷰포트, 516 × 322 렌더 버퍼, 활성 청크 4개다. 20개 씬 완료 간격에서 평균 0.879 FPS, 평균 1137.5ms, P95 1430.1ms, 프레임당 343 draw calls, 활성 메시 372개였다. Babylon의 활성 인덱스 수를 3으로 나눈 값은 518,484개다. 과거 120만~152만 기록과는 시점·뷰포트·산출 기준이 달라 직접 비교하지 않는다. JS 힙은 117.23MiB, 엔진 텍스처 캐시는 54개다. GPU 메모리 바이트는 측정할 수 없었다.
 
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node scripts/verify/profile.mjs <체크아웃> <출력경로>`로 재현한다. 기준 체크아웃에는 잠금 파일의 의존성이 설치되어 있어야 한다. [측정 원본](visual/phase-2/before/profile.json) · [시작 화면](visual/phase-2/before/spawn.jpg)
+
+실기기 목표는 Mobile 30FPS, 일반 PC의 Balanced 60FPS이며 High는 화면 품질과 플레이 중 프레임 시간의 균형을 평가한다. 현재 측정 환경에는 하드웨어 GPU 장치가 없다.
