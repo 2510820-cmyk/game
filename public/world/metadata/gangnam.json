@@ -13,10 +13,10 @@
   "chunkSize": 128,
   "spawn": {
     "position": [
-      -46,
-      -54
+      -43.296,
+      -33.858
     ],
-    "heading": 0.62
+    "heading": 0.66556
   },
   "chunks": [
     {

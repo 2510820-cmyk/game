@@ -42,6 +42,11 @@ export class ChunkManager {
     private readonly detailDistance = DETAIL_DISTANCE,
   ) {}
 
+  readyAt(x: number, z: number) {
+    const size = this.manifest.chunkSize;
+    return this.active.has(`${Math.floor(x / size)}_${Math.floor(z / size)}`);
+  }
+
   get size() {
     return this.active.size;
   }

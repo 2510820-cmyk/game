@@ -1,6 +1,7 @@
 import "@babylonjs/core/Collisions/collisionCoordinator";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { WorldManifest } from "../world/types";
@@ -20,6 +21,11 @@ export function movementAxes(keys: ReadonlySet<string>) {
     strafe: Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft")),
     sprint: keys.has("ShiftLeft") || keys.has("ShiftRight"),
   };
+}
+
+export function walkSurface(mesh: AbstractMesh) {
+  return mesh.isEnabled() && (mesh.name === "ground-beyond-slice" || mesh.name.endsWith("/worn-metro-stone") || mesh.name.endsWith("/metro-stairwell") ||
+        (mesh.name.startsWith("streets ") && / (pavers|asphalt)$/.test(mesh.name)));
 }
 
 export class PlayerMovement {
@@ -55,6 +61,11 @@ export class PlayerMovement {
   get gait() {
     if (this.speed <= 0.10) return "idle";
     return this.speed > (WALK_SPEED + RUN_SPEED) / 2 ? "run" : "walk";
+  }
+
+  placeAt(position: Vector3) {
+    this.stop(); this.grounded = true; this.verticalSpeed = 0;
+    this.position.copyFrom(position); this.initialize();
   }
 
   initialize() {
@@ -133,9 +144,7 @@ export class PlayerMovement {
     this.floorSampleX = p.x;
     this.floorSampleZ = p.z;
     this.floorRay.origin.set(p.x, p.y + 0.37, p.z);
-    const floor = this.scene.pickWithRay(this.floorRay, mesh =>
-      mesh.isEnabled() && (mesh.name === "ground-beyond-slice" || mesh.name.endsWith("/worn-metro-stone") || mesh.name.endsWith("/metro-stairwell") ||
-        (mesh.name.startsWith("streets ") && / (pavers|asphalt)$/.test(mesh.name))),
+    const floor = this.scene.pickWithRay(this.floorRay, walkSurface,
     );
     this.floorHeight = floor?.pickedPoint?.y ?? this.floorHeight;
   }

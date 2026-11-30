@@ -60,6 +60,13 @@ export class ExploreCamera {
     this.placePlayerCamera(1, true);
   }
 
+  resumeAt(position: Vector3) {
+    this.player.placeAt(position);
+    this.camera.minZ = .15;
+    this.camera.fov = this.modeValue === "first" ? GROUND_FOV : CHASE_FOV;
+    this.placePlayerCamera(1, true);
+  }
+
   toggle() {
     this.stop();
     if (this.modeValue === "third") {

@@ -1,6 +1,6 @@
 const navigationCodes = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
-  "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "Space", "KeyC", "Escape",
+  "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "Space", "KeyC", "KeyF", "Escape",
 ]);
 
 export class ExploreInput {
@@ -43,7 +43,7 @@ export class ExploreInput {
       if (wasLocked && !this.locked && this.active) onPause();
     }, options);
     canvas.addEventListener("pointerdown", event => {
-      if (!this.active || this.locked) return;
+      if (!this.active || this.locked || this.drag) return;
       canvas.setPointerCapture(event.pointerId);
       this.drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     }, options);
@@ -62,6 +62,7 @@ export class ExploreInput {
     const endDrag = (event: PointerEvent) => {
       if (this.drag?.pointerId === event.pointerId) this.drag = undefined;
     };
+    canvas.addEventListener("lostpointercapture", endDrag, options);
     window.addEventListener("pointerup", endDrag, options);
     window.addEventListener("pointercancel", endDrag, options);
     for (const button of touch.querySelectorAll<HTMLButtonElement>("button[data-key]")) {
@@ -89,11 +90,15 @@ export class ExploreInput {
 
   stop() {
     this.active = false;
+    this.clear();
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+  }
+
+  clear() {
     this.keys.clear();
     this.pressed.clear();
     this.lookX = this.lookY = 0;
     this.drag = undefined;
-    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
   }
 
   consumePress(code: string) { return this.pressed.delete(code); }

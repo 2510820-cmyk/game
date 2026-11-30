@@ -13,7 +13,9 @@ import { configureGraphics, graphicsPreset, isGraphicsTier } from "../rendering/
 import { loadSkyline } from "../rendering/Skyline";
 import { ChunkLoader } from "../world/ChunkLoader";
 import { WorldManager } from "../world/WorldManager";
-import type { VehicleTrial } from "../vehicles/VehicleTrial";
+import { VehicleInteraction } from "../player/VehicleInteraction";
+import { movementAxes } from "../player/PlayerMovement";
+import type { DrivingVehicle } from "../vehicles/DrivingVehicle";
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   const node = document.getElementById(id);
@@ -26,7 +28,9 @@ const cameraLabels = { third: "3인칭 시점", first: "1인칭 시점", fly: "�
 
 export class Game {
   private physics?: import("../physics/PhysicsWorld").PhysicsWorld;
-  private trial?: VehicleTrial;
+  private vehicle?: DrivingVehicle;
+  private interaction?: VehicleInteraction;
+  private get seated() { return this.interaction?.seated ?? false; }
   private readonly canvas = element<HTMLCanvasElement>("viewport");
   private readonly container = element("game");
   private readonly startButton = element<HTMLButtonElement>("enter-world");
@@ -103,20 +107,22 @@ export class Game {
     }).catch(error => {
       if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
     });
-    if (driving) {
-      const { VehicleTrial } = await import("../vehicles/VehicleTrial");
-      this.trial = await VehicleTrial.create(this.physics, shadows);
-    }
-    this.world = new WorldManager(scene, manifest, worldLoader, shadows, driving ? this.physics : undefined);
+    const { DrivingVehicle } = await import("../vehicles/DrivingVehicle");
+    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving);
+    const vehicle = this.vehicle;
+    this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
     const world = this.world;
+    this.interaction = new VehicleInteraction(vehicle, explorer, world.chunks, bounds, driving);
+    const interaction = this.interaction;
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), () => {
-      if (this.trial) this.trial.camera.cycle();
-      else explorer.toggle();
+      if (interaction.state === "Driving") interaction.camera.cycle();
+      else if (interaction.state === "OnFoot") explorer.toggle();
       this.updateAvatar(0);
       this.updateControls();
       this.updateTelemetry();
       shadows.getShadowMap()?.resetRefreshCounter();
     });
+    element("enter-car").addEventListener("click", () => this.interact(), { signal: this.events.signal });
     const input = this.input;
 
     window.addEventListener("resize", () => engine.resize(), { signal: this.events.signal });
@@ -128,16 +134,16 @@ export class Game {
       this.updateControls();
     }, { signal: this.events.signal });
 
-    const start = this.trial?.car.root.position;
+    const start = driving ? vehicle.car.root.position : undefined;
     await world.chunks.initialize(start?.x ?? manifest.spawn.position[0], start?.z ?? manifest.spawn.position[1]);
     explorer.initialize();
-    [this.avatar] = await Promise.all([driving ? undefined : PlayerAvatar.load(scene), world.readyAssets(), skyline]);
+    [this.avatar] = await Promise.all([PlayerAvatar.load(scene), world.readyAssets(), skyline]);
     if (this.avatar) {
       for (const mesh of this.avatar.meshes) shadows.addShadowCaster(mesh, false);
       this.feet = contactShadow(scene, "foot-contact", 0.78, 0.98);
     }
     this.updateAvatar(0);
-    this.trial?.present(explorer.camera);
+    if (driving) interaction.camera.update(explorer.camera, vehicle.view.position, vehicle.view.rotationQuaternion!, 0, 0);
 
     const lastShadowPosition = new Vector3(Infinity, Infinity, Infinity);
     let lastShadowYaw = Infinity;
@@ -149,14 +155,29 @@ export class Game {
       lastRenderAt = now;
       const elapsed = engine.getDeltaTime() / 1000;
       const dt = Math.min(elapsed, 0.10);
-      if (this.playing && this.trial) {
-        this.trial.advance(dt, input.keys);
-        this.trial.present(explorer.camera, dt, input.consumeLook());
-      } else if (this.playing) {
-        this.physics!.advance(dt);
-        // Flight uses a swept collision move. Give it a bounded travel interval
-        // even when WebGL software rendering takes several hundred milliseconds.
-        explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
+      if (this.playing) {
+        if (input.consumePress("KeyF")) this.interact();
+        const previousState = interaction.state;
+        interaction.update(dt);
+        if (previousState !== interaction.state) { input.clear(); this.updateControls(); }
+        const car = vehicle.car;
+        const p = car.root.position, v = car.velocity;
+        const ready = world.chunks.readyAt(p.x, p.z) &&
+          world.chunks.readyAt(Math.max(bounds.minX+.02, Math.min(bounds.maxX-.02, p.x+v.x*.25)),
+            Math.max(bounds.minZ+.02, Math.min(bounds.maxZ-.02, p.z+v.z*.25)));
+        if (ready) {
+          const {forward, strafe} = movementAxes(input.keys);
+          const drivingNow = interaction.state === "Driving";
+          vehicle.advance(dt, { throttle: drivingNow ? forward : 0, steering: drivingNow ? strafe : 0,
+            brake: !drivingNow || input.keys.has("Space") });
+        }
+        if (this.seated) {
+          const look = input.consumeLook();
+          interaction.camera.update(explorer.camera, vehicle.view.position, vehicle.view.rotationQuaternion!,
+            car.speed, dt, look.x, look.y);
+        } else if (interaction.state === "OnFoot") {
+          explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
+        }
         this.updateAvatar(dt);
       }
       const { position, rotation } = explorer.camera;
@@ -172,8 +193,8 @@ export class Game {
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {
         this.elapsedSinceTelemetry = 0;
-        const p = this.trial?.car.root.position ?? explorer.anchor;
-        const v = this.trial?.car.velocity ?? explorer.velocity;
+        const p = this.seated ? vehicle.car.root.position : explorer.anchor;
+        const v = this.seated ? vehicle.car.velocity : explorer.velocity;
         world.chunks.update(p.x, p.z, v.x, v.z);
         this.updateTelemetry();
       }
@@ -188,6 +209,10 @@ export class Game {
     this.updateTelemetry();
   }
 
+  private interact() {
+    if (this.playing && this.interaction?.request()) { this.input?.clear(); this.updateControls(); }
+  }
+
   private pause() {
     this.playing = false;
     this.explorer?.stop();
@@ -196,7 +221,7 @@ export class Game {
     this.updateTelemetry();
     this.container.dataset.playing = "false";
     element("menu").hidden = false;
-    element("enter-label").textContent = this.trial ? "시운전 계속" : "탐험 계속";
+    element("enter-label").textContent = "탐험 계속";
     this.startButton.focus({ preventScroll: true });
     this.updateControls();
   }
@@ -204,29 +229,41 @@ export class Game {
   private updateControls() {
     const touchDisplay = matchMedia("(pointer: coarse)").matches;
     const flying = this.explorer?.flying ?? false;
-    element("reticle").hidden = !this.playing || !!this.trial;
+    element("reticle").hidden = !this.playing || this.seated;
     element("hud").hidden = !this.playing;
     this.touch.hidden = !this.playing || !touchDisplay;
-    element("mode").textContent = this.trial ? viewLabels[this.trial.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
+    element("mode").textContent = this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying;
     element("touch-jump").hidden = flying;
-    if (this.trial) {
-      element("touch-jump").querySelector("button")!.textContent = "제동";
+    this.updateHint();
+  }
 
-      this.touch.querySelector<HTMLButtonElement>('[data-key="ShiftLeft"]')!.hidden = true;
-    }
+  private updateHint() {
+    const hint = this.playing ? this.interaction?.hint ?? "" : "";
+    const mobile = matchMedia("(pointer: coarse)").matches;
+    const button = element("enter-car");
+    button.hidden = !mobile || hint !== "차량 탑승";
+    const label = element("interact-hint");
+    label.hidden = !hint || (mobile && (hint === "차량 탑승" || hint === "차량 하차"));
+    const message = !mobile && (hint === "차량 탑승" || hint === "차량 하차") ? "[F] " + hint : hint;
+    if (label.textContent !== message) label.textContent = message;
   }
 
   private updateTelemetry() {
     if (!this.explorer || !this.world) return;
     const camera = this.explorer.camera;
-    const car = this.trial?.car;
-    const p = car?.root.position ?? this.explorer.anchor;
-    const eyeY = car || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
+    const car = this.vehicle?.car;
+    const p = this.seated && car ? car.root.position : this.explorer.anchor;
+    const eyeY = this.seated || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
     if (car) {
-      this.canvas.dataset.carView = this.trial!.camera.mode;
-      this.canvas.dataset.carCameraYaw = this.trial!.camera.yaw.toFixed(4);
+      this.canvas.dataset.carView = this.interaction!.camera.mode;
+      this.canvas.dataset.carCameraYaw = this.interaction!.camera.yaw.toFixed(4);
+      this.canvas.dataset.carPosition = car.root.position.asArray().map(n=>n.toFixed(3)).join(",");
+      this.canvas.dataset.carId = this.vehicle!.id;
+      this.canvas.dataset.carYaw = car.root.rotationQuaternion!.toEulerAngles().y.toFixed(4);
+      this.canvas.dataset.playerState = this.interaction!.state;
+      this.updateHint();
       this.canvas.dataset.carSpeed = car.speed.toFixed(3);
       this.canvas.dataset.carGear = String(car.gearNumber);
       this.canvas.dataset.carWheels = String(car.groundedWheels);
@@ -253,12 +290,12 @@ export class Game {
     if (!this.avatar || !this.explorer) return;
     const { player, mode } = this.explorer;
     if (this.feet) {
-      this.feet.mesh.setEnabled(mode === "third");
+      this.feet.mesh.setEnabled(mode === "third" && this.interaction?.state === "OnFoot");
       this.feet.mesh.position.set(player.position.x, player.groundY + 0.012, player.position.z);
       this.feet.mesh.rotation.y = player.yaw;
       this.feet.setOpacity(0.34 / (1 + 3 * Math.max(0, player.position.y - player.groundY)));
     }
-    this.avatar.setVisible(mode === "third");
+    this.avatar.setVisible(mode === "third" && this.interaction?.state === "OnFoot");
     this.avatar.update(player.position, player.yaw, player.speed, dt);
   }
 
@@ -278,7 +315,8 @@ export class Game {
     this.avatar?.dispose();
     this.explorer?.dispose();
     this.world?.dispose();
-    this.trial?.dispose();
+    this.interaction?.dispose();
+    this.vehicle?.dispose();
     this.physics?.dispose();
     this.skyline?.dispose();
     this.scene?.dispose();

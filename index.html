@@ -22,7 +22,7 @@
     <section id="menu" aria-labelledby="game-title">
       <div id="menu-content">
         <h1 id="game-title">SEOUL<span>:</span><br>GANGNAM</h1>
-        <p>강남역 사거리 주변을 탐험하세요.</p>
+        <p>서초대로에 주차된 세단의 운전석으로 다가가세요.</p>
         <button id="enter-world" type="button" disabled><span class="play-mark" aria-hidden="true"></span><span id="enter-label">탐험 시작</span></button>
         <a id="switch-trial" href="?mode=vehicle-trial">차량 물리 시운전</a>
         <label class="graphics-settings" for="graphics-quality">
@@ -54,6 +54,7 @@
       </div>
       <div class="touch-actions">
         <div><button type="button" data-key="ShiftLeft">달리기</button></div>
+        <div><button id="enter-car" type="button" hidden>차량 탑승</button></div>
         <div id="touch-jump"><button type="button" data-key="Space">점프</button></div>
         <div id="touch-altitude" hidden>
           <button type="button" data-key="Space">상승</button>
@@ -66,6 +67,7 @@
       </div>
     </div>
 
+    <div id="interact-hint" role="status" hidden></div>
     <div id="hud" hidden>
       <div id="compass" aria-label="방향"></div>
       <div id="mode">3인칭 시점</div>

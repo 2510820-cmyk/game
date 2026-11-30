@@ -375,7 +375,7 @@ async function writePlayableWorld() {
     origin: WORLD_ORIGIN,
     bounds,
     chunkSize: CHUNK_SIZE,
-    spawn: { position: [-46, -54], heading: 0.62 },
+    spawn: { position: [-43.296, -33.858], heading: 0.66556 },
     chunks: chunkRefs,
     attribution: '© OpenStreetMap contributors',
     sourceUrl,
