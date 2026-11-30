@@ -1,0 +1,64 @@
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Scene } from "@babylonjs/core/scene";
+import HavokPhysics from "@babylonjs/havok";
+import { expect, it } from "vitest";
+import { ExploreCamera } from "../src/camera/ExploreCamera";
+import { PhysicsWorld, PHYSICS_STEP } from "../src/physics/PhysicsWorld";
+import { VehicleInteraction } from "../src/player/VehicleInteraction";
+import { SedanPhysics } from "../src/vehicles/SedanPhysics";
+
+it("checks visibility at the door, tries the opposite exit and stays seated when every exit is blocked", async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  const binary = await readFile(join(dirname(createRequire(import.meta.url).resolve("@babylonjs/havok")), "HavokPhysics.wasm"));
+  const world = await PhysicsWorld.create(scene, () => HavokPhysics({wasmBinary: Uint8Array.from(binary).buffer}));
+  const bounds = {minX:-32, minZ:-32, maxX:32, maxZ:32};
+  const explorer = new ExploreCamera(scene, {bounds, spawn:{position:[-2,0],heading:0}, chunks:[],chunkSize:128,attribution:""});
+  const floor = CreateBox("streets test asphalt", {width:48, depth:48, height:.1}, scene);
+  const stone = new StandardMaterial("stone",scene);
+  floor.material = stone;
+  floor.position.y = -.05;
+  floor.computeWorldMatrix(true);
+  world.box("foundation", new Vector3(0,-.5,0),new Vector3(48,1,48));
+  const car = new SedanPhysics(world, Vector3.Zero(), 0);
+  const interaction = new VehicleInteraction({world, car},explorer,{readyAt:()=>true},bounds,false);
+  const advance = () => world.advance(PHYSICS_STEP,car.beforeStep,car.afterStep);
+  try {
+    for (let i=0; i<60; i++) advance();
+    explorer.initialize();
+    expect(interaction.canEnter()).toBe(true);
+    const fence = CreateBox("fence",{width:.1, height:2, depth:3},scene);
+    fence.material=stone;
+    fence.checkCollisions=true;
+    fence.position.set(-1.5,1,0);
+    fence.computeWorldMatrix(true);
+    expect(interaction.request()).toBe(false);
+    fence.dispose();
+    expect(interaction.request()).toBe(true);
+    interaction.update(.2);
+    expect(interaction.state).toBe("Driving");
+    world.box("left wall",new Vector3(-1.8,1,0),new Vector3(.6,2,4));
+    const rightWall = world.box("right wall",new Vector3(1.8,1,0),new Vector3(.6,2,4));
+    world.box("rear wall",new Vector3(0,1,-3),new Vector3(4,2,.6));
+    advance();
+    expect(interaction.request()).toBe(false);
+    interaction.update(.2);
+    expect(interaction.state).toBe("Driving");
+    expect(interaction.hint).toContain("공간");
+    rightWall.dispose();
+    advance();
+    expect(interaction.request()).toBe(true);
+    interaction.update(.2);
+    expect(interaction.state).toBe("OnFoot");
+    expect(explorer.player.position.x).toBeGreaterThan(1.4);
+    expect(explorer.player.grounded).toBe(true);
+  } finally {
+    interaction.dispose(); explorer.dispose(); car.dispose(); world.dispose(); scene.dispose(); engine.dispose();
+  }
+});

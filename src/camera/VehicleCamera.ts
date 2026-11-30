@@ -1,14 +1,14 @@
 import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { angleDelta, clamp } from "../player/PlayerMovement";
+import { angleDelta, clamp, walkSurface } from "../player/PlayerMovement";
 
 export const vehicleViews = ["chase", "orbit", "cabin", "bonnet"] as const;
 export type VehicleView = typeof vehicleViews[number];
 export const viewLabels: Record<VehicleView, string> = { chase: "자동 후방 추적", orbit: "360° 자유 시점", cabin: "운전석 시점", bonnet: "보닛 시점" };
 export const rig = {
   chase: { distance: 6.3, height: 2.9, lookAhead: 2.7, yawRate: 10, positionRate: 14, fov: 1.02 },
-  orbit: { distance: 6.3, minPitch: -.10, maxPitch: 1.24, fov: 1.0 },
+  orbit: { distance: 6.3, minPitch: -.025, maxPitch: 1.24, fov: 1.0 },
   cabin: { x: -.38, y: 1.22, z: -.12, fov: 1.07, yawLimit: 1.48, pitchLimit: .48 },
   bonnet: { x: 0, y: 1.09, z: 1.30, fov: 1.04 },
   clearance: .28, recovery: 5.5, sensitivity: .006,
@@ -28,12 +28,16 @@ export class VehicleCamera {
   private heading = 0;
   private headTurn = 0;
   private headTilt = 0;
+  private lookAhead = 0;
+  private aimHeight = 1.03;
+  private socketHeight?: number;
   private readonly mount = new Vector3();
 
-  reset() { this.mode = "chase"; this.initial = true; this.speed = 0; }
+  reset() { this.mode = "chase"; this.initial = true; this.speed = 0; this.socketHeight = undefined; }
   cycle() {
     this.mode = vehicleViews[(vehicleViews.indexOf(this.mode) + 1) % vehicleViews.length];
     this.pitch = .25; this.headTurn = this.headTilt = 0;
+    this.socketHeight = undefined;
     if(this.mode==="cabin" || this.mode==="bonnet") this.yaw=this.heading;
   }
 
@@ -48,6 +52,10 @@ export class VehicleCamera {
       const seat = inside ? rig.cabin : rig.bonnet;
       this.mount.set(seat.x,seat.y,seat.z).rotateByQuaternionToRef(rotation,this.mount);
       pos.addToRef(this.mount,camera.position);
+      const height = camera.position.y;
+      this.socketHeight = clamp((this.socketHeight ?? height) + (height - (this.socketHeight ?? height)) * blend(16),
+        height - .055, height + .055);
+      camera.position.y = inside ? this.socketHeight : Math.max(.36, this.socketHeight);
       if(inside) {
         this.headTurn=clamp(this.headTurn+dx*rig.sensitivity*sensitivity,-rig.cabin.yawLimit,rig.cabin.yawLimit);
         this.headTilt=clamp(this.headTilt+dy*rig.sensitivity*sensitivity,-rig.cabin.pitchLimit,rig.cabin.pitchLimit);
@@ -73,18 +81,22 @@ export class VehicleCamera {
     if (this.mode === "orbit") {
       desired = rig.orbit.distance;
       this.ray.direction.set(-s * Math.cos(this.pitch), Math.sin(this.pitch), -c * Math.cos(this.pitch));
-      this.target.copyFrom(this.pivot);
+
     } else {
       const back = rig.chase.distance + fast * 1.65;
       this.ray.direction.set(-s * back, rig.chase.height - 1.57 + fast * .3, -c * back);
       desired = this.ray.direction.length();
       this.ray.direction.scaleInPlace(1 / desired);
-      const ahead = rig.chase.lookAhead + fast * 1.1;
-      this.target.set(pos.x + s * ahead, this.followY + 1.03, pos.z + c * ahead);
+
     }
+    const orbit = this.mode === "orbit";
+    this.lookAhead += ((orbit ? 0 : rig.chase.lookAhead + fast * 1.1) - this.lookAhead) * blend(16);
+    this.aimHeight += ((orbit ? 1.57 : 1.03) - this.aimHeight) * blend(16);
+    this.target.set(pos.x + s * this.lookAhead, this.followY + this.aimHeight, pos.z + c * this.lookAhead);
     this.ray.origin.copyFrom(this.pivot);
     this.ray.length = desired + rig.clearance;
-    const hit = camera.getScene().pickWithRay(this.ray, mesh => mesh.checkCollisions && mesh.isEnabled() && !mesh.metadata?.driveable);
+    const hit = camera.getScene().pickWithRay(this.ray, mesh => mesh.isEnabled() && !mesh.metadata?.driveable &&
+      (mesh.checkCollisions || (this.ray.direction.y < 0 && walkSurface(mesh))));
     const limit = hit?.hit ? Math.max(.01, hit.distance - rig.clearance) : desired;
     this.radius = snap || limit < this.radius ? limit : this.radius + (limit - this.radius) * blend(rig.recovery);
     this.ray.direction.scaleToRef(this.radius, camera.position).addInPlace(this.pivot);

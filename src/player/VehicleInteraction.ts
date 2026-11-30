@@ -30,8 +30,8 @@ export class VehicleInteraction {
   private readonly result = new ProximityCastResult();
   private readonly other = new ProximityCastResult();
 
-  constructor(readonly vehicle: DrivingVehicle, private readonly explorer: ExploreCamera,
-    private readonly chunks: ChunkManager, private readonly bounds: WorldBounds, testDrive: boolean) {
+  constructor(readonly vehicle: Pick<DrivingVehicle, "world" | "car">, private readonly explorer: ExploreCamera,
+    private readonly chunks: Pick<ChunkManager, "readyAt">, private readonly bounds: WorldBounds, testDrive: boolean) {
     this.state = testDrive ? "Driving" : "OnFoot";
     this.capsule = new PhysicsShapeCapsule(new Vector3(0,.39,0),new Vector3(0,1.38,0),.34,vehicle.world.scene);
     this.query = {shape:this.capsule, position:this.point, rotation:Quaternion.Identity(),maxDistance:0.012,shouldHitTriggers:false};

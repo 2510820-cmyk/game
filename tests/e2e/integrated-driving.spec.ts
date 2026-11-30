@@ -20,7 +20,7 @@ async function point(el:Locator,id:number,u=.5,v=.5) {
 }
 
 test('walks to the door, steers across the seam, orbits, enters the cabin and returns on foot',async({page},info)=>{
-  test.setTimeout(240000)
+  test.setTimeout(360000)
   await page.setViewportSize({width:700,height:420})
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -70,6 +70,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.keyboard.press('c')
   await expect(canvas).toHaveAttribute('data-car-view','chase',wait)
   const parked=await position(canvas), bodies=await numberAttr(canvas,'car-bodies')
+  const resources=await canvas.getAttribute('data-render-resources')
   for(let n=0;n<2;n++) {
     await page.keyboard.press('f')
     await expect(canvas).toHaveAttribute('data-player-state','OnFoot',wait)
@@ -82,6 +83,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   }
   expect(await canvas.getAttribute('data-car-id')).toBe(id)
   expect(await numberAttr(canvas,'car-bodies')).toBe(bodies)
+  expect(await canvas.getAttribute('data-render-resources')).toBe(resources)
   const end=await position(canvas)
   expect(Math.hypot(end[0]-parked[0],end[2]-parked[2])).toBeLessThan(.18)
   await page.keyboard.press('f')
@@ -95,7 +97,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
 test.describe('landscape touch driving',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:740,height:380}})
   test('boards from the sidewalk, drives with three fingers and releases captured controls',async({page},info)=>{
-    test.setTimeout(240000)
+    test.setTimeout(360000)
     const canvas=await open(page)
     const cdp=await page.context().newCDPSession(page)
     const send=(type:'touchStart'|'touchMove'|'touchEnd'|'touchCancel',touchPoints: {id:number,x:number,y:number}[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -136,6 +138,14 @@ test.describe('landscape touch driving',()=>{
       await page.setViewportSize({width:390,height:780})
       await expect(wheel).toBeInViewport()
       await page.setViewportSize({width:740,height:380})
+      await send('touchStart',[await point(gas,2)])
+      await expect.poll(async()=>(await position(canvas))[0],wait).toBeGreaterThan(.5)
+      await expect(canvas).toHaveAttribute('data-car-wheels','4')
+      await send('touchEnd',[])
+      for (const mode of ['cabin','bonnet','chase']) {
+        await page.locator('#drive-camera').tap()
+        await expect(canvas).toHaveAttribute('data-car-view',mode,wait)
+      }
       // Pressing both pedals holds the sedan at rest without selecting reverse.
       await send('touchStart',[await point(brake,1),await point(gas,2)])
       await expect.poll(async()=>Math.abs(await numberAttr(canvas,'car-speed')),wait).toBeLessThan(.13)
