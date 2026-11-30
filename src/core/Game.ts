@@ -192,6 +192,7 @@ export class Game {
     this.explorer?.stop();
     this.updateAvatar(0);
     this.input?.stop();
+    this.updateTelemetry();
     this.container.dataset.playing = "false";
     element("menu").hidden = false;
     element("enter-label").textContent = this.trial ? "시운전 계속" : "탐험 계속";
