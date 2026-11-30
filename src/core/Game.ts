@@ -284,6 +284,9 @@ export class Game {
       this.canvas.dataset.carCameraYaw = this.interaction!.camera.yaw.toFixed(4);
       this.canvas.dataset.carPosition = car.root.position.asArray().map(n=>n.toFixed(3)).join(",");
       this.canvas.dataset.carId = this.vehicle!.id;
+      this.canvas.dataset.carBodies = String(this.physics!.engine.getBodies().length);
+      const touch = this.driveTouch!;
+      this.canvas.dataset.touchDrive = [touch.steering.toFixed(3),Number(touch.accelerate),Number(touch.reverse)].join(",");
       this.canvas.dataset.carYaw = car.root.rotationQuaternion!.toEulerAngles().y.toFixed(4);
       this.canvas.dataset.playerState = this.interaction!.state;
       this.updateHint();
