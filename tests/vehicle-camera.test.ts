@@ -21,9 +21,11 @@ it('follows chassis yaw through both turns, a U turn and reverse; orbit retains 
     for(let i=0;i<60;i++) frame(-3.06,-5)
     expect(Math.abs(angleDelta(-3.06,controller.yaw))).toBeLessThan(.01)
     controller.cycle()
-    const start=controller.yaw
-    for(let i=0;i<100;i++) frame(i/30, i<50?0:4,12)
-    expect(controller.yaw-start).toBeGreaterThan(Math.PI*2)
+    for (const speed of [0, 4]) {
+      const start = controller.yaw
+      for (let i=0; i<100; i++) frame(speed === 0 ? -3.06 : i/30, speed, 12)
+      expect(controller.yaw-start).toBeGreaterThan(Math.PI*2)
+    }
     const orbit=controller.yaw
     frame(2,7); frame(-2,-5)
     expect(controller.yaw).toBe(orbit)
@@ -45,4 +47,33 @@ it('retracts before an obstructing wall and recovers clearance gradually', () =>
     for(let i=0;i<100;i++) frame()
     expect(cam.position.z).toBeLessThan(-6)
   } finally {scene.dispose(); engine.dispose()}
+})
+
+it('keeps the horizon level and the orbital camera in front of raised walking surfaces', () => {
+  const engine = new NullEngine()
+  const scene = new Scene(engine)
+  const camera = new FreeCamera('camera', Vector3.Zero(), scene)
+  const controller = new VehicleCamera()
+  const origin = Vector3.Zero()
+  try {
+    const rotation = Quaternion.Identity()
+    const frame = (dy = 0) => controller.update(camera, origin, rotation, 0, 1/60, 0, dy)
+    frame()
+    controller.cycle()
+    const raised = CreateBox('streets elevated pavers', {width:6,height:.4,depth:8}, scene)
+    raised.material = new StandardMaterial('pavers',scene)
+    raised.position.set(0,1.31,-5)
+    raised.computeWorldMatrix(true)
+    frame(-100)
+    expect(camera.position.z).toBeGreaterThan(-3)
+    expect(camera.position.y).toBeGreaterThan(1.51)
+    controller.cycle()
+    Quaternion.RotationYawPitchRollToRef(.3,.4,1.05,rotation)
+    frame()
+    expect(camera.rotation.z).toBeCloseTo(0)
+    controller.cycle()
+    frame()
+    expect(camera.rotation.z).toBeCloseTo(0)
+    expect(camera.position.y).toBeGreaterThanOrEqual(.36)
+  } finally { scene.dispose(); engine.dispose() }
 })

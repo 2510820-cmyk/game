@@ -31,3 +31,5 @@ TypeScript, Babylon.js, Vite, WebGL 2, PBR, Node.js를 기준으로 한다. 월�
 렌더링, 카메라, 입력, 지리 데이터와 청크관리를 분리한다. 입력 또는 시뮬레이션 코드는 프레임 속도가 달라져도 같은 동작을 유지한다. 외부 저작권 자산은 라이선스와 재배포 조건을 확인한 뒤 `docs/ASSETS.md`에 출처를 기록한다. 다른 게임의 콘텐츠, 디자인, 코드나 로고를 복제하지 않는다.
 
 `npm run typecheck`, `npm test`, `npm run build`를 실행한다. Playwright에서 실제 WebGL 2 렌더링과 카메라 이동을 확인하고 각 단계의 화면을 캡처한다. 실측 성능은 하드웨어, 브라우저, 설정 및 해상도와 함께 `docs/PERFORMANCE.md`에 기록한다. 테스트하지 않은 결과 및 미구현 기능을 완료로 표시하지 않는다.
+
+Phase 2.3 기본 진입점은 도보 월드다. 기존 시운전 쿼리도 회귀 검증에 사용한다. 승하차·카메라·터치 조작을 수정하면 `tests/e2e/integrated-driving.spec.ts`의 실제 주행 두 세션을 포함한 전체 Chromium 테스트를 실행한다. 재개 지점과 배포 이력은 [개발 인수](docs/HANDOFF.md)에 둔다.

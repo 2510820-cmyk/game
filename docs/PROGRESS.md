@@ -59,3 +59,21 @@
 `7aaae46`에서 로컬 프로덕션 빌드를 대상으로 테스트했다. 데스크톱은 보도 출발 → 운전석 안내 → F 탑승 → 좌우 조향 → 주행 중 하차 제한 → 자유 시점 → x=0 청크 경계 통과 → 정차 → 내부·보닛 시점 → 하차 → 동일 차량 재탑승까지 통과했다. 모바일 Chromium 에뮬레이션은 도보 접근, 세 포인터 동시 조작, 제동·후진, 터치 취소, 화면 크기 변경과 하차를 통과했다. 운전 중 브라우저가 렌더링한 장면을 [스크린샷 폴더](visual/phase-2-3/)에 보관한다.
 
 후속 체크포인트는 모바일 경계 주행과 네 시점 순환, 반복 승하차 시 장면 리소스 수, 장애물로 막힌 하차 후보와 안전한 대체 위치를 검사한다. 카메라는 운전석의 수직 진동과 시점 변경 시 주시점 이동을 감쇠한다.
+
+`884c17b`에서 타입 검사, Vitest 28건, `VITE_BASE_PATH=/game/ npm run build`, 로컬 Chromium E2E 9건이 모두 통과했다. 모바일 주행에서도 x=0 경계를 네 바퀴 접지 상태로 넘고 운전석·보닛·후방 시점을 순환한 뒤 하차·재탑승했다. 정차 후 반복 승하차 전후에 카메라·메시·재질·텍스처·물리체 개수가 같았다. Havok 캡슐 검사에서 양쪽과 뒤가 모두 막히면 하차를 거부하고, 우측을 열면 안전한 우측으로 하차했다. [전체 GitHub Actions](https://github.com/2510820-cmyk/game/actions/runs/46389315261)
+
+이전 `7aaae46`의 CI는 데스크톱 제동 검사 중 240초짜리 전체 테스트 시간 제한에 도달했다. 기록상 마지막 3회 속도는 16.562, 15.518, 13.672m/s였다. 후속 체크포인트의 360초 게임 세션 예산으로 같은 정차·하차 검사를 끝까지 실행했다. 실기기 및 실제 GPU 측정은 별도로 남아 있다.
+
+현재 계정의 비공개 Sites에 `884c17b`를 배포했다. 배포 상태가 succeeded로 바뀐 뒤 HTML·진입 JS·Havok WASM·세단 GLB·월드 매니페스트·청크 JSON이 HTTP 200을 반환하고 로컬 배포 빌드와 SHA-256이 일치함을 확인했다. [체험판](https://seoul-gangnam-drive.safecarp256.chatgpt.site/)
+
+| 변경 영역 | 주요 파일 |
+| --- | --- |
+| 차량 소유권·보행·입력 전환 | `src/vehicles/DrivingVehicle.ts`, `src/player/VehicleInteraction.ts`, `src/core/Game.ts`, `src/player/PlayerMovement.ts`, `src/world/ChunkManager.ts` |
+| 시점·운전석 | `src/camera/VehicleCamera.ts`, `src/camera/ExploreCamera.ts`, `src/vehicles/SedanVisual.ts`, `public/assets/models/driving-sedan.glb`, `scripts/optimize-assets/generate-driving-sedan.py` |
+| 모바일·설정 | `src/input/DriveTouch.ts`, `DrivingSettings.ts`, `ExploreInput.ts`, `src/ui/driving.css`, `game.css`, `index.html` |
+| 출발 지점과 재생성 | `public/world/metadata/gangnam.json`, `scripts/import-osm/import.mjs` |
+| 검증·배포 | `tests/e2e/integrated-driving.spec.ts`, 카메라·차량·핸들 단위 테스트, `.github/workflows/ci.yml`, `.openai/hosting.json` |
+
+배포된 버전 1에서도 Chromium으로 기본 게임을 두 번 실행했다. PC와 가로 터치 에뮬레이션 모두 실제 배포 주소의 HTML·JS·WASM·GLB·OSM 데이터를 로드했다. 각 세션에서 같은 출처의 리소스 64개와 GLB 6개 응답을 확인했다. 두 통합 브라우저 테스트가 6.1분에 모두 통과했다. [배포본 게임 화면 8장](VISUAL-QUALITY.md#phase-23-통합-주행)
+
+최종 인수 체크포인트에는 정지 및 주행 중 각각 360도를 넘는 자유 회전, 높은 보행 표면에서의 카메라 거리 단축, 차체가 기울 때 운전석과 보닛의 수평 유지 검사도 포함했다. 로컬 타입 검사와 Vitest 29건이 통과했다. 배포 소스 이후의 변경은 테스트와 문서·스크린샷이다.
