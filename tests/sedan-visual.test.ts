@@ -1,3 +1,4 @@
+import { Ray } from "@babylonjs/core/Culling/ray";
 import { readFileSync } from "node:fs";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -83,4 +84,29 @@ test("optional wheel dimensions change pivot spacing and resting height", async 
     scene.dispose();
     engine.dispose();
   }
+});
+
+test("the driver's forward view clears the dashboard and the wheel turns around its mounted column", async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  try {
+    const anchor = new TransformNode("car", scene);
+    const visual = await SedanVisual.load(scene, anchor);
+    for (const mesh of visual.meshes) mesh.computeWorldMatrix(true);
+    const eye = new Vector3(-.38, 1.22, -.12);
+    const forward = new Ray(eye, Vector3.Forward(), 4);
+    const clearPanes = visual.meshes.filter(mesh => mesh.material?.name === "Clear laminated glazing");
+    expect(clearPanes.length).toBeGreaterThan(0);
+    expect(clearPanes.every(mesh => mesh.material!.alpha < .15)).toBe(true);
+    expect(scene.pickWithRay(forward, mesh => clearPanes.includes(mesh))?.hit).toBe(true);
+    expect(scene.pickWithRay(forward, mesh => visual.meshes.includes(mesh) && !clearPanes.includes(mesh))?.hit).toBe(false);
+    const handwheel = scene.getTransformNodeByName("driver_steer")!;
+    const top = new Vector3(0, 0, -.15);
+    const upright = Vector3.TransformCoordinates(top, handwheel.computeWorldMatrix(true));
+    visual.update(.24, 0);
+    const rightTurn = Vector3.TransformCoordinates(top, handwheel.computeWorldMatrix(true));
+    expect(rightTurn.x).toBeGreaterThan(upright.x + .05);
+    visual.dispose();
+    expect(handwheel.isDisposed()).toBe(true);
+  } finally { scene.dispose(); engine.dispose(); }
 });

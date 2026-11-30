@@ -34,6 +34,7 @@ export class SedanVisual {
     private readonly source: AssetContainer,
     private readonly modelRoot: TransformNode,
     private readonly wheels: WheelNodes[],
+    private readonly handwheel: TransformNode,
     private readonly steerSign: number,
     private readonly tireRadius: number,
   ) {
@@ -64,6 +65,9 @@ export class SedanVisual {
         rotation.scaling.y = rotation.scaling.z = tireRadius / bakedRadius;
         return { steering, rotation };
       });
+      const handwheel = result.transformNodes.find(node => node.name === "driver_steer");
+      if (!handwheel) throw new Error("The sedan asset is missing its steering wheel.");
+      handwheel.rotationQuaternion = null;
       const root = result.createRootMesh();
       root.name = "driving-sedan-visual";
       result.addAllToScene();
@@ -71,7 +75,7 @@ export class SedanVisual {
       root.computeWorldMatrix(true);
 
       // Babylon mirrors glTF's X axis to render it in the map's left-handed frame.
-      return new SedanVisual(result, root, wheels, scene.useRightHandedSystem ? 1 : -1, tireRadius);
+      return new SedanVisual(result, root, wheels, handwheel, scene.useRightHandedSystem ? 1 : -1, tireRadius);
     } catch (error) {
       result.dispose();
       throw error;
@@ -80,6 +84,7 @@ export class SedanVisual {
 
   /** Heights are relative to the visual anchor, ordered front-left through rear-right. */
   update(steering: number, rotation: number, heights?: ArrayLike<number>) {
+    this.handwheel.rotation.y = steering * 4.4;
     for (const [index, wheel] of this.wheels.entries()) {
       this.pose(wheel, index < 2 ? steering : 0, rotation, heights?.[index] ?? this.tireRadius);
     }
@@ -87,6 +92,7 @@ export class SedanVisual {
 
   /** Applies the solver's individual wheel poses in FL, FR, RL, RR order. */
   updateWheels(poses: readonly SedanWheelPose[]) {
+    this.handwheel.rotation.y = ((poses[0]?.steering ?? 0) + (poses[1]?.steering ?? 0)) * 2.2;
     for (const [index, wheel] of this.wheels.entries()) {
       const pose = poses[index];
       if (pose) this.pose(wheel, pose.steering, pose.rotation, pose.height);
