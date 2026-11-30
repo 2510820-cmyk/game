@@ -4,6 +4,7 @@ import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
 import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
+import { DriveTouch } from "../input/DriveTouch";
 import { ExploreInput } from "../input/ExploreInput";
 import { contactShadow } from "../rendering/ContactShadow";
 import { PlayerAvatar } from "../player/PlayerAvatar";
@@ -43,6 +44,7 @@ export class Game {
   private feet?: ReturnType<typeof contactShadow>;
   private avatar?: PlayerAvatar;
   private input?: ExploreInput;
+  private driveTouch?: DriveTouch;
   private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
   private playing = false;
   private elapsedSinceTelemetry = 0;
@@ -114,14 +116,24 @@ export class Game {
     const world = this.world;
     this.interaction = new VehicleInteraction(vehicle, explorer, world.chunks, bounds, driving);
     const interaction = this.interaction;
-    this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), () => {
+    const cycle = () => {
+      this.clearInputs();
       if (interaction.state === "Driving") interaction.camera.cycle();
       else if (interaction.state === "OnFoot") explorer.toggle();
       this.updateAvatar(0);
       this.updateControls();
       this.updateTelemetry();
       shadows.getShadowMap()?.resetRefreshCounter();
-    });
+    };
+    this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
+    this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
+    const listeners = {signal:this.events.signal};
+    element("drive-camera").addEventListener("click",cycle,listeners);
+    element("drive-exit").addEventListener("click",()=>this.interact(),listeners);
+    element("drive-pause").addEventListener("click",()=>this.pause(),listeners);
+    document.addEventListener("visibilitychange",()=>{ if(document.hidden && this.playing) this.pause(); },listeners);
+    screen.orientation?.addEventListener("change",()=>this.clearInputs(),listeners);
+    window.addEventListener("orientationchange",()=>this.clearInputs(),listeners);
     element("enter-car").addEventListener("click", () => this.interact(), { signal: this.events.signal });
     const input = this.input;
 
@@ -159,7 +171,7 @@ export class Game {
         if (input.consumePress("KeyF")) this.interact();
         const previousState = interaction.state;
         interaction.update(dt);
-        if (previousState !== interaction.state) { input.clear(); this.updateControls(); }
+        if (previousState !== interaction.state) { this.clearInputs(); this.updateControls(); }
         const car = vehicle.car;
         const p = car.root.position, v = car.velocity;
         const ready = world.chunks.readyAt(p.x, p.z) &&
@@ -168,8 +180,13 @@ export class Game {
         if (ready) {
           const {forward, strafe} = movementAxes(input.keys);
           const drivingNow = interaction.state === "Driving";
-          vehicle.advance(dt, { throttle: drivingNow ? forward : 0, steering: drivingNow ? strafe : 0,
-            brake: !drivingNow || input.keys.has("Space") });
+          const touch = this.driveTouch!;
+          touch.advance(elapsed);
+          const gas = touch.accelerate || input.keys.has("KeyW") || input.keys.has("ArrowUp");
+          const reverse = touch.reverse || input.keys.has("KeyS") || input.keys.has("ArrowDown");
+          vehicle.advance(dt, { throttle: drivingNow ? reverse ? -1 : gas ? 1 : forward : 0,
+            steering: drivingNow ? touch.steering || strafe : 0,
+            brake: !drivingNow || (gas && reverse) || input.keys.has("Space") });
         }
         if (this.seated) {
           const look = input.consumeLook();
@@ -209,8 +226,10 @@ export class Game {
     this.updateTelemetry();
   }
 
+  private clearInputs() { this.input?.clear(); this.driveTouch?.clear(); }
+
   private interact() {
-    if (this.playing && this.interaction?.request()) { this.input?.clear(); this.updateControls(); }
+    if (this.playing && this.interaction?.request()) { this.clearInputs(); this.updateControls(); }
   }
 
   private pause() {
@@ -218,6 +237,7 @@ export class Game {
     this.explorer?.stop();
     this.updateAvatar(0);
     this.input?.stop();
+    this.driveTouch?.clear();
     this.updateTelemetry();
     this.container.dataset.playing = "false";
     element("menu").hidden = false;
@@ -231,7 +251,8 @@ export class Game {
     const flying = this.explorer?.flying ?? false;
     element("reticle").hidden = !this.playing || this.seated;
     element("hud").hidden = !this.playing;
-    this.touch.hidden = !this.playing || !touchDisplay;
+    this.touch.hidden = !this.playing || !touchDisplay || this.seated;
+    element("drive-controls").hidden = !this.playing || !touchDisplay || !this.seated;
     element("mode").textContent = this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying;

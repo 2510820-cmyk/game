@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171d20">
   <link rel="icon" href="data:,">
   <meta name="description" content="강남역 사거리와 테헤란로의 실제 도로를 바탕으로 만든 3D 도시 탐험 게임.">
@@ -67,6 +67,17 @@
       </div>
     </div>
 
+    <div id="drive-controls" aria-label="차량 조작" hidden>
+      <button id="drive-wheel" type="button" role="slider" aria-label="스티어링 휠" aria-valuemin="-135" aria-valuemax="135" aria-valuenow="0">
+        <span class="wheel-face" aria-hidden="true"><i></i><i></i><i></i><span class="wheel-hub"></span></span>
+      </button>
+      <div class="drive-pedals"><button type="button" id="drive-brake" aria-label="브레이크 및 후진">제동</button>
+        <button type="button" id="drive-throttle" aria-label="가속 페달">가속</button></div>
+      <div class="drive-tools">
+        <button type="button" id="drive-camera" aria-label="차량 카메라 변경"><span aria-hidden="true">◉</span> 시점</button>
+        <button type="button" id="drive-exit">하차</button><button type="button" id="drive-pause">일시정지</button>
+      </div>
+    </div>
     <div id="interact-hint" role="status" hidden></div>
     <div id="hud" hidden>
       <div id="compass" aria-label="방향"></div>

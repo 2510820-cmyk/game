@@ -1,0 +1,210 @@
+/* The transparent part of this overlay belongs to the camera's canvas. */
+#drive-controls {
+  --control-gap: clamp(6px, 1.3vmin, 14px);
+  --control-bottom: max(31px, 4.6dvh, calc(env(safe-area-inset-bottom, 0px) + 13px));
+  --edge-space: clamp(12px, 3.6vw, 52px);
+  --pedal-height: clamp(74px, calc(23vmin * var(--controls-scale, 1)), 140px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--controls-opacity, 0.9);
+}
+
+#drive-controls button {
+  -webkit-appearance: none;
+  appearance: none;
+  color: #f7f8f5;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#drive-controls button:focus-visible {
+  outline: 3px solid #ffe1ad;
+  outline-offset: 3px;
+}
+
+#drive-wheel {
+  --diameter: clamp(104px, calc(39vmin * var(--wheel-size, 1) * var(--controls-scale, 1)), min(37vw, 54dvh, 252px));
+  position: absolute;
+  left: max(var(--edge-space), calc(env(safe-area-inset-left, 0px) + 9px));
+  bottom: var(--control-bottom);
+  width: var(--diameter);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #10141740 0 60%, transparent 70%);
+  cursor: grab;
+}
+
+#drive-wheel[data-held="true"] { cursor: grabbing; }
+
+.wheel-face {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: rotate(var(--wheel-angle, 0deg));
+  pointer-events: none;
+}
+
+/* The index at twelve o'clock moves with the rim and stays legible over pale roads. */
+.wheel-face::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    conic-gradient(from -3deg, #f3c184 0deg 6deg, transparent 6deg 360deg),
+    radial-gradient(circle, transparent 53%, #080a0c 54%, #3e4243 58%, #242728 63%, #191b1c 67%, #939697 69%, #242729 70%);
+  -webkit-mask-image: radial-gradient(circle, transparent 53%, black 54%);
+  mask-image: radial-gradient(circle, transparent 53%, black 54%);
+  box-shadow: inset 0 0 0 1px #b9c1c35c;
+}
+
+.wheel-face > i {
+  position: absolute;
+  top: 46%;
+  left: 49%;
+  width: 45%;
+  height: 12%;
+  transform-origin: 0 50%;
+  clip-path: polygon(0 0, 100% 16%, 100% 58%, 0 100%);
+  background: linear-gradient(#a4a8a8, #4d5254 19%, #252b2f 48%, #343a3c 82%, #101518);
+}
+
+.wheel-face > i:nth-of-type(1) { transform: rotate(-15deg); }
+.wheel-face > i:nth-of-type(2) { transform: rotate(90deg); }
+.wheel-face > i:nth-of-type(3) { transform: rotate(195deg); }
+
+.wheel-hub {
+  position: absolute;
+  z-index: 2;
+  inset: 35% 32% 32%;
+  border-radius: 45% 45% 52% 52% / 36% 36% 67% 67%;
+  border: 1px solid #606767;
+  background: linear-gradient(163deg, #454a4b, #24282a 62%, #191d20);
+  box-shadow: inset 0 1px 1px #aeb6b63d, 0 2px 3px #080c0fc9;
+}
+
+.drive-pedals, .drive-tools {
+  position: absolute;
+  right: max(var(--edge-space), calc(env(safe-area-inset-right, 0px) + 9px));
+  display: flex;
+  gap: var(--control-gap);
+  align-items: flex-end;
+}
+
+.drive-pedals { bottom: var(--control-bottom); }
+
+.drive-pedals button {
+  position: relative;
+  height: var(--pedal-height);
+  min-width: 45px;
+  margin: 0;
+  padding: 0 4px 7px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: 1px solid #9a9f9c;
+  border-bottom: 3px solid #343b3c;
+  background: linear-gradient(120deg, #484e50, #272c2e 55%, #33393a);
+  box-shadow: inset 1px 1px 1px #bac1be50, 0 3px 6px #11191b75;
+  font-size: clamp(11px, 2.8vmin, 15px);
+  font-weight: 650;
+  line-height: 1;
+  text-shadow: 0 1px 2px #101619;
+}
+
+.drive-pedals button::before {
+  content: "";
+  position: absolute;
+  inset: 9% 17% 26%;
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg, #747b79 0 1px, #2b3031 1px 5px, #181c1d 5px 7px);
+  box-shadow: 0 0 0 1px #141819a6;
+}
+
+#drive-throttle {
+  width: clamp(45px, calc(12vmin * var(--controls-scale, 1)), 72px);
+  border-radius: 34% 34% 22% 22% / 14% 14% 9% 9%;
+}
+
+#drive-brake {
+  width: clamp(57px, calc(17vmin * var(--controls-scale, 1)), 103px);
+  height: calc(var(--pedal-height) * 0.77);
+  border-radius: 10px 10px 8px 8px;
+}
+
+.drive-pedals button[data-held="true"] {
+  transform: translateY(2px);
+  border-color: #efbf81;
+  box-shadow: inset 0 2px 7px #101618, 0 0 0 1px #362d21;
+}
+
+.drive-pedals button[data-held="true"]::before {
+  background: repeating-linear-gradient(0deg, #787469 0 1px, #35332e 1px 5px, #24211e 5px 7px);
+}
+
+.drive-tools {
+  bottom: calc(var(--control-bottom) + var(--pedal-height) + var(--control-gap) * 2);
+  align-items: center;
+}
+
+.drive-tools button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: max(44px, calc(48px * var(--controls-scale, 1)));
+  min-height: max(44px, calc(45px * var(--controls-scale, 1)));
+  padding: 4px 7px;
+  border: 1px solid #dce3e16b;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #353d40ec, #171d20de);
+  box-shadow: 0 2px 4px #10141654;
+  font-size: clamp(10px, 2.45vmin, 13px);
+  font-weight: 600;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.drive-tools button::before { content: ""; display: block; box-sizing: border-box; }
+
+#drive-camera::before {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1.5px solid currentColor;
+  background: radial-gradient(circle, transparent 0 2px, currentColor 2.5px 3.5px, transparent 4px);
+  box-shadow: 0 -3px 0 -1px #cdd2d0;
+}
+
+#drive-exit::before {
+  width: 15px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px 2px 2px 1px;
+  transform: skewX(-10deg);
+  background: linear-gradient(0deg, transparent 42%, currentColor 43% 53%, transparent 54%);
+}
+
+#drive-pause::before {
+  width: 11px;
+  height: 12px;
+  border-inline: 3px solid currentColor;
+}
+
+.drive-tools button:active { background: #535857; }
+.drive-tools button:disabled { color: #d3d7d6; border-color: #bac2c14a; }
+
+@media (max-height: 360px) and (orientation: landscape) {
+  #drive-controls { --control-bottom: max(22px, env(safe-area-inset-bottom, 0px)); }
+  .drive-tools { bottom: calc(var(--control-bottom) + var(--pedal-height) + 6px); }
+}
