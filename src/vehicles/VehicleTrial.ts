@@ -2,6 +2,7 @@ import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { PhysicsWorld } from "../physics/PhysicsWorld";
+import { VehicleCamera } from "../camera/VehicleCamera";
 import { movementAxes } from "../player/PlayerMovement";
 import { contactShadow } from "../rendering/ContactShadow";
 import { SedanPhysics } from "./SedanPhysics";
@@ -12,9 +13,9 @@ const spawn = new Vector3(7.13, .012, 11.96);
 const heading = Math.atan2(-5.57, -2.13);
 
 export class VehicleTrial {
-  private readonly target = new Vector3();
+  readonly camera = new VehicleCamera();
   private readonly shade;
-  private readonly observerOffset = new Vector3(-Math.sin(heading) * 7, 3.1, -Math.cos(heading) * 7);
+
 
   static async create(world: PhysicsWorld, shadows: ShadowGenerator) {
     const car = new SedanPhysics(world, spawn, heading);
@@ -39,17 +40,14 @@ export class VehicleTrial {
     this.world.advance(dt, this.car.beforeStep, this.car.afterStep);
   }
 
-  present(camera: FreeCamera) {
+  present(camera: FreeCamera, dt = 0, look = { x: 0, y: 0 }) {
     const { car } = this;
     this.visual.updateWheels(car.wheels);
     const p = car.root.position;
     this.shade.mesh.position.set(p.x, .023, p.z);
     this.shade.mesh.rotation.y = car.root.rotationQuaternion!.toEulerAngles().y;
     this.shade.mesh.setEnabled(car.groundedWheels > 0);
-    // Fixed viewing direction lets testers see the chassis turn relative to the street.
-    p.addToRef(this.observerOffset, camera.position);
-    this.target.set(p.x, p.y + .86, p.z);
-    camera.setTarget(this.target);
+    this.camera.update(camera, p, car.root.rotationQuaternion!, car.speed, dt, look.x, look.y);
   }
 
   dispose() {

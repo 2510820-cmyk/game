@@ -1,0 +1,74 @@
+import type { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
+import { Ray } from "@babylonjs/core/Culling/ray";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { angleDelta, clamp } from "../player/PlayerMovement";
+
+export const vehicleViews = ["chase", "orbit"] as const;
+export type VehicleView = typeof vehicleViews[number];
+export const viewLabels: Record<VehicleView, string> = { chase: "자동 후방 추적", orbit: "360° 자유 시점" };
+export const rig = {
+  chase: { distance: 6.3, height: 2.9, lookAhead: 2.7, yawRate: 10, positionRate: 14, fov: 1.02 },
+  orbit: { distance: 6.3, minPitch: -.10, maxPitch: 1.24, fov: 1.0 },
+  clearance: .28, recovery: 5.5, sensitivity: .006,
+};
+export class VehicleCamera {
+  mode: VehicleView = "chase";
+  yaw = 0;
+  private pitch = .25;
+  private initial = true;
+  private radius = 0;
+  private speed = 0;
+  private followY = 0;
+  private readonly forward = Vector3.Forward();
+  private readonly pivot = new Vector3();
+  private readonly target = new Vector3();
+  private readonly ray = new Ray(Vector3.Zero(), Vector3.Forward());
+  private heading = 0;
+
+  reset() { this.mode = "chase"; this.initial = true; this.speed = 0; }
+  cycle() {
+    this.mode = vehicleViews[(vehicleViews.indexOf(this.mode) + 1) % vehicleViews.length];
+    this.pitch = .25;
+  }
+
+  update(camera: FreeCamera, pos: Vector3, rotation: Quaternion, speed: number, dt: number,
+    dx = 0, dy = 0, sensitivity = 1) {
+    const snap = this.initial;
+    const blend = (rate: number) => snap ? 1 : 1 - Math.exp(-rate * dt);
+    Vector3.LeftHandedForwardReadOnly.rotateByQuaternionToRef(rotation, this.forward);
+    if (Math.hypot(this.forward.x, this.forward.z) > .35) this.heading = Math.atan2(this.forward.x, this.forward.z);
+    if (this.mode === "orbit") {
+      this.yaw += dx * rig.sensitivity * sensitivity;
+      this.pitch = clamp(this.pitch + dy * rig.sensitivity * sensitivity, rig.orbit.minPitch, rig.orbit.maxPitch);
+    } else this.yaw += angleDelta(this.heading, this.yaw) * blend(rig.chase.yawRate);
+    this.speed += (Math.abs(speed) - this.speed) * blend(3.5);
+    this.followY += (pos.y - this.followY) * blend(rig.chase.positionRate);
+    const fast = Math.min(1, this.speed / 22);
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    this.pivot.set(pos.x, Math.max(this.followY + 1.57, pos.y + 1.47), pos.z);
+    let desired: number;
+    if (this.mode === "orbit") {
+      desired = rig.orbit.distance;
+      this.ray.direction.set(-s * Math.cos(this.pitch), Math.sin(this.pitch), -c * Math.cos(this.pitch));
+      this.target.copyFrom(this.pivot);
+    } else {
+      const back = rig.chase.distance + fast * 1.65;
+      this.ray.direction.set(-s * back, rig.chase.height - 1.57 + fast * .3, -c * back);
+      desired = this.ray.direction.length();
+      this.ray.direction.scaleInPlace(1 / desired);
+      const ahead = rig.chase.lookAhead + fast * 1.1;
+      this.target.set(pos.x + s * ahead, this.followY + 1.03, pos.z + c * ahead);
+    }
+    this.ray.origin.copyFrom(this.pivot);
+    this.ray.length = desired + rig.clearance;
+    const hit = camera.getScene().pickWithRay(this.ray, mesh => mesh.checkCollisions && mesh.isEnabled() && !mesh.metadata?.driveable);
+    const limit = hit?.hit ? Math.max(.01, hit.distance - rig.clearance) : desired;
+    this.radius = snap || limit < this.radius ? limit : this.radius + (limit - this.radius) * blend(rig.recovery);
+    this.ray.direction.scaleToRef(this.radius, camera.position).addInPlace(this.pivot);
+    camera.position.y = Math.max(.36, camera.position.y);
+    camera.minZ = .08;
+    camera.fov += ((this.mode === "orbit" ? rig.orbit.fov : rig.chase.fov) - camera.fov) * blend(12);
+    camera.setTarget(this.target);
+    this.initial = false;
+  }
+}

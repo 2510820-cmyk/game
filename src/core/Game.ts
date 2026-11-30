@@ -2,6 +2,7 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
+import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
 import { ExploreInput } from "../input/ExploreInput";
 import { contactShadow } from "../rendering/ContactShadow";
@@ -109,8 +110,8 @@ export class Game {
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, driving ? this.physics : undefined);
     const world = this.world;
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), () => {
-      if (this.trial) return;
-      explorer.toggle();
+      if (this.trial) this.trial.camera.cycle();
+      else explorer.toggle();
       this.updateAvatar(0);
       this.updateControls();
       this.updateTelemetry();
@@ -150,7 +151,7 @@ export class Game {
       const dt = Math.min(elapsed, 0.10);
       if (this.playing && this.trial) {
         this.trial.advance(dt, input.keys);
-        this.trial.present(explorer.camera);
+        this.trial.present(explorer.camera, dt, input.consumeLook());
       } else if (this.playing) {
         this.physics!.advance(dt);
         // Flight uses a swept collision move. Give it a bounded travel interval
@@ -206,13 +207,13 @@ export class Game {
     element("reticle").hidden = !this.playing || !!this.trial;
     element("hud").hidden = !this.playing;
     this.touch.hidden = !this.playing || !touchDisplay;
-    element("mode").textContent = this.trial ? "차량 물리 시운전" : cameraLabels[this.explorer?.mode ?? "third"];
+    element("mode").textContent = this.trial ? viewLabels[this.trial.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying;
     element("touch-jump").hidden = flying;
     if (this.trial) {
       element("touch-jump").querySelector("button")!.textContent = "제동";
-      this.touch.querySelector<HTMLButtonElement>('[data-key="KeyC"]')!.hidden = true;
+
       this.touch.querySelector<HTMLButtonElement>('[data-key="ShiftLeft"]')!.hidden = true;
     }
   }
@@ -224,6 +225,8 @@ export class Game {
     const p = car?.root.position ?? this.explorer.anchor;
     const eyeY = car || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
     if (car) {
+      this.canvas.dataset.carView = this.trial!.camera.mode;
+      this.canvas.dataset.carCameraYaw = this.trial!.camera.yaw.toFixed(4);
       this.canvas.dataset.carSpeed = car.speed.toFixed(3);
       this.canvas.dataset.carGear = String(car.gearNumber);
       this.canvas.dataset.carWheels = String(car.groundedWheels);
