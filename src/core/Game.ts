@@ -4,6 +4,7 @@ import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
 import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
+import { bindSettings } from "../input/DrivingSettings";
 import { DriveTouch } from "../input/DriveTouch";
 import { ExploreInput } from "../input/ExploreInput";
 import { contactShadow } from "../rendering/ContactShadow";
@@ -125,6 +126,7 @@ export class Game {
       this.updateTelemetry();
       shadows.getShadowMap()?.resetRefreshCounter();
     };
+    const settings=bindSettings(element("drive-controls"),this.events.signal);
     this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
     const listeners = {signal:this.events.signal};
@@ -181,7 +183,7 @@ export class Game {
           const {forward, strafe} = movementAxes(input.keys);
           const drivingNow = interaction.state === "Driving";
           const touch = this.driveTouch!;
-          touch.advance(elapsed);
+          touch.advance(elapsed, settings.returnRate, settings.sensitivity);
           const gas = touch.accelerate || input.keys.has("KeyW") || input.keys.has("ArrowUp");
           const reverse = touch.reverse || input.keys.has("KeyS") || input.keys.has("ArrowDown");
           vehicle.advance(dt, { throttle: drivingNow ? reverse ? -1 : gas ? 1 : forward : 0,
@@ -191,7 +193,7 @@ export class Game {
         if (this.seated) {
           const look = input.consumeLook();
           interaction.camera.update(explorer.camera, vehicle.view.position, vehicle.view.rotationQuaternion!,
-            car.speed, dt, look.x, look.y);
+            car.speed, Math.min(elapsed,.25), look.x, look.y, settings.look);
         } else if (interaction.state === "OnFoot") {
           explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
         }

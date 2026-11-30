@@ -3,12 +3,14 @@ import { Ray } from "@babylonjs/core/Culling/ray";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { angleDelta, clamp } from "../player/PlayerMovement";
 
-export const vehicleViews = ["chase", "orbit"] as const;
+export const vehicleViews = ["chase", "orbit", "cabin", "bonnet"] as const;
 export type VehicleView = typeof vehicleViews[number];
-export const viewLabels: Record<VehicleView, string> = { chase: "자동 후방 추적", orbit: "360° 자유 시점" };
+export const viewLabels: Record<VehicleView, string> = { chase: "자동 후방 추적", orbit: "360° 자유 시점", cabin: "운전석 시점", bonnet: "보닛 시점" };
 export const rig = {
   chase: { distance: 6.3, height: 2.9, lookAhead: 2.7, yawRate: 10, positionRate: 14, fov: 1.02 },
   orbit: { distance: 6.3, minPitch: -.10, maxPitch: 1.24, fov: 1.0 },
+  cabin: { x: -.38, y: 1.22, z: -.12, fov: 1.07, yawLimit: 1.48, pitchLimit: .48 },
+  bonnet: { x: 0, y: 1.09, z: 1.30, fov: 1.04 },
   clearance: .28, recovery: 5.5, sensitivity: .006,
 };
 export class VehicleCamera {
@@ -24,11 +26,15 @@ export class VehicleCamera {
   private readonly target = new Vector3();
   private readonly ray = new Ray(Vector3.Zero(), Vector3.Forward());
   private heading = 0;
+  private headTurn = 0;
+  private headTilt = 0;
+  private readonly mount = new Vector3();
 
   reset() { this.mode = "chase"; this.initial = true; this.speed = 0; }
   cycle() {
     this.mode = vehicleViews[(vehicleViews.indexOf(this.mode) + 1) % vehicleViews.length];
-    this.pitch = .25;
+    this.pitch = .25; this.headTurn = this.headTilt = 0;
+    if(this.mode==="cabin" || this.mode==="bonnet") this.yaw=this.heading;
   }
 
   update(camera: FreeCamera, pos: Vector3, rotation: Quaternion, speed: number, dt: number,
@@ -37,6 +43,23 @@ export class VehicleCamera {
     const blend = (rate: number) => snap ? 1 : 1 - Math.exp(-rate * dt);
     Vector3.LeftHandedForwardReadOnly.rotateByQuaternionToRef(rotation, this.forward);
     if (Math.hypot(this.forward.x, this.forward.z) > .35) this.heading = Math.atan2(this.forward.x, this.forward.z);
+    if (this.mode === "cabin" || this.mode === "bonnet") {
+      const inside = this.mode === "cabin";
+      const seat = inside ? rig.cabin : rig.bonnet;
+      this.mount.set(seat.x,seat.y,seat.z).rotateByQuaternionToRef(rotation,this.mount);
+      pos.addToRef(this.mount,camera.position);
+      if(inside) {
+        this.headTurn=clamp(this.headTurn+dx*rig.sensitivity*sensitivity,-rig.cabin.yawLimit,rig.cabin.yawLimit);
+        this.headTilt=clamp(this.headTilt+dy*rig.sensitivity*sensitivity,-rig.cabin.pitchLimit,rig.cabin.pitchLimit);
+      }
+      this.yaw+=angleDelta(this.heading+(inside?this.headTurn:0),this.yaw)*blend(26);
+      camera.rotation.set(inside ? .035+this.headTilt : .055,this.yaw,0);
+      camera.minZ=.045;
+      camera.fov+=(seat.fov-camera.fov)*blend(14);
+      this.followY=pos.y;
+      this.initial=false;
+      return;
+    }
     if (this.mode === "orbit") {
       this.yaw += dx * rig.sensitivity * sensitivity;
       this.pitch = clamp(this.pitch + dy * rig.sensitivity * sensitivity, rig.orbit.minPitch, rig.orbit.maxPitch);

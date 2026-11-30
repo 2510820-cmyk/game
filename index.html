@@ -34,9 +34,16 @@
           </select>
           <small id="graphics-note">변경하면 탐험 화면을 다시 불러옵니다.</small>
         </label>
+        <button id="open-settings" type="button">운전 조작 설정</button>
       </div>
     </section>
 
+    <dialog id="drive-settings" aria-labelledby="settings-title">
+      <form method="dialog"><h2 id="settings-title">운전 조작 설정</h2>
+        <fieldset aria-label="운전 조작"></fieldset>
+        <div><button id="restore-driving" type="button">기본값 복원</button><button autofocus>닫기</button></div>
+      </form>
+    </dialog>
     <section id="controls" aria-label="탐험 조작">
       <div class="key-row"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>이동</span></div>
       <div class="key-row"><span><kbd>마우스</kbd></span><span>시점</span></div>

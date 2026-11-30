@@ -208,3 +208,13 @@
   #drive-controls { --control-bottom: max(22px, env(safe-area-inset-bottom, 0px)); }
   .drive-tools { bottom: calc(var(--control-bottom) + var(--pedal-height) + 6px); }
 }
+#open-settings { pointer-events:auto; border:0; background:transparent; color:#ffe2be; padding:.6em 0; text-decoration:underline; text-underline-offset:4px; font-size:.85rem; }
+#drive-settings { color:#f2f1e9; background:#192027; border:1px solid #86918f; border-radius:10px; width:min(92vw,28rem); max-height:85dvh; padding:clamp(16px,3vmin,28px); }
+#drive-settings::backdrop { background:#0e151acf; }
+#drive-settings h2 { font-size:1.15rem; margin:0 0 1em; }
+#drive-settings fieldset { border:0; padding:0; margin:0; }
+#drive-settings label { display:grid; grid-template-columns:1fr minmax(50px,35%) 3ch; align-items:center; gap:.6em; min-height:39px; font-size:.85rem; }
+#drive-settings input {width:100%;accent-color:#ffc181;}
+#drive-settings output {text-align:right;font-variant-numeric:tabular-nums;}
+#drive-settings form>div {display:flex;justify-content:space-between;margin-top:.8em;}
+#drive-settings button {border:1px solid #667277;background:#303b41;color:inherit;border-radius:4px;padding:.5em 1em;}

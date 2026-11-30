@@ -22,9 +22,9 @@ export class ExploreInput {
     const options = { signal: this.events.signal };
     const press = (code: string, repeat = false) => {
       if (!this.active || !navigationCodes.has(code)) return;
-      if (!this.keys.has(code) && !repeat) this.pressed.add(code);
-      this.keys.add(code);
       if (repeat) return;
+      if (!this.keys.has(code)) this.pressed.add(code);
+      this.keys.add(code);
       if (code === "Escape") onPause();
       if (code === "KeyC") onCameraToggle();
     };
