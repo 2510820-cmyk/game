@@ -52,6 +52,10 @@ it("uses sprung tires, automatic shifts and service braking with actual Havok", 
     advance(4, forward);
     expect(sedan.gear).toBe("D");
     expect(sedan.gearNumber).toBeGreaterThan(1);
+    expect(sedan.telemetry.gear).toBe("D"+sedan.gearNumber);
+    expect(sedan.telemetry.kmh).toBe(Math.round(sedan.horizontalSpeed*3.6));
+    expect(sedan.telemetry.rpm).toBe(sedan.rpm);
+    expect(sedan.telemetry.load).toBeGreaterThan(.1);
     expect(sedan.rpm).toBeGreaterThan(2500);
     expect(sedan.speed).toBeGreaterThan(11);
     expect(sedan.root.position.z).toBeGreaterThan(20);
@@ -69,6 +73,8 @@ it("uses sprung tires, automatic shifts and service braking with actual Havok", 
     advance(1.7, reverse);
     expect(sedan.speed).toBeLessThan(-2.5);
     expect(sedan.gear).toBe("R");
+    expect(sedan.telemetry.kmh).toBeGreaterThan(0);
+    expect(sedan.telemetry.forwardSpeed).toBeLessThan(0);
   });
 });
 
@@ -90,6 +96,7 @@ it("brakes prior to direction reversal and hits static Havok bodies", async () =
     expect(sedan.root.position.z).toBeGreaterThan(6.9);
     expect(sedan.root.position.z).toBeLessThan(8);
     expect(sedan.horizontalSpeed).toBeLessThan(0.5);
+    expect(sedan.telemetry.impactSerial).toBeGreaterThan(0);
     wall.dispose();
   });
 });

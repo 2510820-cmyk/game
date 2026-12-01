@@ -4,6 +4,8 @@ import { PhysicsRaycastResult, type IRaycastQuery } from "@babylonjs/core/Physic
 import { PHYSICS_STEP, type PhysicsWorld } from "../physics/PhysicsWorld";
 import { sedanConfig as config } from "./SedanConfig";
 
+import { dashboardSpeed, type VehicleTelemetry } from "./VehicleTelemetry";
+
 export interface SedanControls {
   /** Signed accelerator. Reverse first brakes forward motion, and vice versa. */
   throttle: number;
@@ -21,6 +23,7 @@ export interface SedanWheelState {
   grounded: boolean;
   /** Suspension compression in metres. */
   compression: number;
+  radiansPerSecond: number;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -63,7 +66,7 @@ export class SedanPhysics {
     steering: 0,
     rotation: 0,
     grounded: false,
-    compression: 0,
+    compression: 0, radiansPerSecond: 0,
   }));
   readonly wheelHeights = new Float32Array(4).fill(config.tireRadius);
 
@@ -84,6 +87,12 @@ export class SedanPhysics {
   private readonly force = new Vector3();
   private shiftRemaining = 0;
   private disposed = false;
+  private readonly sample = { x:0,y:0,z:0,yaw:0, horizontalSpeed:0,forwardSpeed:0,kmh:0,
+    rpm:Number(config.idleRpm),gear:"N",shifting:false,throttle:0,brake:0,steer:0,load:0,slip:0,
+    grounded:0,impactSerial:0,impactImpulse:0,wheels:this.wheels };
+  get telemetry(): VehicleTelemetry { return this.sample; }
+  private impactCooldown = 0;
+  private readonly collisionObserver;
 
   constructor(private readonly world: PhysicsWorld, spawn: Vector3, yaw: number) {
     const bodyPosition = new Vector3(spawn.x, spawn.y + config.chassisOffset, spawn.z);
@@ -95,6 +104,13 @@ export class SedanPhysics {
     this.root = new TransformNode("sedan contact anchor", world.scene);
     this.root.rotationQuaternion = Quaternion.Identity();
     this.query = { ignoreBody: this.chassis.body, shouldHitTriggers: false };
+    this.chassis.body.setCollisionCallbackEnabled(true);
+    this.collisionObserver = this.chassis.body.getCollisionObservable().add(event => {
+      if (event.type !== "COLLISION_STARTED" || event.impulse < 100 || this.impactCooldown > 0) return;
+      this.sample.impactImpulse = event.impulse;
+      this.sample.impactSerial++;
+      this.impactCooldown = .16;
+    });
     this.afterStep();
   }
 
@@ -117,6 +133,11 @@ export class SedanPhysics {
     this.steering += (this.input.steering * steerLimit - this.steering)
       * (1 - Math.exp(-config.steeringResponse * PHYSICS_STEP));
     const driveForce = this.drivetrain(accelerator, chassisSpeed);
+    this.sample.brake = brake;
+    this.sample.throttle = this.input.throttle;
+    this.sample.steer = this.input.steering;
+    this.sample.slip = 0;
+    this.impactCooldown = Math.max(0, this.impactCooldown - PHYSICS_STEP);
     this.chassis.body.getAngularVelocityToRef(this.angularVelocity);
     this.groundedWheels = 0;
     for (let i = 0; i < wheels.length; i++) this.applyWheel(i, driveForce, brake);
@@ -141,6 +162,11 @@ export class SedanPhysics {
     this.chassis.body.getLinearVelocityToRef(this.velocity);
     this.speed = Vector3.Dot(this.velocity, this.forward);
     this.horizontalSpeed = Math.hypot(this.velocity.x, this.velocity.z);
+    const t = this.sample, p = this.root.position;
+    t.x=p.x; t.y=p.y; t.z=p.z; t.yaw=Math.atan2(this.forward.x,this.forward.z);
+    t.forwardSpeed=this.speed; t.horizontalSpeed=this.horizontalSpeed; t.kmh=dashboardSpeed(this.horizontalSpeed);
+    t.rpm=this.rpm; t.gear=this.gear === "D" ? "D"+this.gearNumber : this.gear;
+    t.grounded=this.groundedWheels; t.shifting=this.shiftRemaining>0;
   };
 
   private drivetrain(accelerator: number, speed: number) {
@@ -175,6 +201,7 @@ export class SedanPhysics {
     const speedFade = clamp((maxSpeed - speed) / (accelerator < 0 ? 1.7 : 3.4), 0, 1);
     const rpmFade = clamp((config.redlineRpm - this.rpm) / 450, 0, 1);
     const shiftBlend = Math.max(0.20, 1 - this.shiftRemaining / config.shiftDuration);
+    this.sample.load = pedal * torqueAt(this.rpm) / 244 * speedFade * rpmFade * shiftBlend;
     return accelerator * torqueAt(this.rpm) * ratio * config.finalDrive * config.driveEfficiency
       * speedFade * rpmFade * shiftBlend / config.tireRadius;
   }
@@ -199,6 +226,7 @@ export class SedanPhysics {
     state.height = config.chassisOffset + config.mountHeight - travel;
     this.wheelHeights[index] = state.height;
     state.compression = Math.max(0, config.springLength - travel);
+    state.radiansPerSecond = 0;
     if (!state.grounded) return;
     this.groundedWheels++;
 
@@ -220,6 +248,8 @@ export class SedanPhysics {
     Vector3.CrossToRef(this.angularVelocity, this.lever, this.wheelVelocity).addInPlace(this.velocity);
     const long = Vector3.Dot(this.wheelVelocity, this.tireForward);
     const lateral = Vector3.Dot(this.wheelVelocity, this.tireRight);
+    state.radiansPerSecond = long / config.tireRadius;
+    this.sample.slip = Math.max(this.sample.slip, clamp(Math.abs(lateral) / Math.max(3, Math.abs(long)), 0, 1));
     const brakeLimit = brake * config.brakeForce * (front ? 0.31 : 0.19);
     const traction = driveForce * (front ? 0.30 : 0.20)
       - clamp(long * config.mass * 0.25 / PHYSICS_STEP, -brakeLimit, brakeLimit)
@@ -235,6 +265,8 @@ export class SedanPhysics {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.chassis.body.getCollisionObservable().remove(this.collisionObserver);
+    this.chassis.body.setCollisionCallbackEnabled(false);
     this.chassis.dispose();
     this.root.dispose();
   }

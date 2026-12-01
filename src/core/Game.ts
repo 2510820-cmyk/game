@@ -2,6 +2,7 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
+import { Dashboard } from "../ui/Dashboard";
 import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
 import { bindSettings } from "../input/DrivingSettings";
@@ -47,6 +48,7 @@ export class Game {
   private input?: ExploreInput;
   private driveTouch?: DriveTouch;
   private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
+  private readonly dash = new Dashboard();
   private playing = false;
   private elapsedSinceTelemetry = 0;
   private readonly events = new AbortController();
@@ -249,6 +251,8 @@ export class Game {
   }
 
   private updateControls() {
+    element("instruments").hidden = !this.playing;
+    this.dash.visible(this.playing && this.seated);
     const touchDisplay = matchMedia("(pointer: coarse)").matches;
     const flying = this.explorer?.flying ?? false;
     element("reticle").hidden = !this.playing || this.seated;
@@ -280,6 +284,7 @@ export class Game {
     const p = this.seated && car ? car.root.position : this.explorer.anchor;
     const eyeY = this.seated || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
     if (car) {
+      this.dash.update(car.telemetry);
       this.canvas.dataset.carView = this.interaction!.camera.mode;
       this.canvas.dataset.carCameraYaw = this.interaction!.camera.yaw.toFixed(4);
       this.canvas.dataset.carPosition = car.root.position.asArray().map(n=>n.toFixed(3)).join(",");
