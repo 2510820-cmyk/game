@@ -34,7 +34,19 @@ test("opens the surveyed district, isolates input and restores the saved map ori
     await page.keyboard.down("w"); await page.keyboard.press("c"); await page.keyboard.press("f");
     const full=()=>page.locator("#map-canvas").getAttribute("data-draw-matrix");
     const overview=await full();
-    if(i===0) await page.screenshot({path:info.outputPath("district.jpg"),quality:90});
+    if (i === 0) {
+      await page.screenshot({path:info.outputPath("district.jpg"),quality:90});
+      await page.setViewportSize({width:380,height:740});
+      await expect.poll(full).not.toBe(overview);
+      await expect.poll(() => page.locator("#map-canvas").evaluate(element => {
+        const canvas = element as HTMLCanvasElement;
+        const scale = Math.min(2, devicePixelRatio);
+        return canvas.width === Math.round(canvas.clientWidth * scale)
+          && canvas.height === Math.round(canvas.clientHeight * scale);
+      })).toBe(true);
+      await page.setViewportSize({width:740,height:380});
+      await expect.poll(full).toBe(overview);
+    }
     await page.locator("#map-in").tap();
     await expect.poll(full).not.toBe(overview);
     await expect(page.locator("#map-out")).toBeEnabled();

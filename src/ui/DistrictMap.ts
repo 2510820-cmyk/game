@@ -40,7 +40,6 @@ export class DistrictMap {
       dismiss();
     },options);
     byId("map-close").addEventListener("click",dismiss,options);
-    window.addEventListener("resize",() => { if (this.sheet.open) redraw(); },options);
     for (const [id,factor] of [["map-in",1.5],["map-out",1/1.5]] as const) {
       byId(id).addEventListener("click",()=>{this.zoom = Math.max(1, Math.min(3.375,this.zoom * factor)); redraw(); },options);
     }
