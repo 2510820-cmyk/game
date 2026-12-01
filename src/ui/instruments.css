@@ -237,3 +237,6 @@
 @media (prefers-reduced-motion: reduce) {
   #dashboard, #rpm-fill { transition: none; }
 }
+#large-map footer { font-size: clamp(10px, 1.8vmin, 13px); }
+#large-map footer a { color: #d9e4df; }
+#minimap-button:focus-visible { outline: 2px solid #e6c598; }

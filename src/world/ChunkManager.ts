@@ -28,6 +28,9 @@ const RETRY_DELAY = 2500;
 
 export class ChunkManager {
   private readonly active = new Map<string, ActiveChunk>();
+  private readonly data = new Map<string, ChunkData>();
+  get loadedData(): ReadonlyMap<string, ChunkData> { return this.data; }
+
   private readonly pending = new Map<string, AbortController>();
   private readonly failures = new Map<string, number>();
   private readonly cache = new ChunkCache(32);
@@ -69,6 +72,7 @@ export class ChunkManager {
       if (this.wanted.has(id)) continue;
       active.view.dispose();
       this.active.delete(id);
+      this.data.delete(id);
     }
     const now = performance.now();
     let capacity = MAX_LOADS - this.pending.size;
@@ -120,6 +124,7 @@ export class ChunkManager {
       const view = this.createView(data, intended.lod);
       this.active.get(id)?.view.dispose();
       this.active.set(id, { lod: intended.lod, view });
+      this.data.set(id, data);
       this.failures.delete(id);
     } catch (error) {
       if (controller.signal.aborted || this.disposed) return;
@@ -136,6 +141,7 @@ export class ChunkManager {
     for (const controller of this.pending.values()) controller.abort();
     for (const active of this.active.values()) active.view.dispose();
     this.active.clear();
+    this.data.clear();
     this.failures.clear();
     this.cache.clear();
   }

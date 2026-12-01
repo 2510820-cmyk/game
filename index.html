@@ -41,6 +41,7 @@
     <dialog id="drive-settings" aria-labelledby="settings-title">
       <form method="dialog"><h2 id="settings-title">운전 조작 설정</h2>
         <fieldset aria-label="운전 조작"></fieldset>
+        <label for="map-orientation">지도 방향<select id="map-orientation"><option value="heading">진행 방향</option><option value="north">북쪽 고정</option></select></label>
         <div><button id="restore-driving" type="button">기본값 복원</button><button autofocus>닫기</button></div>
       </form>
     </dialog>
@@ -49,9 +50,17 @@
       <div class="key-row"><span><kbd>마우스</kbd></span><span>시점</span></div>
       <div class="key-row"><span><kbd>Shift</kbd></span><span>빠르게 이동</span></div>
       <div class="key-row"><span><kbd>C</kbd></span><span>시점 전환</span></div>
+      <div class="key-row"><span><kbd>M</kbd></span><span>지도</span></div>
       <div class="key-row"><span><kbd>Esc</kbd></span><span>일시정지</span></div>
     </section>
 
+    <dialog id="large-map" aria-labelledby="map-title">
+      <div class="map-sheet"><header><h2 id="map-title">강남역 탐험 지도</h2><button id="map-close" autofocus>닫기</button></header>
+        <canvas id="map-canvas" aria-label="현재 위치와 탐험 가능 구역"></canvas>
+        <footer><button id="map-out" aria-label="지도 축소">−</button><button id="map-in" aria-label="지도 확대">+</button>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></footer>
+      </div>
+    </dialog>
     <div id="touch" hidden aria-label="터치 조작">
       <div class="dpad">
         <button type="button" data-key="KeyW" aria-label="앞">▲</button>
@@ -87,6 +96,7 @@
     </div>
     <div id="interact-hint" role="status" hidden></div>
     <section id="instruments" aria-label="게임 정보" hidden>
+      <button type="button" id="minimap-button" title="탐험 지도 (M)" aria-label="탐험 지도 열기 (M)" aria-haspopup="dialog"><canvas id="minimap"></canvas><span id="map-place">강남역 일대</span></button>
       <div id="dashboard" aria-label="차량 계기판" aria-hidden="true">
         <div class="dash-speed"><strong id="dash-speed">0</strong><span>km/h</span></div>
         <div class="dash-gear"><strong id="dash-gear">N</strong></div>

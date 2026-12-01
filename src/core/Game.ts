@@ -2,6 +2,7 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
+import { DistrictMap } from "../ui/DistrictMap";
 import { Dashboard } from "../ui/Dashboard";
 import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
@@ -48,6 +49,7 @@ export class Game {
   private input?: ExploreInput;
   private driveTouch?: DriveTouch;
   private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
+  private map?: DistrictMap;
   private readonly dash = new Dashboard();
   private playing = false;
   private elapsedSinceTelemetry = 0;
@@ -131,6 +133,16 @@ export class Game {
     const settings=bindSettings(element("drive-controls"),this.events.signal);
     this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
+    this.map = new DistrictMap(bounds, world.chunks.loadedData, () => {
+      if (!this.playing || this.map!.sheet.open) return;
+      this.input!.stop();
+      this.clearInputs();
+      this.map!.open();
+      this.updateTelemetry();
+    }, () => {
+      this.clearInputs();
+      if (this.playing && !document.hidden) this.input!.start();
+    }, this.events.signal);
     const listeners = {signal:this.events.signal};
     element("drive-camera").addEventListener("click",cycle,listeners);
     element("drive-exit").addEventListener("click",()=>this.interact(),listeners);
@@ -171,7 +183,7 @@ export class Game {
       lastRenderAt = now;
       const elapsed = engine.getDeltaTime() / 1000;
       const dt = Math.min(elapsed, 0.10);
-      if (this.playing) {
+      if (this.playing && !this.map?.sheet.open) {
         if (input.consumePress("KeyF")) this.interact();
         const previousState = interaction.state;
         interaction.update(dt);
@@ -238,6 +250,7 @@ export class Game {
 
   private pause() {
     this.playing = false;
+    if (this.map?.sheet.open) this.map.sheet.close();
     this.explorer?.stop();
     this.updateAvatar(0);
     this.input?.stop();
@@ -286,6 +299,10 @@ export class Game {
     const eyeY = this.seated || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
     if (car) {
       this.dash.update(car.telemetry);
+      if (this.playing) {
+        const yaw = this.seated ? car.telemetry.yaw : this.explorer.flying ? camera.rotation.y : this.explorer.player.yaw;
+        this.map?.draw(p.x,p.z,yaw,car.telemetry,this.seated);
+      }
       this.canvas.dataset.carView = this.interaction!.camera.mode;
       this.canvas.dataset.carCameraYaw = this.interaction!.camera.yaw.toFixed(4);
       this.canvas.dataset.carPosition = car.root.position.asArray().map(n=>n.toFixed(3)).join(",");
@@ -344,6 +361,8 @@ export class Game {
 
   dispose() {
     this.events.abort();
+    if (this.map?.sheet.open) this.map.sheet.close();
+    this.map = undefined;
     this.input?.dispose();
     this.feet?.dispose();
     this.avatar?.dispose();
