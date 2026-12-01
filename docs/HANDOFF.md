@@ -1,5 +1,7 @@
 # SEOUL: GANGNAM 개발 인수
 
+재개 시 [Phase 2.4 전체 개발 명세](PHASE-2.4-SPEC.md)와 [최신 인수 기록](HANDOFF.md)을 먼저 확인한다.
+
 실제 서울의 도로와 건물 윤곽을 따라 강남역을 걷고 운전하는 WebGL 2 게임이다. 기준은 `phase-1-5-visual-overhaul`의 `158b1eb`, 개발 브랜치는 `phase-2-vehicle-gameplay`다. 새 세션에서는 이 브랜치를 체크아웃한 뒤 커밋과 작업 트리를 확인한다.
 
 Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB를 사용한다. 좌표는 동쪽 +X, 북쪽 +Z, 1단위 1m다. 현재 플레이 가능 범위는 256m 정사각형이다. 원거리 타일은 시각 전용이다. 지도 데이터 생성이나 외부 에셋 교체 시 출처와 추정 여부를 보존한다.
