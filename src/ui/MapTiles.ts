@@ -22,20 +22,52 @@ function trace(path: Path2D, points: Point[], closed: boolean) {
 }
 
 export class MapTile {
-  readonly buildings = new Path2D();
-  readonly green = new Path2D();
-  readonly roads: {path: Path2D; width: number; color: string}[] = [];
+  readonly land = document.createElement("canvas");
+  readonly streets = document.createElement("canvas");
+  readonly x: number;
+  readonly z: number;
+  readonly width: number;
+  readonly height: number;
   readonly labels: {name: string; point: Point; dx: number; dz: number; length: number}[] = [];
 
-  constructor(readonly data: ChunkData) {
-    for (const building of data.buildings) trace(this.buildings, building.footprint, true);
-    for (const area of data.greenSpaces ?? []) trace(this.green, area.footprint, true);
+  constructor(readonly data: ChunkData, size: number, bounds: WorldBounds) {
+    // Buildings belong to one chunk but can extend into the next. Preserve the whole footprint.
+    let x0=data.x*size, z0=data.z*size, x1=x0+size, z1=z0+size;
+    const include = ([x,z]:Point, margin:number) => {
+      x0=Math.min(x0,x-margin); x1=Math.max(x1,x+margin);
+      z0=Math.min(z0,z-margin); z1=Math.max(z1,z+margin);
+    };
+    for (const item of [...data.buildings,...data.greenSpaces ?? []]) {
+      for (const point of item.footprint) include(point,1);
+    }
+    for (const road of data.roads) for (const point of road.points) include(point,road.width/2);
+    this.x=Math.max(bounds.minX,Math.floor(x0));
+    this.z=Math.max(bounds.minZ,Math.floor(z0));
+    this.width=Math.max(1,Math.min(bounds.maxX,Math.ceil(x1))-this.x);
+    this.height=Math.max(1,Math.min(bounds.maxZ,Math.ceil(z1))-this.z);
+    // Bound the raster budget even for an unusually large cross-chunk building.
+    const density=Math.min(2,768/Math.max(this.width,this.height));
+    const layer=(canvas:HTMLCanvasElement)=>{
+      canvas.width=Math.ceil(this.width*density); canvas.height=Math.ceil(this.height*density);
+      const ctx=canvas.getContext("2d")!;
+      ctx.scale(canvas.width/this.width,canvas.height/this.height);
+      ctx.translate(-this.x,-this.z);
+      return ctx;
+    };
+    const land=layer(this.land), streets=layer(this.streets);
+    const buildings=new Path2D(), green=new Path2D();
+    for (const building of data.buildings) trace(buildings,building.footprint,true);
+    for (const area of data.greenSpaces ?? []) trace(green,area.footprint,true);
+    land.fillStyle="#344e45"; land.fill(green);
+    land.fillStyle="#404e53"; land.fill(buildings);
+    land.strokeStyle="#526168"; land.lineWidth=.45; land.stroke(buildings);
+    streets.lineCap="round"; streets.lineJoin="round";
     for (const road of data.roads) {
       const path = new Path2D();
       trace(path, road.points, false);
-      const color = road.kind === "primary" ? "#81959c" :
+      streets.strokeStyle = road.kind === "primary" ? "#81959c" :
         ["footway","pedestrian","steps","path"].includes(road.kind) ? "#515f58" : "#596d75";
-      this.roads.push({path, width: road.width, color});
+      streets.lineWidth=road.width; streets.stroke(path);
       if (!road.name || road.dataSource !== "osm") continue;
       for (let i=1; i<road.points.length; i++) {
         const [x,z] = road.points[i-1], [endX,endZ] = road.points[i];

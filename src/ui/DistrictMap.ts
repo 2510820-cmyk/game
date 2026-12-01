@@ -18,7 +18,7 @@ export class DistrictMap {
   private range = 100;
   private previousTime = 0;
 
-  constructor(private readonly bounds: WorldBounds, private readonly chunks: ReadonlyMap<string,ChunkData>,
+  constructor(private readonly bounds: WorldBounds, private readonly chunkSize: number, private readonly chunks: ReadonlyMap<string,ChunkData>,
     startMap: () => void, endMap: () => void, signal: AbortSignal) {
     const options = {signal};
     try { if (localStorage.getItem(orientationKey) === "north") this.orientation.value = "north"; } catch { /* private storage */ }
@@ -57,7 +57,7 @@ export class DistrictMap {
     if (!ctx) return;
     for (const id of this.tiles.keys()) if (!this.chunks.has(id)) this.tiles.delete(id);
     for (const [id,data] of this.chunks) {
-      if (this.tiles.get(id)?.data !== data) this.tiles.set(id,new MapTile(data));
+      if (this.tiles.get(id)?.data !== data) this.tiles.set(id,new MapTile(data,this.chunkSize,this.bounds));
     }
     const now = performance.now();
     const dt = Math.min(.5,(now-this.previousTime)/1000);
@@ -80,16 +80,8 @@ export class DistrictMap {
     ctx.clip();
     ctx.fillStyle = "#273438";
     ctx.fillRect(bounds.minX,bounds.minZ,bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ);
-    for (const tile of this.tiles.values()) {
-      ctx.fillStyle = "#344e45"; ctx.fill(tile.green);
-      ctx.fillStyle = "#404e53"; ctx.fill(tile.buildings);
-      ctx.strokeStyle = "#526168"; ctx.lineWidth = .45; ctx.stroke(tile.buildings);
-    }
-    ctx.lineCap = "round";
-    for (const tile of this.tiles.values()) {
-      for (const road of tile.roads) {
-        ctx.strokeStyle = road.color; ctx.lineWidth = road.width; ctx.stroke(road.path);
-      }
+    for (const layer of ["land","streets"] as const) {
+      for (const tile of this.tiles.values()) ctx.drawImage(tile[layer],tile.x,tile.z,tile.width,tile.height);
     }
     ctx.strokeStyle = "#e3c59a"; ctx.lineWidth = 1.4 / Math.hypot(a,b);
     ctx.setLineDash([4,3]);

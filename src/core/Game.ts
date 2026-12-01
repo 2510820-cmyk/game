@@ -133,7 +133,7 @@ export class Game {
     const settings=bindSettings(element("drive-controls"),this.events.signal);
     this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
-    this.map = new DistrictMap(bounds, world.chunks.loadedData, () => {
+    this.map = new DistrictMap(bounds, manifest.chunkSize, world.chunks.loadedData, () => {
       if (!this.playing || this.map!.sheet.open) return;
       this.input!.stop();
       this.clearInputs();
@@ -160,6 +160,7 @@ export class Game {
       element("menu").hidden = true;
       input.start();
       this.updateControls();
+      this.updateTelemetry();
     }, { signal: this.events.signal });
 
     const start = driving ? vehicle.car.root.position : undefined;

@@ -1,3 +1,4 @@
+import {observeMap,expectMapAtCar} from "./map-observer"
 import {expect,test,type Locator,type Page,type TestInfo} from '@playwright/test'
 
 const wait={timeout:60000}
@@ -26,6 +27,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.setViewportSize({width:700,height:420})
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
+  await observeMap(page)
   const canvas=await open(page)
   await expect(canvas).toHaveAttribute('data-player-state','OnFoot')
   await expect(page.locator("#dashboard")).toBeHidden()
@@ -58,8 +60,10 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.mouse.move(200,170); await page.mouse.down()
   await page.mouse.move(440,173,{steps:5});await page.mouse.up()
   await expect.poll(async()=>Math.abs(await numberAttr(canvas,'car-camera-yaw')-before),wait).toBeGreaterThan(.3)
+  await expectMapAtCar(page)
   await shot(page,info,'orbit')
   await expect.poll(async()=>(await position(canvas))[0],wait).toBeGreaterThan(.5)
+  await expectMapAtCar(page)
   await expect(canvas).toHaveAttribute('data-car-wheels','4')
   await page.keyboard.up('w'); await page.keyboard.down('Space')
   await expect.poll(async()=>Math.abs(await numberAttr(canvas,'car-speed')),wait).toBeLessThan(.12)
