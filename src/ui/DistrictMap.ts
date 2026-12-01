@@ -28,15 +28,26 @@ export class DistrictMap {
     this.orientation.addEventListener("change",save,options);
     byId("restore-driving").addEventListener("click",()=>{ this.orientation.value = "heading"; save(); },options);
     byId("minimap-button").addEventListener("click",startMap,options);
-    this.sheet.addEventListener("close",endMap,options);
-    byId("map-close").addEventListener("click",()=>this.sheet.close(),options);
+    // A native close event is queued after the sheet disappears. Resume input
+    // in the same interaction so the next key press reaches the game.
+    const dismiss = () => {
+      if (!this.sheet.open) return;
+      this.sheet.close();
+      endMap();
+    };
+    this.sheet.addEventListener("cancel",event => {
+      event.preventDefault();
+      dismiss();
+    },options);
+    byId("map-close").addEventListener("click",dismiss,options);
+    window.addEventListener("resize",() => { if (this.sheet.open) redraw(); },options);
     for (const [id,factor] of [["map-in",1.5],["map-out",1/1.5]] as const) {
       byId(id).addEventListener("click",()=>{this.zoom = Math.max(1, Math.min(3.375,this.zoom * factor)); redraw(); },options);
     }
     window.addEventListener("keydown",event=>{
       if (event.code !== "KeyM" || event.repeat || byId("instruments").hidden) return;
       event.preventDefault();
-      if (this.sheet.open) this.sheet.close(); else startMap();
+      if (this.sheet.open) dismiss(); else startMap();
     },options);
   }
 

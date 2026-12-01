@@ -17,6 +17,13 @@ test("opens the surveyed district, isolates input and restores the saved map ori
   await page.keyboard.down("w");
   await expect.poll(snapshot,{timeout:15000}).not.toBe(before);
   await page.keyboard.up("w");
+  // The painted world-to-screen transform must put the moving walker at the center.
+  await expect.poll(() => page.evaluate(() => {
+    const mini = document.querySelector<HTMLCanvasElement>("#minimap")!;
+    const [a,b,c,d,e,f] = mini.dataset.drawMatrix!.split(",").map(Number);
+    const [x,,z] = document.querySelector<HTMLElement>("#viewport")!.dataset.position!.split(",").map(Number);
+    return Math.hypot(a*x+c*z+e-mini.clientWidth/2,b*x+d*z+f-mini.clientHeight/2);
+  })).toBeLessThan(.05);
   const nodeCount=()=>page.locator("#game *").count();
   const nodes=await nodeCount();
   for(let i=0;i<3;i++) {
@@ -47,6 +54,10 @@ test("opens the surveyed district, isolates input and restores the saved map ori
   await page.getByRole("button",{name:"닫기",exact:true}).tap();
   await page.locator("#enter-world").tap();
   await expect.poll(snapshot).not.toBe(heading);
+  await expect.poll(async () => {
+    const [a,b,c,d] = (await snapshot())!.split(",").map(Number);
+    return a > 0 && d < 0 && b === 0 && c === 0;
+  }).toBe(true);
   await page.reload(); await expect(canvas).toHaveAttribute("data-ready","true",{timeout:95000});
   await page.locator("#open-settings").tap();
   await expect(page.locator("#map-orientation")).toHaveValue("north");

@@ -90,6 +90,7 @@ export class ExploreInput {
 
   stop() {
     this.active = false;
+    this.locked = false;
     this.clear();
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
   }

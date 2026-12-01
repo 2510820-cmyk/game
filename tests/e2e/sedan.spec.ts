@@ -36,8 +36,13 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   await page.keyboard.down("s");
   await page.keyboard.down("a");
   try {
-    await expect.poll(() => readNumber("data-car-speed"), { timeout: 30_000 }).toBeLessThan(-.6);
-    await expect.poll(() => readNumber("data-car-steering")).toBeLessThan(-.08);
+    // Read both values from one published physics sample. On a software
+    // renderer the next sample can arrive after the default 5s assertion budget.
+    await expect.poll(() => canvas.evaluate(node => {
+      const speed = Number(node.getAttribute("data-car-speed"));
+      const steering = Number(node.getAttribute("data-car-steering"));
+      return speed < -.6 && steering < -.08;
+    }), { timeout: 30_000 }).toBe(true);
     await expect(canvas).toHaveAttribute("data-car-gear", "-1");
     await expect(page.locator("#dash-gear")).toHaveText("R");
   } finally {
