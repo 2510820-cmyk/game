@@ -5,7 +5,7 @@ export async function observeMap(page:Page) {
   await page.addInitScript(()=>{
     const transform=CanvasRenderingContext2D.prototype.transform;
     CanvasRenderingContext2D.prototype.transform=function(...args) {
-      if(this.canvas.id==="minimap") this.canvas.dataset.drawMatrix=args.join(",");
+      if((this.canvas.id==="minimap" || this.canvas.id==="map-canvas")) this.canvas.dataset.drawMatrix=args.join(",");
       transform.apply(this,args);
     };
   });

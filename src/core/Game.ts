@@ -142,7 +142,7 @@ export class Game {
     }, () => {
       this.clearInputs();
       if (this.playing && !document.hidden) this.input!.start();
-    }, this.events.signal);
+    }, () => this.updateTelemetry(), this.events.signal);
     const listeners = {signal:this.events.signal};
     element("drive-camera").addEventListener("click",cycle,listeners);
     element("drive-exit").addEventListener("click",()=>this.interact(),listeners);
@@ -153,7 +153,10 @@ export class Game {
     element("enter-car").addEventListener("click", () => this.interact(), { signal: this.events.signal });
     const input = this.input;
 
-    window.addEventListener("resize", () => engine.resize(), { signal: this.events.signal });
+    window.addEventListener("resize", () => {
+      engine.resize();
+      if (this.map?.sheet.open) this.updateTelemetry();
+    }, { signal: this.events.signal });
     this.startButton.addEventListener("click", () => {
       this.playing = true;
       this.container.dataset.playing = "true";
@@ -179,12 +182,13 @@ export class Game {
     let lastShadowPitch = Infinity;
     let lastRenderAt = 0;
     engine.runRenderLoop(() => {
+      if (this.map?.sheet.open) return;
       const now = performance.now();
       if (!this.playing && now - lastRenderAt < 140) return;
       lastRenderAt = now;
       const elapsed = engine.getDeltaTime() / 1000;
       const dt = Math.min(elapsed, 0.10);
-      if (this.playing && !this.map?.sheet.open) {
+      if (this.playing) {
         if (input.consumePress("KeyF")) this.interact();
         const previousState = interaction.state;
         interaction.update(dt);

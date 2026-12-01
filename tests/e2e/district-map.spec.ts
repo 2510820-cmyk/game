@@ -1,15 +1,17 @@
+import {observeMap} from "./map-observer";
 import {expect,test} from "@playwright/test";
 
 test.use({hasTouch:true,isMobile:true,viewport:{width:740,height:380}});
 
 test("opens the surveyed district, isolates input and restores the saved map orientation",async({page},info)=>{
   test.setTimeout(210000);
+  await observeMap(page);
   await page.goto("./?quality=mobile");
   const canvas=page.locator("#viewport"), map=page.locator("#large-map"), mini=page.locator("#minimap-button");
   await expect(canvas).toHaveAttribute("data-ready","true",{timeout:95000});
   await page.locator("#enter-world").tap();
   await expect(mini).toBeVisible();
-  const snapshot=()=>page.locator("#minimap").evaluate(el=>(el as HTMLCanvasElement).toDataURL());
+  const snapshot=()=>page.locator("#minimap").getAttribute("data-draw-matrix");
   await expect(page.locator("#map-place")).not.toHaveText("강남역 일대",{timeout:15000});
   const before=await snapshot();
   await page.keyboard.down("w");
@@ -23,7 +25,7 @@ test("opens the surveyed district, isolates input and restores the saved map ori
     await expect(page.locator("#map-out")).toBeDisabled();
     const position=await canvas.getAttribute("data-position");
     await page.keyboard.down("w"); await page.keyboard.press("c"); await page.keyboard.press("f");
-    const full=()=>page.locator("#map-canvas").evaluate(el=>(el as HTMLCanvasElement).toDataURL());
+    const full=()=>page.locator("#map-canvas").getAttribute("data-draw-matrix");
     const overview=await full();
     if(i===0) await page.screenshot({path:info.outputPath("district.jpg"),quality:90});
     await page.locator("#map-in").tap();

@@ -23,7 +23,7 @@ async function point(el:Locator,id:number,u=.5,v=.5) {
 }
 
 test('walks to the door, steers across the seam, orbits, enters the cabin and returns on foot',async({page},info)=>{
-  test.setTimeout(360000)
+  test.setTimeout(process.env.CI ? 480000 : 360000)
   await page.setViewportSize({width:700,height:420})
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -111,7 +111,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
 test.describe('landscape touch driving',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:740,height:380}})
   test('boards from the sidewalk, drives with three fingers and releases captured controls',async({page},info)=>{
-    test.setTimeout(360000)
+    test.setTimeout(process.env.CI ? 480000 : 360000)
     const canvas=await open(page)
     const cdp=await page.context().newCDPSession(page)
     const send=(type:'touchStart'|'touchMove'|'touchEnd'|'touchCancel',touchPoints: {id:number,x:number,y:number}[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})

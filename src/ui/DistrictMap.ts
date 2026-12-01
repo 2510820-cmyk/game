@@ -19,7 +19,7 @@ export class DistrictMap {
   private previousTime = 0;
 
   constructor(private readonly bounds: WorldBounds, private readonly chunkSize: number, private readonly chunks: ReadonlyMap<string,ChunkData>,
-    startMap: () => void, endMap: () => void, signal: AbortSignal) {
+    startMap: () => void, endMap: () => void, redraw: () => void, signal: AbortSignal) {
     const options = {signal};
     try { if (localStorage.getItem(orientationKey) === "north") this.orientation.value = "north"; } catch { /* private storage */ }
     const save = () => {
@@ -31,7 +31,7 @@ export class DistrictMap {
     this.sheet.addEventListener("close",endMap,options);
     byId("map-close").addEventListener("click",()=>this.sheet.close(),options);
     for (const [id,factor] of [["map-in",1.5],["map-out",1/1.5]] as const) {
-      byId(id).addEventListener("click",()=>{this.zoom = Math.max(1, Math.min(3.375,this.zoom * factor));},options);
+      byId(id).addEventListener("click",()=>{this.zoom = Math.max(1, Math.min(3.375,this.zoom * factor)); redraw(); },options);
     }
     window.addEventListener("keydown",event=>{
       if (event.code !== "KeyM" || event.repeat || byId("instruments").hidden) return;
