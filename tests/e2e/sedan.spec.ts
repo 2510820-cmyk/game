@@ -10,12 +10,20 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   const readNumber = async (key: string) => Number(await canvas.getAttribute(key));
   const x = async () => Number((await canvas.getAttribute("data-position"))?.split(",")[0]);
 
+  await expect(page.locator("#dash-speed")).toHaveText("0");
+  await expect(page.locator("#dash-rpm")).toHaveText("830 RPM");
   expect(await x()).toBeGreaterThan(0);
   await page.keyboard.down("w");
   try {
     await expect.poll(() => readNumber("data-car-speed"), { timeout: 30_000 }).toBeGreaterThan(1);
     await expect.poll(x, { timeout: 70_000 }).toBeLessThan(-.5);
     await expect(canvas).toHaveAttribute("data-car-wheels", "4");
+    await expect(page.locator("#dash-gear")).toHaveText(/D[2-5]/, {timeout:60000});
+    await expect.poll(() => page.evaluate(() => {
+      const rpm = document.querySelector("#viewport")!.getAttribute("data-car-rpm");
+      return document.querySelector("#dash-rpm")!.textContent === rpm + " RPM"
+        && Number(document.querySelector("#dash-speed")!.textContent) > 0;
+    })).toBe(true);
   } finally {
     await page.keyboard.up("w");
   }
@@ -31,6 +39,7 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
     await expect.poll(() => readNumber("data-car-speed"), { timeout: 30_000 }).toBeLessThan(-.6);
     await expect.poll(() => readNumber("data-car-steering")).toBeLessThan(-.08);
     await expect(canvas).toHaveAttribute("data-car-gear", "-1");
+    await expect(page.locator("#dash-gear")).toHaveText("R");
   } finally {
     await page.keyboard.up("a");
     await page.keyboard.up("s");

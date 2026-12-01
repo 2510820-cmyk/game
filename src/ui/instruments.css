@@ -232,5 +232,8 @@
 }
 #rpm-fill { transition: transform .12s linear; }
 #rpm-fill[data-high=true] { background:#e88659; }
-#dashboard:not([hidden]) { animation: cluster-enter .16s ease-out; }
-@keyframes cluster-enter { from { opacity:0; } }
+#dashboard { transition: opacity .16s, visibility .16s; }
+#dashboard[aria-hidden="true"] { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  #dashboard, #rpm-fill { transition: none; }
+}

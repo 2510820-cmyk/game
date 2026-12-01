@@ -7,9 +7,9 @@ export class Dashboard {
   private readonly gear = document.getElementById("dash-gear")!;
   private readonly rpm = document.getElementById("dash-rpm")!;
   private readonly bar = document.getElementById("rpm-fill")!;
-  visible(show:boolean) { this.panel.hidden = !show; }
+  visible(show: boolean) { this.panel.ariaHidden = String(!show); }
   update(t:VehicleTelemetry) {
-    if (this.panel.hidden) return;
+    if (this.panel.ariaHidden === "true") return;
     const speed = String(t.kmh), rpm = Math.round(t.rpm) + " RPM";
     if (this.speed.textContent !== speed) this.speed.textContent = speed;
     if (this.gear.textContent !== t.gear) this.gear.textContent = t.gear;

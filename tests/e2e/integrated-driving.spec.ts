@@ -4,6 +4,8 @@ const wait={timeout:60000}
 const numberAttr=async (el:Locator,key:string)=>Number(await el.getAttribute('data-'+key))
 const position=async (el:Locator)=>((await el.getAttribute('data-car-position'))??'').split(',').map(Number)
 async function shot(page:Page,info:TestInfo,name:string) {
+  if (['chase','orbit','cabin','bonnet','mobile-wheel'].includes(name)) await expect(page.locator('#dashboard')).toBeVisible()
+  if (name === 'exit') await expect(page.locator('#dashboard')).toBeHidden()
   await page.screenshot({path:info.outputPath(name+'.jpg'),quality:86})
 }
 async function open(page:Page) {
@@ -26,6 +28,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   page.on('pageerror',e=>errors.push(e.message))
   const canvas=await open(page)
   await expect(canvas).toHaveAttribute('data-player-state','OnFoot')
+  await expect(page.locator("#dashboard")).toBeHidden()
   await shot(page,info,'approach')
   await page.keyboard.down('Shift');await page.keyboard.down('w')
   await expect(page.locator('#interact-hint')).toHaveText('[F] 차량 탑승',wait)
@@ -132,6 +135,11 @@ test.describe('landscape touch driving',()=>{
       await expect.poll(()=>numberAttr(canvas,'car-speed'),wait).toBeGreaterThan(1)
       await expect(gas).toHaveAttribute('data-held','true')
       await expect.poll(async()=>Number((await state())?.split(',')[0]),wait).toBeGreaterThan(.12)
+      const dashboard=await page.locator('#dashboard').boundingBox()
+      for (const control of [wheel,gas,brake,page.locator('.drive-tools')]) {
+        const box=await control.boundingBox()
+        expect(dashboard && box && (dashboard.y+dashboard.height<=box.y || dashboard.x>=box.x+box.width)).toBeTruthy()
+      }
       await shot(page,info,'mobile-wheel')
       await send('touchCancel',[])
       await expect.poll(state,wait).toBe('0.000,0,0')

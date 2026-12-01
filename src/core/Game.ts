@@ -253,6 +253,7 @@ export class Game {
   private updateControls() {
     element("instruments").hidden = !this.playing;
     this.dash.visible(this.playing && this.seated);
+    if (this.vehicle) this.dash.update(this.vehicle.car.telemetry);
     const touchDisplay = matchMedia("(pointer: coarse)").matches;
     const flying = this.explorer?.flying ?? false;
     element("reticle").hidden = !this.playing || this.seated;
