@@ -6,6 +6,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { WorldManifest } from "../world/types";
 
+import type { FootSurface } from "../audio/FootstepAudio";
+
 export const EYE_HEIGHT = 1.70;
 export const WORLD_EDGE_MARGIN = 2;
 export const WALK_SPEED = 1.65;
@@ -28,6 +30,17 @@ export function walkSurface(mesh: AbstractMesh) {
         (mesh.name.startsWith("streets ") && / (pavers|asphalt)$/.test(mesh.name)));
 }
 
+export function contactSurface(mesh: AbstractMesh | null): FootSurface {
+  if (!mesh || mesh.isDisposed() || !mesh.isEnabled()) return "generic";
+  const tag=mesh.metadata?.footSurface;
+  if (tag==="concrete" || tag==="asphalt" || tag==="paving_stones" || tag==="stone") return tag;
+  if (mesh.name.startsWith("streets ")) {
+    if (mesh.name.endsWith(" pavers")) return "paving_stones";
+    if (mesh.name.endsWith(" asphalt")) return "asphalt";
+  }
+  return mesh.name.endsWith("/worn-metro-stone") ? "stone" : "generic";
+}
+
 export class PlayerMovement {
   private readonly collider: Mesh;
   private readonly velocity = new Vector3();
@@ -35,6 +48,10 @@ export class PlayerMovement {
   private readonly displacement = new Vector3();
   private readonly floorRay = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), 4);
   private floorHeight = 0;
+  private floorMesh:AbstractMesh|null=null;
+  travel=0;
+  landingSpeed=0;
+  get footSurface() {return contactSurface(this.floorMesh);}
   private verticalSpeed = 0;
   grounded = true;
   get groundY() { return this.floorHeight; }
@@ -74,6 +91,7 @@ export class PlayerMovement {
   }
 
   update(keys: ReadonlySet<string>, heading: number, firstPerson: boolean, dt: number, jump = false) {
+    this.travel=0; this.landingSpeed=0;
     if (dt <= 0) return;
     const { forward, strafe, sprint } = movementAxes(keys);
     const sin = Math.sin(heading);
@@ -102,14 +120,15 @@ export class PlayerMovement {
 
     const dx = p.x - previousX;
     const dz = p.z - previousZ;
-    const actualSpeed = Math.hypot(dx, dz) / dt;
+    this.travel=Math.hypot(dx,dz);
+    const actualSpeed = this.travel / dt;
     this.speed += (actualSpeed - this.speed) * (1 - Math.exp(-17 * dt));
     if (firstPerson || (moving && actualSpeed > 0.10)) {
       const facing = firstPerson ? heading : Math.atan2(dx, dz);
       this.yaw += angleDelta(facing, this.yaw) * (1 - Math.exp(-14 * dt));
     }
 
-    if (!this.grounded || Math.hypot(p.x - this.floorSampleX, p.z - this.floorSampleZ) >= 0.08) this.updateFloor();
+    if (!this.grounded || this.floorMesh?.isDisposed() || Math.hypot(p.x - this.floorSampleX, p.z - this.floorSampleZ) >= 0.08) this.updateFloor();
     if (jump && this.grounded) {
       this.verticalSpeed = 4.7;
       this.grounded = false;
@@ -133,6 +152,7 @@ export class PlayerMovement {
       if (p.y - previousY > rise + 0.005 && p.y > this.floorHeight) this.floorHeight = p.y;
       if (p.y <= this.floorHeight + 0.015) {
         p.y = this.floorHeight;
+        this.landingSpeed=Math.max(0,-this.verticalSpeed);
         this.verticalSpeed = 0;
         this.grounded = true;
       }
@@ -146,10 +166,12 @@ export class PlayerMovement {
     this.floorRay.origin.set(p.x, p.y + 0.37, p.z);
     const floor = this.scene.pickWithRay(this.floorRay, walkSurface,
     );
+    this.floorMesh=floor?.pickedMesh ?? null;
     this.floorHeight = floor?.pickedPoint?.y ?? this.floorHeight;
   }
 
   stop() {
+    this.travel=0; this.landingSpeed=0;
     this.velocity.setAll(0);
     this.speed = 0;
   }
