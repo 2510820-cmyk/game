@@ -76,3 +76,14 @@ AMD EPYC 9V74 호스트에서 컨테이너 CPU 시간 예산은 코어 2개 상�
 정상 시운전에서 믹서 출력 그래프 1개, 지속 녹음 소스 4개와 점화 주기 오실레이터 1개를 관측했다. 시동·종료 시에만 일회성 클립을 추가한다. 파라미터 갱신은 최대 30 Hz이며 목표값이 같으면 자동화 이벤트를 추가하지 않는다. 측정 환경은 Linux Chromium 156, WebGL 2 SwiftShader와 Web Audio다. 하드웨어 GPU FPS, 실기기 CPU·메모리·발열, 스피커 출력 지연과 청취 음질은 미측정이다.
 
 ba9e66b의 시운전에서 마스터 출력에 테스트용 MediaStream을 연결해 스테레오 Opus로 녹음했다. 48 kHz 스테레오 PCM으로 디코딩한 50.28초 전체에서 RMS 0.035428 (−29.01 dBFS), 절댓값 피크 0.16961 (−15.41 dBFS), 절댓값 1 이상 샘플 0개였다. 플레이 중 AudioContext는 44.1 kHz였다. 별도 분석기와 HUD에서 663개 표본을 저장했다. 주행 최고 관측 속도는 49.49 km/h였다. HUD는 저빈도 샘플이고 오디오 파라미터는 지수 보간하므로 인접 표본의 갱신 시점은 다를 수 있다. CSV의 dominant_bin_hz는 분석 구간의 스펙트럼 최대 빈이며 firing_hz는 합성 보조 레이어의 점화 주파수다. 이 값으로 음색에 대한 사람의 선호나 실차 일치도를 판정하지 않았다. [녹음](audio/phase-2-4-3/sedan-drive.webm) · [계기와 출력 파형](audio/phase-2-4-3/drive-output.png) · [표본 CSV](audio/phase-2-4-3/telemetry.csv)
+
+## Phase 2.4.4 차량 효과음과 경적
+
+`bde3687`의 Linux Chromium·SwiftShader 시운전에서 경적 두 번, 가속, 변속, 감속, 제동·스키드 및 후진을 마스터 출력으로 녹음했다. 같은 실행의 모바일 4점 터치 화면과 PC 자유 카메라 화면도 저장했다. 벽 충돌 측정은 별개의 세 시운전에서 얻었다. [녹음](audio/phase-2-4-4/sedan-drive.webm) · [파형·속도·효과음](audio/phase-2-4-4/drive-waveform.png) · [PC](audio/phase-2-4-4/desktop-driving.jpg) · [모바일](audio/phase-2-4-4/mobile-controls.jpg)
+
+| 측정 위치 | 길이 | RMS | 절댓값 피크 | 클리핑 |
+| --- | ---: | ---: | ---: | ---: |
+| 44.1 kHz 스테레오 마스터, 인코딩 직전 7,503,104개 채널 샘플 | 85.069초 | −28.57 dBFS | −13.24 dBFS | 0샘플 |
+| 저장한 Opus의 48 kHz 스테레오 디코딩 | 85.020초 | −28.56 dBFS | −13.21 dBFS | 0샘플 |
+
+측정기는 연속 오디오 블록마다 에너지·샘플 수·피크·절댓값 1 이상 샘플 수를 합산했다. 410개 브라우저 표본에서 최고 속력 50.71 km/h, 출력 그래프 1개, 최대 동시 루프 8개, 검사기가 추적한 연결 노드 최대 25개였다. 종료 검사에서 연결 노드·루프·오실레이터가 0이고 컨텍스트가 닫혔다. 수치는 이 시운전에 한하며 장시간 힙·FPS·발열 및 실제 스피커 소리와 실차 유사도는 미측정이다. [측정 요약과 충격량](audio/phase-2-4-4/measurements.json) · [연속 마스터 PCM 집계](audio/phase-2-4-4/master-pcm.json) · [물리·오디오 표본](audio/phase-2-4-4/engine-measurements.json) · [음원 시작 시각](audio/phase-2-4-4/audio-events.json)

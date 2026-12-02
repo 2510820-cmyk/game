@@ -1,0 +1,71 @@
+{
+  "source_commit": "bde3687a96f726fc02628701e2c6430f877ce492",
+  "ci_run": 46859355828,
+  "artifact_id": 15593781584,
+  "audio_sha256": "c12c21356f2eacb22eb482c740b00b017383b8ed2cc4fed8bd6f9d1033cd62e7",
+  "pre_encoder": {
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "channel_samples": 7503104,
+    "seconds": 85.06920634920635,
+    "blocks": 838,
+    "rms": 0.03728342314300158,
+    "peak": 0.21769778430461884,
+    "rms_dbfs": -28.569684402827612,
+    "peak_dbfs": -13.242919822409577,
+    "clipped_channel_samples": 0
+  },
+  "opus_decoded": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "seconds": 85.02,
+    "rms": 0.03730586826353464,
+    "peak": 0.21853040158748627,
+    "rms_dbfs": -28.564456954166513,
+    "peak_dbfs": -13.209762723231623,
+    "clipped_channel_samples": 0
+  },
+  "observations": {
+    "frames": 410,
+    "max_kmh": 50.7096,
+    "max_simultaneous_loops": 8,
+    "max_connected_nodes_with_probe": 25,
+    "output_graphs": 1,
+    "recorded_horn_presses": 2
+  },
+  "wall_strikes": [
+    {
+      "gap": 0.09,
+      "impulse": 381.9,
+      "shots": [
+        {
+          "clip": "effects/tap",
+          "time": 0.9607256235827665,
+          "gain": 0.18666669726371765
+        }
+      ]
+    },
+    {
+      "gap": 1.7,
+      "impulse": 2579.2,
+      "shots": [
+        {
+          "clip": "effects/bump",
+          "time": 9.76108843537415,
+          "gain": 0.28254616260528564
+        }
+      ]
+    },
+    {
+      "gap": 23,
+      "impulse": 8319.3,
+      "shots": [
+        {
+          "clip": "effects/impact",
+          "time": 29.67219954648526,
+          "gain": 0.5330255031585693
+        }
+      ]
+    }
+  ]
+}
