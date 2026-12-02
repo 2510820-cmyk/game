@@ -1,0 +1,57 @@
+{
+  "source": "f329038e94698f636b51a03001fbccb0e3ceca02",
+  "conditions": "Stock asphalt trial and intercepted OSM surface tag on the same two way IDs; no changes to gameplay or physics. Four contacting wheels. Matched speed tolerance 0.75 m/s.",
+  "matched_samples": 5,
+  "median_paving_to_asphalt_gain": 1.5842581711802117,
+  "runs": {
+    "asphalt": [
+      {
+        "speed_mps": 2.706,
+        "road_gain": 0.085580974817276,
+        "position": "6.208,0.003,11.608"
+      },
+      {
+        "speed_mps": 3.47,
+        "road_gain": 0.09941388666629791,
+        "position": "5.625,0.005,11.384"
+      },
+      {
+        "speed_mps": 4.229,
+        "road_gain": 0.11168619245290756,
+        "position": "4.899,0.006,11.107"
+      },
+      {
+        "speed_mps": 4.984,
+        "road_gain": 0.12225256860256195,
+        "position": "4.032,0.008,10.775"
+      },
+      {
+        "speed_mps": 5.734,
+        "road_gain": 0.13389098644256592,
+        "position": "3.025,0.009,10.390"
+      }
+    ],
+    "paving_stones": [
+      {
+        "speed_mps": 3.152,
+        "road_gain": 0.1531187891960144,
+        "position": "5.885,0.004,11.484"
+      },
+      {
+        "speed_mps": 3.913,
+        "road_gain": 0.1741526871919632,
+        "position": "5.219,0.006,11.229"
+      },
+      {
+        "speed_mps": 4.67,
+        "road_gain": 0.19367963075637817,
+        "position": "4.411,0.007,10.920"
+      },
+      {
+        "speed_mps": 5.422,
+        "road_gain": 0.2121269404888153,
+        "position": "3.461,0.009,10.557"
+      }
+    ]
+  }
+}
