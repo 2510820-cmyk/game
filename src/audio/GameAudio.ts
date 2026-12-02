@@ -1,3 +1,6 @@
+import { AmbientAudio, cityClips } from "./AmbientAudio";
+import type { DistrictAcoustics } from "./DistrictAcoustics";
+import { footClips, FootstepAudio, positionSource, type AudioCamera, type FootMotion } from "./FootstepAudio";
 import { effectClips, VehicleEffects } from "./VehicleEffects";
 import type { Pavement } from "./RoadSound";
 import type { VehicleTelemetry } from "../vehicles/VehicleTelemetry";
@@ -6,11 +9,17 @@ import { sedanSound, type EngineProfile } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
 export interface AudioSettings { master:number; engine:number; effects:number; muted:boolean }
-interface Listener {position:{x:number;y:number;z:number}; rotation:{x:number;y:number}}
+
 
 /** The listener stays at the Web Audio origin. Transform the engine mount into camera space. */
 export class GameAudio {
   private ctx?:AudioContext;
+  private city?:AmbientAudio;
+  private feet?:FootstepAudio;
+  private cityBus?:GainNode;
+  private footBus?:GainNode;
+  private nextDistrictSample=0;
+  private footActive=false;
   private master?:GainNode;
   private engineBus?:GainNode;
   private filter?:BiquadFilterNode;
@@ -56,12 +65,17 @@ export class GameAudio {
         this.panner.refDistance=3.2; this.panner.rolloffFactor=.72;
         this.effectsBus=ctx.createGain();
         ctx.addEventListener("statechange", () => {
-          if (ctx.state !== "running") this.effects?.clear();
+          if (ctx.state !== "running") {this.effects?.clear();this.feet?.clear();}
         }, {signal:this.events.signal});
         this.effects=new VehicleEffects(ctx,this.effectsBus,this.buffers);
         this.engineBus.connect(this.filter);
         this.effectsBus.connect(this.filter);
         this.filter.connect(this.panner).connect(this.master).connect(ctx.destination);
+        this.cityBus=ctx.createGain(); this.cityBus.connect(this.master);
+        this.footBus=ctx.createGain(); this.footBus.connect(this.master);
+        this.cityBus.gain.value=.68;this.footBus.gain.value=.8;
+        this.city=new AmbientAudio(ctx,this.cityBus,this.buffers);
+        this.feet=new FootstepAudio(ctx,this.footBus,this.buffers);
         void this.load(ctx);
       }
       void this.ctx.resume().catch(()=>{ /* A subsequent user gesture can retry. */ });
@@ -78,18 +92,22 @@ export class GameAudio {
   private async load(ctx:AudioContext) {
     const names=[...this.profile.layers.map(layer=>layer.name),"start","stop"];
     this.loadTimer=window.setTimeout(()=>this.requests.abort(),8000);
-    const fetchClip = async (directory:string, name:string) => {
+    const fetchClip = async (directory:string, name:string, extension="wav") => {
       try {
-        const response=await fetch(import.meta.env.BASE_URL+directory+name+".wav",{signal:this.requests.signal});
+        const response=await fetch(import.meta.env.BASE_URL+directory+name+"."+extension,{signal:this.requests.signal});
         if (!response.ok) return;
         const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
         if (!this.disposed) this.buffers.set(name,buffer);
       } catch { /* Missing recordings leave the other layers and firing-order synthesis available. */ }
     };
-    const effects=Promise.all(effectClips.map(name=>fetchClip("audio/effects/",name)));
+    const otherClips=Promise.all([
+      ...effectClips.map(name=>fetchClip("audio/effects/",name)),
+      ...cityClips.map(name=>fetchClip("audio/city/",name,"ogg")),
+      ...footClips.map(name=>fetchClip("audio/steps/",name,"ogg")),
+    ]);
     await Promise.all(names.map(name=>fetchClip(this.profile.directory,name)));
     this.loaded=!this.disposed;
-    await effects;
+    await otherClips;
     clearTimeout(this.loadTimer);
   }
 
@@ -111,7 +129,8 @@ export class GameAudio {
   }
 
   pause() {
-    this.effects?.clear();
+    this.effects?.clear(); this.feet?.clear();
+    this.footActive=false; this.nextDistrictSample=0;
     this.active=false;
     this.setSettings(this.settings);
     clearTimeout(this.suspendTimer);
@@ -120,7 +139,21 @@ export class GameAudio {
     },110);
   }
 
-  update(t:VehicleTelemetry, camera:Listener, seated:boolean, view:VehicleView, surface:Pavement) {
+  updateDistrict(district:DistrictAcoustics,camera:AudioCamera,walking:FootMotion|undefined,
+    seated:boolean,view:VehicleView,dt:number) {
+    const ctx=this.ctx;
+    if (!ctx || !this.active || ctx.state!=="running") return;
+    if (ctx.currentTime>=this.nextDistrictSample) {
+      this.nextDistrictSample=ctx.currentTime+.18;
+      district.update(camera.position.x,camera.position.z);
+      this.city?.update(district.exposure,seated,view);
+    }
+    if (walking) this.feet?.update(walking,camera,dt);
+    else if (this.footActive) this.feet?.clear();
+    this.footActive=!!walking;
+  }
+
+  update(t:VehicleTelemetry, camera:AudioCamera, seated:boolean, view:VehicleView, surface:Pavement) {
     const ctx=this.ctx;
     if (!ctx || !this.active || !this.loaded || ctx.state!=="running") return;
     const now=ctx.currentTime;
@@ -157,17 +190,7 @@ export class GameAudio {
     const face=-(dx*forwardX+dz*forwardZ)/Math.max(.1,distance);
     const cutoff=cabin ? 1260 : bonnet ? 5600 : 3450+900*face;
     approach(this.filter!.frequency,cutoff,now,.13);
-    const yaw=camera.rotation.y, pitch=camera.rotation.x;
-    const right=dx*Math.cos(yaw)-dz*Math.sin(yaw);
-    const ahead=dx*Math.sin(yaw)+dz*Math.cos(yaw);
-    const p=this.panner!;
-    // Narrow the stereo image in the cabin and keep the body insulation independent of RPM.
-    const px=cabin ? right*.20 : right;
-    const py=dy*Math.cos(pitch)+ahead*Math.sin(pitch);
-    const pz=dy*Math.sin(pitch)-ahead*Math.cos(pitch);
-    if (p.positionX) {
-      approach(p.positionX,px,now,.08); approach(p.positionY,py,now,.08); approach(p.positionZ,pz,now,.08);
-    } else p.setPosition(px,py,pz);
+    positionSource(this.panner!,camera,t.x+1.25*forwardX,t.y+.73,t.z+1.25*forwardZ,now,cabin ? .20 : 1);
     this.perspectiveGain=cabin ? .37 : 1;
     approach(this.engineBus!.gain,this.settings.engine*this.perspectiveGain,now,.12);
     approach(this.effectsBus!.gain,this.settings.effects*this.perspectiveGain,now,.12);
@@ -182,6 +205,8 @@ export class GameAudio {
     clearTimeout(this.suspendTimer);
     this.requests.abort();
     this.events.abort();
+    this.city?.dispose(); this.feet?.dispose(); this.city=undefined; this.feet=undefined;
+    this.cityBus?.disconnect(); this.footBus?.disconnect(); this.cityBus=undefined; this.footBus=undefined;
     this.effects?.clear(); this.effects=undefined;
     this.effectsBus?.disconnect(); this.effectsBus=undefined;
     this.voice?.dispose(); this.voice=undefined;

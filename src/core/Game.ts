@@ -1,3 +1,4 @@
+import { DistrictAcoustics } from "../audio/DistrictAcoustics";
 import { bindAudioSettings } from "../audio/AudioSettings";
 import { RoadSurface } from "../audio/RoadSound";
 import { GameAudio } from "../audio/GameAudio";
@@ -35,6 +36,7 @@ const directions = ["북", "북동", "동", "남동", "남", "남서", "서", "�
 const cameraLabels = { third: "3인칭 시점", first: "1인칭 시점", fly: "자유 시점" };
 
 export class Game {
+  private district?:DistrictAcoustics;
   private horn?: HornInput;
   private physics?: import("../physics/PhysicsWorld").PhysicsWorld;
   private vehicle?: DrivingVehicle;
@@ -125,6 +127,7 @@ export class Game {
     const vehicle = this.vehicle;
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
     const world = this.world;
+    const district=this.district=new DistrictAcoustics(world.chunks.loadedData,manifest.chunkSize);
     const surface = new RoadSurface(world.chunks.loadedData, manifest.chunkSize);
     this.interaction = new VehicleInteraction(vehicle, explorer, world.chunks, bounds, driving);
     const interaction = this.interaction;
@@ -236,6 +239,9 @@ export class Game {
         } else if (interaction.state === "OnFoot") {
           explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
         }
+        const walking=interaction.state==="OnFoot" && !explorer.flying;
+        this.audio.updateDistrict(district,explorer.camera,walking ? explorer.player : undefined,
+          this.seated,interaction.camera.mode,dt);
         this.audio.update(car.telemetry,explorer.camera,this.seated,interaction.camera.mode,surface.at(p.x,p.z));
         this.updateAvatar(dt);
       }
@@ -356,6 +362,8 @@ export class Game {
     this.canvas.dataset.speed = this.explorer.player.speed.toFixed(2);
     this.canvas.dataset.grounded = String(this.explorer.player.grounded);
     this.canvas.dataset.gait = this.explorer.player.gait;
+    this.canvas.dataset.footSurface=this.explorer.player.footSurface;
+    if (this.district) this.canvas.dataset.acousticZone=this.district.zone;
     this.canvas.dataset.chunks = String(this.world.chunks.size);
     const { loadedModels, activeInstances, failedModels } = this.world.assetStats;
     this.canvas.dataset.models = String(loadedModels);
@@ -391,7 +399,7 @@ export class Game {
 
   dispose() {
     this.events.abort();
-    this.audio.dispose();
+    this.audio.dispose(); this.district=undefined;
     if (this.map?.sheet.open) this.map.sheet.close();
     this.map = undefined;
     this.input?.dispose();
