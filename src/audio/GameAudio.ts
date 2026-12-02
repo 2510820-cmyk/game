@@ -1,3 +1,4 @@
+import { defaultAudio } from "./AudioSettings";
 import { AmbientAudio, cityClips } from "./AmbientAudio";
 import type { DistrictAcoustics } from "./DistrictAcoustics";
 import { footClips, FootstepAudio, positionSource, type AudioCamera, type FootMotion } from "./FootstepAudio";
@@ -8,7 +9,7 @@ import type { VehicleView } from "../camera/VehicleCamera";
 import { sedanSound, type EngineProfile } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
-export interface AudioSettings { master:number; engine:number; effects:number; muted:boolean }
+export interface AudioSettings { master:number; engine:number; effects:number; ambient:number; character:number; muted:boolean }
 
 
 /** The listener stays at the Web Audio origin. Transform the engine mount into camera space. */
@@ -43,7 +44,7 @@ export class GameAudio {
   private lastUpdate=-Infinity;
   constructor(private readonly profile:EngineProfile=sedanSound) {}
 
-  private settings:AudioSettings={master:.8,engine:.8,effects:.8,muted:false};
+  private settings:AudioSettings={...defaultAudio};
 
   resume() {
     if (this.disposed) return;
@@ -73,7 +74,7 @@ export class GameAudio {
         this.filter.connect(this.panner).connect(this.master).connect(ctx.destination);
         this.cityBus=ctx.createGain(); this.cityBus.connect(this.master);
         this.footBus=ctx.createGain(); this.footBus.connect(this.master);
-        this.cityBus.gain.value=.68;this.footBus.gain.value=.8;
+        this.cityBus.gain.value=this.settings.ambient;this.footBus.gain.value=this.settings.character;
         this.city=new AmbientAudio(ctx,this.cityBus,this.buffers);
         this.feet=new FootstepAudio(ctx,this.footBus,this.buffers);
         void this.load(ctx);
@@ -115,6 +116,8 @@ export class GameAudio {
     this.settings=settings;
     if (settings.muted || !settings.effects || !settings.master) this.horn(false);
     if (!this.ctx || !this.master || !this.engineBus) return;
+    if (this.cityBus) approach(this.cityBus.gain,settings.ambient,this.ctx.currentTime,.05);
+    if (this.footBus) approach(this.footBus.gain,settings.character,this.ctx.currentTime,.05);
     approach(this.master.gain,this.active && !settings.muted ? settings.master : 0,this.ctx.currentTime,.025);
     if (this.effectsBus) approach(this.effectsBus.gain,settings.effects*this.perspectiveGain,this.ctx.currentTime,.025);
     approach(this.engineBus.gain,settings.engine*this.perspectiveGain,this.ctx.currentTime,.025);
