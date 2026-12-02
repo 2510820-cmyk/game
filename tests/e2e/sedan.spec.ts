@@ -107,10 +107,11 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect(frames.some(f=>f.effects["effects/brake"]>.001)).toBe(true);
   expect(frames.some(f=>f.speed < -.32 && f.effects["effects/brake"]>.001)).toBe(true);
   expect(frames.some(f=>f.speed > 5 && f.effects["effects/brake"]>.001 && f.effects["effects/scrub"]>.005)).toBe(true);
+  expect(frames.some(f=>f.effects["effects/road"]>.01 && f.city["city/rooftop"]>.02 && f.engineLoops===4)).toBe(true);
   const starts=await page.evaluate(()=>window.audioProbe.starts);
   expect(starts.some(event=>event.clip==="effects/shift")).toBe(true);
   expect(starts.filter(event=>event.clip==="effects/horn")).toHaveLength(2);
-  expect(frames.every(f=>f.allLoops<=9)).toBe(true);
+  expect(frames.every(f=>f.vehicleLoops<=9 && f.allLoops<=12 && Object.keys(f.city).length<=3)).toBe(true);
   await writeFile(info.outputPath("audio-events.json"),JSON.stringify(starts));
   expect(frames.every(f=>f.graphs===1 && f.oscillators===1 && f.engineLoops===4)).toBe(true);
   expect(errors).toEqual([]);

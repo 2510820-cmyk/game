@@ -39,7 +39,7 @@ for (const [gap,clip,min,max] of [[.09,"tap",160,1000],[1.7,"bump",1000,4500],[2
     await writeFile(info.outputPath("wall-strike.json"),JSON.stringify({gap,impulse,shots:await shots()}));
     expect(impulse).toBeGreaterThanOrEqual(min);
     expect(impulse).toBeLessThan(max);
-    await expect.poll(shots).toEqual([{clip:"effects/"+clip,time:expect.any(Number),gain:expect.closeTo(.17+.48*Math.min(1,impulse/11000),3)}]);
+    await expect.poll(shots).toEqual([{clip:"effects/"+clip,time:expect.any(Number),rate:1,gain:expect.closeTo(.17+.48*Math.min(1,impulse/11000),3)}]);
     // Count published physics samples while the accelerator remains held into the wall.
     await canvas.evaluate(el=>new Promise<void>(resolve=>{
       let frames=0;

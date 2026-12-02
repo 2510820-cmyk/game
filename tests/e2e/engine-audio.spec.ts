@@ -5,6 +5,8 @@ test("keeps the sedan playable with missing recordings, restores mixer settings 
   await observeEngine(page);
   await page.route("**/audio/sedan/*.wav",route=>route.abort());
   await page.route("**/audio/effects/*.wav",route=>route.abort());
+  await page.route("**/audio/city/*.ogg",route=>route.abort());
+  await page.route("**/audio/steps/*.ogg",route=>route.abort());
   await page.goto("./?mode=vehicle-trial&quality=mobile");
   const start=page.locator("#enter-world");
   await expect(start).toBeEnabled({timeout:95000});
