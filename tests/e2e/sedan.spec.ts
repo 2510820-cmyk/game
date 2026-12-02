@@ -82,6 +82,13 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
     await page.keyboard.up("a");
     await page.keyboard.up("s");
   }
+  // Compare a low-speed service stop with the preceding forward emergency stop.
+  await page.keyboard.down("s");
+  await expect.poll(()=>readNumber("data-car-speed"),{timeout:30000}).toBeLessThan(-3);
+  await page.keyboard.up("s");
+  await page.keyboard.down("Space");
+  await expect.poll(()=>readNumber("data-car-speed"),{timeout:30000}).toBeGreaterThan(-.16);
+  await page.keyboard.up("Space");
   const audio=Buffer.from(await page.evaluate(()=>window.audioProbe.finish()),"base64");
   await writeFile(info.outputPath("sedan-drive.webm"),audio);
   const pcm=await page.evaluate(()=>window.audioProbe.pcm);
@@ -95,6 +102,8 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect(Math.max(...frames.map(f=>f.peak))).toBeLessThan(.99);
   expect(frames.some(f=>f.speed>4 && f.effects["effects/road"]>.01 && f.effects["effects/wind"]>.001)).toBe(true);
   expect(frames.some(f=>f.effects["effects/brake"]>.001)).toBe(true);
+  expect(frames.some(f=>f.speed < -.32 && f.effects["effects/brake"]>.001)).toBe(true);
+  expect(frames.some(f=>f.speed > 5 && f.effects["effects/brake"]>.001 && f.effects["effects/scrub"]>.005)).toBe(true);
   const starts=await page.evaluate(()=>window.audioProbe.starts);
   expect(starts.some(event=>event.clip==="effects/shift")).toBe(true);
   expect(starts.filter(event=>event.clip==="effects/horn")).toHaveLength(2);
@@ -107,5 +116,8 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   const stopped = await x();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   expect(await x()).toBe(stopped);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide")));
+  await expect.poll(async()=>(await engineFrame(page)).state).toBe("closed");
+  expect(await engineFrame(page)).toMatchObject({connectedNodes:0,allLoops:0,oscillators:0});
   expect(errors).toEqual([]);
 });

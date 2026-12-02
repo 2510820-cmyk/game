@@ -21,6 +21,7 @@ export class GameAudio {
   private effectsBus?: GainNode;
   private readonly requests=new AbortController();
   private readonly events=new AbortController();
+  private loadTimer?:number;
   private suspendTimer?:number;
   private loaded=false;
   private active=false;
@@ -76,7 +77,7 @@ export class GameAudio {
 
   private async load(ctx:AudioContext) {
     const names=[...this.profile.layers.map(layer=>layer.name),"start","stop"];
-    const timeout=window.setTimeout(()=>this.requests.abort(),8000);
+    this.loadTimer=window.setTimeout(()=>this.requests.abort(),8000);
     const fetchClip = async (directory:string, name:string) => {
       try {
         const response=await fetch(import.meta.env.BASE_URL+directory+name+".wav",{signal:this.requests.signal});
@@ -89,7 +90,7 @@ export class GameAudio {
     await Promise.all(names.map(name=>fetchClip(this.profile.directory,name)));
     this.loaded=!this.disposed;
     await effects;
-    clearTimeout(timeout);
+    clearTimeout(this.loadTimer);
   }
 
   setSettings(settings:AudioSettings) {
@@ -177,13 +178,17 @@ export class GameAudio {
   dispose() {
     if (this.disposed) return;
     this.disposed=true; this.active=false;
+    clearTimeout(this.loadTimer);
     clearTimeout(this.suspendTimer);
     this.requests.abort();
     this.events.abort();
-    this.effects?.clear(); this.effectsBus?.disconnect();
+    this.effects?.clear(); this.effects=undefined;
+    this.effectsBus?.disconnect(); this.effectsBus=undefined;
     this.voice?.dispose(); this.voice=undefined;
     this.filter?.disconnect(); this.panner?.disconnect(); this.engineBus?.disconnect(); this.master?.disconnect();
     this.buffers.clear();
     if (this.ctx && this.ctx.state!=="closed") void this.ctx.close().catch(()=>{});
+    this.ctx=undefined; this.master=undefined; this.engineBus=undefined;
+    this.filter=undefined; this.panner=undefined;
   }
 }

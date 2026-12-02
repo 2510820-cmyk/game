@@ -1,3 +1,4 @@
+import { RoadSound } from "../src/audio/RoadSound";
 import { readFile } from "node:fs/promises";
 import HavokPhysics from "@babylonjs/havok";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
@@ -116,4 +117,33 @@ it("advances the same physical distance at different rendering frame rates", asy
   expect(outcomes[0][0]).toBeGreaterThan(6);
   expect(outcomes[0][0]).toBeCloseTo(outcomes[1][0], 3);
   expect(outcomes[0][1]).toBeCloseTo(outcomes[1][1], 3);
+});
+
+it("drives normal and grip-limited brake audio from measured Havok deceleration", async () => {
+  const runs = [];
+  for (const pedal of [.25, 1]) {
+    const peaks = { deceleration: 0, saturation: 0, brake: 0, scrub: 0 };
+    await withSedan((sedan, _, advance) => {
+      advance(1, parking);
+      advance(3, forward);
+      const road = new RoadSound();
+      for (let step = 0; step < 60; step++) {
+        advance(PHYSICS_STEP, { throttle: 0, steering: 0, brake: pedal });
+        const t = sedan.telemetry;
+        road.update(t, "asphalt");
+        peaks.deceleration = Math.max(peaks.deceleration, t.deceleration);
+        peaks.saturation = Math.max(peaks.saturation, t.brakeSaturation);
+        peaks.brake = Math.max(peaks.brake, road.brake);
+        peaks.scrub = Math.max(peaks.scrub, road.scrub);
+      }
+    });
+    runs.push(peaks);
+  }
+  const [service, hard] = runs;
+  expect(service.brake).toBeGreaterThan(0);
+  expect(service.scrub).toBe(0);
+  expect(hard.deceleration).toBeGreaterThan(service.deceleration);
+  expect(hard.brake).toBeGreaterThan(service.brake);
+  expect(hard.saturation).toBeGreaterThan(.4);
+  expect(hard.scrub).toBeGreaterThan(.3);
 });

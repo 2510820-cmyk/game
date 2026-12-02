@@ -1,3 +1,4 @@
+import {readFile} from "node:fs/promises";
 import type {Page} from "@playwright/test";
 
 interface Frame {
@@ -13,7 +14,8 @@ declare global {
 
 // Test-only tap at the real destination. The production graph has no recorder, analyser or debug timers.
 export async function observeEngine(page:Page) {
-  await page.addInitScript(()=>{
+  const meterSource = await readFile("tests/e2e/master-meter.worklet.js","utf8");
+  await page.addInitScript((meterSource:string)=>{
     let ctx:AudioContext|undefined, analyser:AnalyserNode|undefined, master:AudioNode|undefined;
     let filter:BiquadFilterNode|undefined, panner:PannerNode|undefined;
     let graphs=0, recorder:MediaRecorder|undefined;
@@ -106,24 +108,7 @@ export async function observeEngine(page:Page) {
       async record() {
         // Measure consecutive render quanta before encoding. The worklet emits silence
         // to the recorder input, which already receives the original master signal.
-        const code = `class Meter extends AudioWorkletProcessor {
-          constructor() {
-            super(); this.reset(); this.done=false;
-            this.port.onmessage=()=>{this.emit(); this.port.postMessage(null); this.done=true;};
-          }
-          reset(){this.samples=0;this.energy=0;this.peak=0;this.clips=0;}
-          emit(){if(this.samples)this.port.postMessage({samples:this.samples,energy:this.energy,peak:this.peak,clips:this.clips});this.reset();}
-          process(inputs){
-            if(this.done)return false;
-            for(const channel of inputs[0])for(const v of channel){
-              this.samples++;this.energy+=v*v;this.peak=Math.max(this.peak,Math.abs(v));
-              if(Math.abs(v)>=1)this.clips++;
-            }
-            if(this.samples>=sampleRate/5)this.emit();
-            return true;
-          }
-        } registerProcessor("master-meter",Meter);`;
-        const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+        const url=URL.createObjectURL(new Blob([meterSource],{type:"text/javascript"}));
         try { await ctx!.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
         meter=new AudioWorkletNode(ctx!,"master-meter",{channelCount:2,channelCountMode:"explicit"});
         meter.port.onmessage=e=>{if(e.data) pcm.push(e.data);};
@@ -153,6 +138,6 @@ export async function observeEngine(page:Page) {
         });
       },
     };
-  });
+  },meterSource);
 }
 export const engineFrame=(page:Page)=>page.evaluate(()=>window.audioProbe.read());
