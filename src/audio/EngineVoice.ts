@@ -8,6 +8,8 @@ export function approach(param:AudioParam, target:number, now:number, time=.045)
   param.setTargetAtTime(target,now,time);
 }
 
+const rateFor = (rpm:number, reference:number) => Math.max(.40,Math.min(2.6,rpm/reference));
+
 /** Sources stay phase-continuous across shifts and camera changes. One voice per audible car. */
 export class EngineVoice {
   private readonly mix=new EngineMix();
@@ -19,7 +21,7 @@ export class EngineVoice {
   private readonly transientLevel:GainNode;
 
   constructor(private readonly ctx:AudioContext, output:AudioNode, private readonly profile:EngineProfile,
-    private readonly buffers:ReadonlyMap<Clip,AudioBuffer>) {
+    private readonly buffers:ReadonlyMap<Clip,AudioBuffer>, initial:VehicleTelemetry) {
     this.running=ctx.createGain();
     this.running.gain.value=0;
     this.running.connect(output);
@@ -31,6 +33,7 @@ export class EngineVoice {
     this.bodyLevel.connect(this.running);
     this.body=ctx.createOscillator();
     this.body.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(7),Float32Array.of(0,1,.45,.22,.13,.07,.025)));
+    this.body.frequency.value=initial.rpm*profile.cylinders/120;
     this.body.connect(this.bodyLevel);
     this.body.start();
     for (const layer of profile.layers) {
@@ -40,6 +43,7 @@ export class EngineVoice {
       level.gain.value=0;
       source.buffer=buffer;
       source.loop=true;
+      source.playbackRate.value=rateFor(initial.rpm,layer.referenceRpm);
       source.connect(level).connect(this.running);
       source.start();
       this.layers.push({...layer,source,level});
@@ -76,7 +80,7 @@ export class EngineVoice {
     approach(this.body.frequency,this.mix.firingHz,now);
     approach(this.bodyLevel.gain,this.mix.bodyGain*(this.layers.length ? 1 : 2.4),now);
     for(const {source,level,name,referenceRpm} of this.layers) {
-      approach(source.playbackRate,Math.max(.40,Math.min(2.6,t.rpm/referenceRpm)),now);
+      approach(source.playbackRate,rateFor(t.rpm,referenceRpm),now);
       approach(level.gain,this.mix.gain[name],now,.065);
     }
   }

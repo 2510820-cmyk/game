@@ -120,7 +120,7 @@ export class GameAudio {
       return;
     }
     if (!this.voice && this.ignition) {
-      this.voice=new EngineVoice(ctx,this.filter!,this.profile,this.buffers);
+      this.voice=new EngineVoice(ctx,this.filter!,this.profile,this.buffers,t);
       this.voice.ignition(true,startSound);
     } else if (startSound) this.voice?.ignition(true,true);
     if (!this.voice) return;
