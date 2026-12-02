@@ -21,7 +21,7 @@ export class EngineVoice {
   private readonly transientLevel:GainNode;
 
   constructor(private readonly ctx:AudioContext, output:AudioNode, private readonly profile:EngineProfile,
-    private readonly buffers:ReadonlyMap<Clip,AudioBuffer>, initial:VehicleTelemetry) {
+    private readonly buffers:Pick<ReadonlyMap<Clip,AudioBuffer>, "get">, initial:VehicleTelemetry) {
     this.running=ctx.createGain();
     this.running.gain.value=0;
     this.running.connect(output);

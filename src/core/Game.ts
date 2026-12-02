@@ -1,4 +1,5 @@
 import { bindAudioSettings } from "../audio/AudioSettings";
+import { RoadSurface } from "../audio/RoadSound";
 import { GameAudio } from "../audio/GameAudio";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -122,6 +123,7 @@ export class Game {
     const vehicle = this.vehicle;
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
     const world = this.world;
+    const surface = new RoadSurface(world.chunks.loadedData, manifest.chunkSize);
     this.interaction = new VehicleInteraction(vehicle, explorer, world.chunks, bounds, driving);
     const interaction = this.interaction;
     const cycle = () => {
@@ -201,7 +203,11 @@ export class Game {
         if (input.consumePress("KeyF")) this.interact();
         const previousState = interaction.state;
         interaction.update(dt);
-        if (previousState !== interaction.state) { this.clearInputs(); this.updateControls(); }
+        if (previousState !== interaction.state) {
+          if ((previousState === "EnteringVehicle" && interaction.state === "Driving") ||
+              (previousState === "ExitingVehicle" && interaction.state === "OnFoot")) this.audio.door();
+          this.clearInputs(); this.updateControls();
+        }
         const car = vehicle.car;
         const p = car.root.position, v = car.velocity;
         const ready = world.chunks.readyAt(p.x, p.z) &&
@@ -225,7 +231,7 @@ export class Game {
         } else if (interaction.state === "OnFoot") {
           explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
         }
-        this.audio.update(car.telemetry,explorer.camera,this.seated,interaction.camera.mode);
+        this.audio.update(car.telemetry,explorer.camera,this.seated,interaction.camera.mode,surface.at(p.x,p.z));
         this.updateAvatar(dt);
       }
       const { position, rotation } = explorer.camera;

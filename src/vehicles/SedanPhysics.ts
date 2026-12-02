@@ -89,9 +89,11 @@ export class SedanPhysics {
   private disposed = false;
   private readonly sample = { x:0,y:0,z:0,yaw:0, horizontalSpeed:0,forwardSpeed:0,kmh:0,
     rpm:Number(config.idleRpm),gear:"N",shifting:false,throttle:0,brake:0,steer:0,load:0,slip:0,
-    deceleration:0,brakeSaturation:0,grounded:0,impactSerial:0,impactImpulse:0,wheels:this.wheels };
+    deceleration:0,brakeSaturation:0,grounded:0,impactSerial:0,impactImpulse:0,impactTarget:"other" as VehicleTelemetry["impactTarget"],wheels:this.wheels };
   get telemetry(): VehicleTelemetry { return this.sample; }
-  private impactCooldown = 0;
+  private clock = 0;
+  private lastImpact = -Infinity;
+  private readonly contacts = new WeakMap<object, number>();
   private readonly collisionObserver;
 
   constructor(private readonly world: PhysicsWorld, spawn: Vector3, yaw: number) {
@@ -106,10 +108,20 @@ export class SedanPhysics {
     this.query = { ignoreBody: this.chassis.body, shouldHitTriggers: false };
     this.chassis.body.setCollisionCallbackEnabled(true);
     this.collisionObserver = this.chassis.body.getCollisionObservable().add(event => {
-      if (event.type !== "COLLISION_STARTED" || event.impulse < 100 || this.impactCooldown > 0) return;
+      const other = event.collidedAgainst;
+      const name = other.transformNode.name;
+      if (name === "district-road-foundation") return;
+      const previous = this.contacts.get(other) ?? -Infinity;
+      this.contacts.set(other, this.clock);
+      if (event.type !== "COLLISION_STARTED" || event.impulse < 100 ||
+          this.clock - previous < .35 || this.clock - this.lastImpact < .16) return;
+      this.lastImpact = this.clock;
+      this.sample.impactTarget = name.startsWith("vehicle-building-walls/") ? "building"
+        : name.startsWith("vehicle-obstacle/traffic/") ? "parked-car"
+        : name.startsWith("vehicle-boundary-") ? "boundary" : name.startsWith("vehicle-obstacle/") ? "fixture" : "other";
       this.sample.impactImpulse = event.impulse;
       this.sample.impactSerial++;
-      this.impactCooldown = .16;
+
     });
     this.afterStep();
   }
@@ -138,7 +150,7 @@ export class SedanPhysics {
     this.sample.steer = this.input.steering;
     this.sample.slip = 0;
     this.sample.brakeSaturation = 0;
-    this.impactCooldown = Math.max(0, this.impactCooldown - PHYSICS_STEP);
+    this.clock += PHYSICS_STEP;
     this.chassis.body.getAngularVelocityToRef(this.angularVelocity);
     this.groundedWheels = 0;
     for (let i = 0; i < wheels.length; i++) this.applyWheel(i, driveForce, brake);

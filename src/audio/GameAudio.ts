@@ -1,6 +1,8 @@
+import { effectClips, VehicleEffects } from "./VehicleEffects";
+import type { Pavement } from "./RoadSound";
 import type { VehicleTelemetry } from "../vehicles/VehicleTelemetry";
 import type { VehicleView } from "../camera/VehicleCamera";
-import { sedanSound, type EngineProfile, type Clip } from "./EngineProfile";
+import { sedanSound, type EngineProfile } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
 export interface AudioSettings { master:number; engine:number; muted:boolean }
@@ -14,7 +16,9 @@ export class GameAudio {
   private filter?:BiquadFilterNode;
   private panner?:PannerNode;
   private voice?:EngineVoice;
-  private readonly buffers=new Map<Clip,AudioBuffer>();
+  private readonly buffers=new Map<string,AudioBuffer>();
+  private effects?: VehicleEffects;
+  private effectsBus?: GainNode;
   private readonly requests=new AbortController();
   private suspendTimer?:number;
   private loaded=false;
@@ -48,7 +52,11 @@ export class GameAudio {
         this.panner.panningModel="HRTF";
         this.panner.distanceModel="inverse";
         this.panner.refDistance=3.2; this.panner.rolloffFactor=.72;
-        this.filter.connect(this.panner).connect(this.engineBus).connect(this.master).connect(ctx.destination);
+        this.effectsBus=ctx.createGain();
+        this.effects=new VehicleEffects(ctx,this.effectsBus,this.buffers);
+        this.engineBus.connect(this.filter);
+        this.effectsBus.connect(this.filter);
+        this.filter.connect(this.panner).connect(this.master).connect(ctx.destination);
         void this.load(ctx);
       }
       void this.ctx.resume().catch(()=>{ /* A subsequent user gesture can retry. */ });
@@ -63,18 +71,21 @@ export class GameAudio {
   }
 
   private async load(ctx:AudioContext) {
-    const names:Clip[]=[...this.profile.layers.map(layer=>layer.name),"start","stop"];
+    const names=[...this.profile.layers.map(layer=>layer.name),"start","stop"];
     const timeout=window.setTimeout(()=>this.requests.abort(),8000);
-    await Promise.all(names.map(async name=>{
+    const fetchClip = async (directory:string, name:string) => {
       try {
-        const response=await fetch(import.meta.env.BASE_URL+this.profile.directory+name+".wav",{signal:this.requests.signal});
+        const response=await fetch(import.meta.env.BASE_URL+directory+name+".wav",{signal:this.requests.signal});
         if (!response.ok) return;
         const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
         if (!this.disposed) this.buffers.set(name,buffer);
       } catch { /* Missing recordings leave the other layers and firing-order synthesis available. */ }
-    }));
-    clearTimeout(timeout);
+    };
+    const effects=Promise.all(effectClips.map(name=>fetchClip("audio/effects/",name)));
+    await Promise.all(names.map(name=>fetchClip(this.profile.directory,name)));
     this.loaded=!this.disposed;
+    await effects;
+    clearTimeout(timeout);
   }
 
   setSettings(settings:AudioSettings) {
@@ -84,7 +95,12 @@ export class GameAudio {
     approach(this.engineBus.gain,settings.engine*this.perspectiveGain,this.ctx.currentTime,.025);
   }
 
+  door() {
+    if (this.active && this.ctx?.state === "running") this.effects?.door();
+  }
+
   pause() {
+    this.effects?.clear();
     this.active=false;
     this.setSettings(this.settings);
     clearTimeout(this.suspendTimer);
@@ -93,7 +109,7 @@ export class GameAudio {
     },110);
   }
 
-  update(t:VehicleTelemetry, camera:Listener, seated:boolean, view:VehicleView) {
+  update(t:VehicleTelemetry, camera:Listener, seated:boolean, view:VehicleView, surface:Pavement) {
     const ctx=this.ctx;
     if (!ctx || !this.active || !this.loaded || ctx.state!=="running") return;
     const now=ctx.currentTime;
@@ -117,10 +133,11 @@ export class GameAudio {
     const distance=Math.hypot(dx,dy,dz);
     if (distance>(this.voice ? 90 : 80) || (!this.ignition && now>=this.releaseAt)) {
       this.voice?.dispose(); this.voice=undefined;
+      this.effects?.clear();
       return;
     }
     if (!this.voice && this.ignition) {
-      this.voice=new EngineVoice(ctx,this.filter!,this.profile,this.buffers,t);
+      this.voice=new EngineVoice(ctx,this.engineBus!,this.profile,this.buffers,t);
       this.voice.ignition(true,startSound);
     } else if (startSound) this.voice?.ignition(true,true);
     if (!this.voice) return;
@@ -142,6 +159,8 @@ export class GameAudio {
     } else p.setPosition(px,py,pz);
     this.perspectiveGain=cabin ? .37 : 1;
     approach(this.engineBus!.gain,this.settings.engine*this.perspectiveGain,now,.12);
+    approach(this.effectsBus!.gain,this.perspectiveGain,now,.12);
+    this.effects?.update(t,surface,seated);
     this.voice.update(t);
   }
 
@@ -150,6 +169,7 @@ export class GameAudio {
     this.disposed=true; this.active=false;
     clearTimeout(this.suspendTimer);
     this.requests.abort();
+    this.effects?.clear(); this.effectsBus?.disconnect();
     this.voice?.dispose(); this.voice=undefined;
     this.filter?.disconnect(); this.panner?.disconnect(); this.engineBus?.disconnect(); this.master?.disconnect();
     this.buffers.clear();

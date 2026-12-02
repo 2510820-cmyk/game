@@ -9,6 +9,7 @@ export interface VehicleTelemetry {
   /** Filtered horizontal deceleration in m/s² and estimated brake demand beyond available grip. */
   readonly deceleration: number; readonly brakeSaturation: number;
   readonly grounded: number; readonly impactSerial: number; readonly impactImpulse: number;
+  readonly impactTarget: "building" | "parked-car" | "boundary" | "fixture" | "other";
   readonly wheels: ReadonlyArray<{readonly grounded:boolean; readonly radiansPerSecond:number}>;
 }
 export function dashboardSpeed(horizontalMps:number) {
