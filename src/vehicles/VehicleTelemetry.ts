@@ -6,6 +6,8 @@ export interface VehicleTelemetry {
   readonly throttle: number; readonly brake: number; readonly steer: number;
   /** Delivered torque fraction and lateral contact speed normalized to the tire's travel speed. */
   readonly load: number; readonly slip: number;
+  /** Filtered horizontal deceleration in m/s² and estimated brake demand beyond available grip. */
+  readonly deceleration: number; readonly brakeSaturation: number;
   readonly grounded: number; readonly impactSerial: number; readonly impactImpulse: number;
   readonly wheels: ReadonlyArray<{readonly grounded:boolean; readonly radiansPerSecond:number}>;
 }
