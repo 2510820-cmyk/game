@@ -12,7 +12,7 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect((await engineFrame(page)).state).toBe("uninitialized");
   await page.locator("#enter-world").click();
   await expect.poll(async()=>(await engineFrame(page)).rms,{timeout:20000}).toBeGreaterThan(.002);
-  await expect.poll(async()=>(await engineFrame(page)).loops).toBe(4);
+  await expect.poll(async()=>(await engineFrame(page)).engineLoops).toBe(4);
   await page.evaluate(()=>window.audioProbe.record());
   const readNumber = async (key: string) => Number(await canvas.getAttribute(key));
   const x = async () => Number((await canvas.getAttribute("data-position"))?.split(",")[0]);
@@ -22,6 +22,16 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect(await x()).toBeGreaterThan(0);
   const idleStart=(await engineFrame(page)).time;
   await expect.poll(async()=>(await engineFrame(page)).time-idleStart,{timeout:15000}).toBeGreaterThan(1.6);
+  await page.keyboard.down("d");
+  await expect.poll(()=>readNumber("data-car-steering")).toBeGreaterThan(.25);
+  expect((await engineFrame(page)).effects).toEqual({});
+  await page.keyboard.up("d");
+  await page.keyboard.down("h");
+  await expect.poll(async()=>(await engineFrame(page)).effects["effects/horn"] ?? 0).toBeGreaterThan(.1);
+  const hornAt=(await engineFrame(page)).time;
+  await expect.poll(async()=>(await engineFrame(page)).time-hornAt).toBeGreaterThan(.7);
+  await page.keyboard.up("h");
+  await expect.poll(async()=>(await engineFrame(page)).effects).not.toHaveProperty("effects/horn");
   await page.keyboard.down("w");
   try {
     await expect.poll(() => readNumber("data-car-speed"), { timeout: 30_000 }).toBeGreaterThan(1);
@@ -77,7 +87,13 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect(frames.some(f=>f.gear==="2" && f.rms>.001)).toBe(true);
   expect(Math.max(...frames.map(f=>f.firingHz))).toBeGreaterThan(80);
   expect(Math.max(...frames.map(f=>f.peak))).toBeLessThan(.99);
-  expect(frames.every(f=>f.graphs===1 && f.oscillators===1 && f.loops===4)).toBe(true);
+  expect(frames.some(f=>f.speed>4 && f.effects["effects/road"]>.01 && f.effects["effects/wind"]>.001)).toBe(true);
+  expect(frames.some(f=>f.effects["effects/brake"]>.001)).toBe(true);
+  const starts=await page.evaluate(()=>window.audioProbe.starts);
+  expect(starts.some(event=>event.clip==="effects/shift")).toBe(true);
+  expect(frames.every(f=>f.allLoops<=9)).toBe(true);
+  await writeFile(info.outputPath("audio-events.json"),JSON.stringify(starts));
+  expect(frames.every(f=>f.graphs===1 && f.oscillators===1 && f.engineLoops===4)).toBe(true);
   await page.screenshot({ path: info.outputPath("2.2-sedan.jpg"), quality: 89 });
   await page.keyboard.press("Escape");
   await expect(page.locator("#enter-world")).toBeVisible();

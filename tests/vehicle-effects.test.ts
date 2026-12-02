@@ -5,7 +5,7 @@ import { readAudioSettings } from "../src/audio/AudioSettings";
 import { sedanConfig } from "../src/vehicles/SedanConfig";
 import type { VehicleTelemetry } from "../src/vehicles/VehicleTelemetry";
 import type { ChunkData } from "../src/world/types";
-import southwest from "../public/world/chunks/-1_-1.json";
+import { readFileSync } from "node:fs";
 
 function sample(speed: number, extra: Partial<VehicleTelemetry> = {}): VehicleTelemetry {
   return {
@@ -61,9 +61,10 @@ it("selects three impact intensities and ignores subthreshold contact",()=>{
 });
 
 it("invalidates the surface when a streamed OSM chunk unloads under the same point",()=>{
-  const chunk=southwest as ChunkData;
+  const chunk: ChunkData = JSON.parse(readFileSync(new URL("../public/world/chunks/-1_-1.json",import.meta.url),"utf8"));
   const road=chunk.roads.find(r=>r.surface==="asphalt")!;
-  const [x,z]=road.points[0];
+  const [a,b]=road.points;
+  const x=(a[0]+b[0])/2, z=(a[1]+b[1])/2;
   const cache=new Map([[chunk.id,chunk]]);
   const surface=new RoadSurface(cache,128);
   expect(surface.at(x,z)).toBe("asphalt");

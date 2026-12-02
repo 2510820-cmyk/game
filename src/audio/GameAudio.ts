@@ -20,6 +20,7 @@ export class GameAudio {
   private effects?: VehicleEffects;
   private effectsBus?: GainNode;
   private readonly requests=new AbortController();
+  private readonly events=new AbortController();
   private suspendTimer?:number;
   private loaded=false;
   private active=false;
@@ -55,7 +56,7 @@ export class GameAudio {
         this.effectsBus=ctx.createGain();
         ctx.addEventListener("statechange", () => {
           if (ctx.state !== "running") this.effects?.clear();
-        }, {signal:this.requests.signal});
+        }, {signal:this.events.signal});
         this.effects=new VehicleEffects(ctx,this.effectsBus,this.buffers);
         this.engineBus.connect(this.filter);
         this.effectsBus.connect(this.filter);
@@ -178,6 +179,7 @@ export class GameAudio {
     this.disposed=true; this.active=false;
     clearTimeout(this.suspendTimer);
     this.requests.abort();
+    this.events.abort();
     this.effects?.clear(); this.effectsBus?.disconnect();
     this.voice?.dispose(); this.voice=undefined;
     this.filter?.disconnect(); this.panner?.disconnect(); this.engineBus?.disconnect(); this.master?.disconnect();

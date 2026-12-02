@@ -3,11 +3,11 @@ import type {Page} from "@playwright/test";
 interface Frame {
   state:string; time:number; rms:number; peak:number; spectrumHz:number;
   rpm:number; gear:string; speed:number; firingHz:number; cutoff:number; panX:number;
-  loops:number; oscillators:number; graphs:number; sampleRate:number;
+  engineLoops:number; allLoops:number; connectedNodes:number; effects:Record<string,number>; oscillators:number; graphs:number; sampleRate:number;
 }
 declare global {
   interface Window {
-    audioProbe:{read:()=>Frame; record:()=>void; finish:()=>Promise<string>; history:Frame[]};
+    audioProbe:{read:()=>Frame; record:()=>void; finish:()=>Promise<string>; history:Frame[]; starts:{clip:string; time:number; gain:number}[]};
   }
 }
 
@@ -18,10 +18,38 @@ export async function observeEngine(page:Page) {
     let filter:BiquadFilterNode|undefined, panner:PannerNode|undefined;
     let graphs=0, recorder:MediaRecorder|undefined;
     const active=new Set<AudioNode>();
+    const names=new WeakMap<AudioBuffer,string>();
+    const files=new WeakMap<ArrayBuffer,string>();
+    const levels=new WeakMap<AudioNode,GainNode>();
+    const connected=new Set<AudioNode>();
+    const starts:{clip:string;time:number;gain:number}[]=[];
+    const readBuffer=Response.prototype.arrayBuffer;
+    Response.prototype.arrayBuffer=async function() {
+      const bytes=await readBuffer.call(this);
+      const file=this.url.match(/\/audio\/(sedan|effects)\/([^/]+)\.wav$/);
+      if (file) files.set(bytes,file[1]+"/"+file[2]);
+      return bytes;
+    };
+    const decode=BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData=function(bytes,...callbacks) {
+      const name=files.get(bytes);
+      return decode.call(this,bytes,...callbacks).then(buffer=>{
+        if (name) names.set(buffer,name);
+        return buffer;
+      });
+    };
+    const clipName=(source:AudioBufferSourceNode)=>source.buffer && names.get(source.buffer) || "fallback";
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args) {
+      starts.push({clip:clipName(this),time:args[0] || this.context.currentTime,gain:levels.get(this)?.gain.value ?? 0});
+      return start.apply(this,args);
+    };
     const original=AudioNode.prototype.connect;
     const disconnect=AudioNode.prototype.disconnect;
     AudioNode.prototype.connect=function(this:AudioNode,...args:unknown[]) {
       const target=args[0];
+      connected.add(this);
+      if (target instanceof GainNode) levels.set(this,target);
       if (this instanceof BiquadFilterNode && target instanceof PannerNode) {filter=this;panner=target;}
       if (this instanceof OscillatorNode || this instanceof AudioBufferSourceNode) {
         active.add(this);
@@ -35,29 +63,35 @@ export async function observeEngine(page:Page) {
       return Reflect.apply(original,this,args);
     } as typeof original;
     AudioNode.prototype.disconnect=function(this:AudioNode,...args:unknown[]) {
-      if (!args.length) active.delete(this);
+      if (!args.length) {active.delete(this);connected.delete(this);}
       return Reflect.apply(disconnect,this,args);
     };
     const samples=new Float32Array(4096), spectrum=new Float32Array(2048);
     const read=():Frame=>{
       analyser?.getFloatTimeDomainData(samples); analyser?.getFloatFrequencyData(spectrum);
-      let energy=0,peak=0,strongest=2, loops=0, oscillators=0, firingHz=0;
+      let energy=0,peak=0,strongest=2, engineLoops=0, allLoops=0, oscillators=0, firingHz=0;
       for(const v of samples) {energy+=v*v;peak=Math.max(peak,Math.abs(v));}
       for(let i=3;i<150;i++) if(spectrum[i]>spectrum[strongest]) strongest=i;
+      const effects:Record<string,number>={};
       for(const source of active) {
         if (source instanceof OscillatorNode) {oscillators++;firingHz=source.frequency.value;}
-        if (source instanceof AudioBufferSourceNode && source.loop) loops++;
+        if (source instanceof AudioBufferSourceNode && source.loop) {
+          allLoops++;
+          const clip=clipName(source);
+          if (clip.startsWith("sedan/")) engineLoops++;
+          else effects[clip]=levels.get(source)?.gain.value ?? 0;
+        }
       }
       const data=document.querySelector<HTMLCanvasElement>("#viewport")?.dataset;
       return {state:ctx?.state ?? "uninitialized",time:ctx?.currentTime ?? 0,rms:Math.sqrt(energy/samples.length),peak,
         spectrumHz:strongest*(ctx?.sampleRate ?? 0)/samples.length, rpm:Number(data?.carRpm),gear:data?.carGear ?? "",
         speed:Number(data?.carSpeed),firingHz,cutoff:filter?.frequency.value ?? 0,panX:panner?.positionX.value ?? 0,
-        loops,oscillators,graphs,sampleRate:ctx?.sampleRate ?? 0};
+        engineLoops,allLoops,connectedNodes:connected.size,effects,oscillators,graphs,sampleRate:ctx?.sampleRate ?? 0};
     };
     const history:Frame[]=[];
     let sink:MediaStreamAudioDestinationNode|undefined,timer:number|undefined;
     window.audioProbe={
-      read,history,
+      read,history,starts,
       record() {
         sink=ctx!.createMediaStreamDestination();
         master!.connect(sink);

@@ -348,6 +348,8 @@ export class Game {
       this.canvas.dataset.carWheels = String(car.groundedWheels);
       this.canvas.dataset.carSteering = car.steering.toFixed(3);
       this.canvas.dataset.carRpm = car.rpm.toFixed(0);
+      const { impactSerial, impactImpulse, impactTarget } = car.telemetry;
+      this.canvas.dataset.carImpact = [impactSerial,impactImpulse.toFixed(1),impactTarget].join(",");
     }
     this.canvas.dataset.position = [p.x, eyeY, p.z].map(axis => axis.toFixed(2)).join(",");
     this.canvas.dataset.camera = camera.position.asArray().map(axis => axis.toFixed(2)).join(",");
