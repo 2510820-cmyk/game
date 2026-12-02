@@ -1,10 +1,13 @@
 import {writeFile} from "node:fs/promises";
 import {observeEngine, engineFrame} from "./engine-probe";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const pageErrors = new WeakMap<Page, string[]>();
 
 test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses", async ({ page }, info) => {
   await observeEngine(page);
   const errors: string[] = [];
+  pageErrors.set(page, errors);
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("./?mode=vehicle-trial");
   const canvas = page.locator("#viewport");
@@ -110,6 +113,15 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect(frames.every(f=>f.allLoops<=9)).toBe(true);
   await writeFile(info.outputPath("audio-events.json"),JSON.stringify(starts));
   expect(frames.every(f=>f.graphs===1 && f.oscillators===1 && f.engineLoops===4)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+// Playwright gives teardown its own deadline. Keep the driving and PCM assertions
+// inside the original 180 s, then collect the WebGL screenshot and check disposal.
+test.afterEach(async ({ page }, info) => {
+  if (info.status !== "passed") return;
+  const canvas = page.locator("#viewport");
+  const x = async () => Number((await canvas.getAttribute("data-position"))?.split(",")[0]);
   await page.screenshot({ path: info.outputPath("2.2-sedan.jpg"), quality: 89 });
   await page.keyboard.press("Escape");
   await expect(page.locator("#enter-world")).toBeVisible();
@@ -119,5 +131,5 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pagehide")));
   await expect.poll(async()=>(await engineFrame(page)).state).toBe("closed");
   expect(await engineFrame(page)).toMatchObject({connectedNodes:0,allLoops:0,oscillators:0});
-  expect(errors).toEqual([]);
+  expect(pageErrors.get(page)).toEqual([]);
 });
