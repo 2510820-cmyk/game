@@ -1,12 +1,19 @@
+import {writeFile} from "node:fs/promises";
+import {observeEngine, engineFrame} from "./engine-probe";
 import { expect, test } from "@playwright/test";
 
 test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses", async ({ page }, info) => {
+  await observeEngine(page);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("./?mode=vehicle-trial");
   const canvas = page.locator("#viewport");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 95_000 });
+  expect((await engineFrame(page)).state).toBe("uninitialized");
   await page.locator("#enter-world").click();
+  await expect.poll(async()=>(await engineFrame(page)).rms,{timeout:20000}).toBeGreaterThan(.002);
+  await expect.poll(async()=>(await engineFrame(page)).loops).toBe(4);
+  await page.evaluate(()=>window.audioProbe.record());
   const readNumber = async (key: string) => Number(await canvas.getAttribute(key));
   const x = async () => Number((await canvas.getAttribute("data-position"))?.split(",")[0]);
 
@@ -27,6 +34,8 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   } finally {
     await page.keyboard.up("w");
   }
+  // Leave the pedal released until the coasting mix has reached the output.
+  await expect.poll(async()=>(await engineFrame(page)).rms,{timeout:15000}).toBeGreaterThan(.001);
   await page.keyboard.down("Space");
   try {
     await expect.poll(async () => Math.abs(await readNumber("data-car-speed")), { timeout: 35_000 }).toBeLessThan(.22);
@@ -49,6 +58,14 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
     await page.keyboard.up("a");
     await page.keyboard.up("s");
   }
+  const audio=Buffer.from(await page.evaluate(()=>window.audioProbe.finish()),"base64");
+  await writeFile(info.outputPath("sedan-drive.webm"),audio);
+  const frames=await page.evaluate(()=>window.audioProbe.history);
+  await writeFile(info.outputPath("engine-measurements.json"),JSON.stringify(frames));
+  expect(frames.some(f=>f.gear==="2" && f.rms>.001)).toBe(true);
+  expect(Math.max(...frames.map(f=>f.firingHz))).toBeGreaterThan(80);
+  expect(Math.max(...frames.map(f=>f.peak))).toBeLessThan(.99);
+  expect(frames.every(f=>f.graphs===1 && f.oscillators===1 && f.loops===4)).toBe(true);
   await page.screenshot({ path: info.outputPath("2.2-sedan.jpg"), quality: 89 });
   await page.keyboard.press("Escape");
   await expect(page.locator("#enter-world")).toBeVisible();

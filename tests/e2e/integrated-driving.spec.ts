@@ -1,3 +1,4 @@
+import {observeEngine,engineFrame} from "./engine-probe"
 import {observeMap,expectMapAtCar} from "./map-observer"
 import {expect,test,type Locator,type Page,type TestInfo} from '@playwright/test'
 
@@ -27,10 +28,12 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.setViewportSize({width:700,height:420})
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
+  await observeEngine(page)
   await observeMap(page)
   const canvas=await open(page)
   await expect(canvas).toHaveAttribute('data-player-state','OnFoot')
   await expect(page.locator("#dashboard")).toBeHidden()
+  await expect.poll(async()=>(await engineFrame(page)).rms,wait).toBeGreaterThan(.001)
   await shot(page,info,'approach')
   await page.keyboard.down('Shift');await page.keyboard.down('w')
   await expect(page.locator('#interact-hint')).toHaveText('[F] 차량 탑승',wait)
@@ -70,15 +73,18 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.keyboard.up('Space')
   await page.keyboard.press('c')
   await expect(canvas).toHaveAttribute('data-car-view','cabin',wait)
+  await expect.poll(async()=>(await engineFrame(page)).cutoff,wait).toBeLessThan(1400)
   await shot(page,info,'cabin')
   // At rest the map must keep the same chassis bearing through a camera change.
   const carHeading=await numberAttr(canvas,'car-yaw')
   await page.keyboard.press('c')
   await expect(canvas).toHaveAttribute('data-car-view','bonnet',wait)
+  await expect.poll(async()=>(await engineFrame(page)).cutoff,wait).toBeGreaterThan(5000)
   await shot(page,info,'bonnet')
   expect(await numberAttr(canvas,'car-yaw')).toBeCloseTo(carHeading,2)
   await page.keyboard.press('m')
   await expect(page.locator('#large-map')).toBeVisible()
+  await expect.poll(async()=>(await engineFrame(page)).state).toBe('suspended')
   await page.keyboard.press('Escape')
   await expect(page.locator('#large-map')).toBeHidden()
   await page.keyboard.press('c')
@@ -95,6 +101,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
     await expect(canvas).toHaveAttribute('data-car-view','chase',wait)
     await expect(canvas).toHaveAttribute('data-player-state','Driving',wait)
   }
+  expect(await engineFrame(page)).toMatchObject({graphs:1,oscillators:1,loops:4,state:'running'})
   expect(await canvas.getAttribute('data-car-id')).toBe(id)
   expect(await numberAttr(canvas,'car-bodies')).toBe(bodies)
   expect(await canvas.getAttribute('data-render-resources')).toBe(resources)
@@ -105,6 +112,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.keyboard.down('s')
   await expect(canvas).toHaveAttribute('data-gait','walk',wait)
   await page.keyboard.up('s')
+  await expect.poll(async()=>(await engineFrame(page)).loops,wait).toBe(0)
   expect(errors).toEqual([])
 })
 
@@ -112,6 +120,7 @@ test.describe('landscape touch driving',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:740,height:380}})
   test('boards from the sidewalk, drives with three fingers and releases captured controls',async({page},info)=>{
     test.setTimeout(process.env.CI ? 480000 : 360000)
+    await observeEngine(page)
     const canvas=await open(page)
     const cdp=await page.context().newCDPSession(page)
     const send=(type:'touchStart'|'touchMove'|'touchEnd'|'touchCancel',touchPoints: {id:number,x:number,y:number}[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -151,6 +160,7 @@ test.describe('landscape touch driving',()=>{
         const box=await control.boundingBox()
         expect(dashboard && box && (dashboard.y+dashboard.height<=box.y || dashboard.x>=box.x+box.width)).toBeTruthy()
       }
+      expect(await engineFrame(page)).toMatchObject({state:'running',graphs:1,loops:4})
       await shot(page,info,'mobile-wheel')
       await send('touchCancel',[])
       await expect.poll(state,wait).toBe('0.000,0,0')
