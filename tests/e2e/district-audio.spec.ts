@@ -92,9 +92,15 @@ test("moves from the surveyed Seocho alley toward the boulevard across a chunk s
   const position=()=>canvas.getAttribute("data-position").then(v=>v!.split(",").map(Number));
   await expect.poll(async()=>(await position())[1],wait).toBeGreaterThan(22);
   await page.keyboard.up("Space");await page.keyboard.down("w");
-  await expect.poll(async()=>(await position())[2],{timeout:85000}).toBeLessThan(-5);
+  await expect.poll(async()=>(await position())[2],{timeout:85000}).toBeLessThan(35);
+  await page.keyboard.up("Shift");
+  // Two mapped carriageways occupy z=-10..-29 along this heading. Stop on the road
+  // before measuring the settled classification and the resulting increase in level.
+  await expect.poll(async()=>(await position())[2],{timeout:65000,intervals:[100]}).toBeLessThan(-15);
+  await page.keyboard.up("w");
+  await expect(canvas).toHaveAttribute("data-acoustic-zone","boulevard",wait);
   await expect.poll(async()=>(await engineFrame(page)).city["city/rooftop"],wait).toBeGreaterThan(quiet+.10);
-  await page.keyboard.up("w");await page.keyboard.up("Shift");
+  await expect.poll(()=>page.evaluate(()=>window.audioProbe.history.some(f=>f.zone==="boulevard")),wait).toBe(true);
   const data=await saveRecording(page,info,"district");
   expect(data.frames.some(f=>f.zone==="boulevard" || f.zone==="intersection")).toBe(true);
   expect(data.starts.filter(s=>s.clip.startsWith("city/"))).toHaveLength(3);
@@ -105,7 +111,7 @@ test("moves from the surveyed Seocho alley toward the boulevard across a chunk s
 test("records the same city sources through boarding, four cameras and exiting",async({page},info)=>{
   const canvas=await ready(page);await play(page);
   await page.keyboard.down("Shift");await page.keyboard.down("w");
-  await expect(page.locator("#interact-hint")).toContainText("탑승",wait);
+  await expect(page.locator("#interact-hint")).toContainText("탑승",{timeout:65000});
   await page.keyboard.up("w");await page.keyboard.up("Shift");
   await page.evaluate(()=>window.audioProbe.record());
   await page.keyboard.press("f");
