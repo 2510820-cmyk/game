@@ -1,5 +1,13 @@
 # SEOUL: GANGNAM 개발 인수
 
+## 재개 지점 · Phase 2.4.4 완료
+
+개발 브랜치는 `phase-2-vehicle-gameplay`, 마지막 전체 검증 커밋은 `8f6eac9ac67aa45ce360407bb11bacfd55586790`이다. 이 커밋의 TypeScript·Vitest 41건·프로덕션 빌드·Chromium 14건이 성공했다. 기능과 검증 자료를 원격에 저장했다. 이후의 완료 문서 커밋은 같은 실행 코드와 테스트를 사용한다. 최신 원격 SHA는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. [성공한 CI](https://github.com/2510820-cmyk/game/actions/runs/46901435069) · [전체 명세](PHASE-2.4-SPEC.md) · [검증 결과와 제한](PROGRESS.md)
+
+**다음 작업은 사용자 승인 후 Phase 2.4.5 도시 환경음 및 공간 음향이다.** GameAudio의 컨텍스트·마스터와 일시정지/지도 수명주기를 재사용한다. 차량용 엔진 버스와 효과음 버스는 독립 음량을 유지한다. RoadSound·VehicleEffects·HornInput, 성공한 승하차 상태, 실제 Havok 접지 및 충격 데이터를 사용한다. [구조](ARCHITECTURE.md) · [에셋 라이선스](ASSETS.md) · [실제 녹음과 측정 자료](PERFORMANCE.md#phase-244-차량-효과음과-경적)
+
+재현 명령은 `npm ci`, `npm run typecheck`, `npm test`, `VITE_BASE_PATH=/game/ npm run build`, `VITE_BASE_PATH=/game/ npm run test:e2e`다. 실제 장치·사람의 청취·장시간 성능 평가는 별도로 남아 있다. Phase 2.3 [기존 체험판](https://seoul-gangnam-drive.safecarp256.chatgpt.site/)은 보존했다. 2.4.7에서 전체 체험판을 배포한다. 아래 항목들은 개발 중의 과거 체크포인트다.
+
 ## Phase 2.4.4-F · 최종 시운전 화면 저장
 
 `f329038`의 운전석·보닛 실음원 게인 검사는 로컬 단독과 원격 모두 통과했다. [전체 CI](https://github.com/2510820-cmyk/game/actions/runs/46896631555)에서 단위 41건, Chromium 13/14건 통과. 유일한 시간 초과는 모든 주행·PCM 단언이 끝나고 WebGL 스크린샷을 저장하던 중 발생했다(캡처 22.77초). 화면 저장·일시정지·종료 검사를 별도 수명주기 후처리로 옮겼다. 주행 180초와 수치 기준은 동일하다. 녹음·측정 원격 커밋은 `d88f721`, 노면 대조 자료는 `65ed13b`다.
