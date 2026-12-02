@@ -66,3 +66,17 @@ blender -b -t 2 --python-exit-code 1 --python scripts/optimize-assets/generate-d
 | stop.wav | Car_Engine_Turning_Off | 0.02–1.58 | 하차 시 엔진 종료 |
 
 24 kHz 모노 16비트 PCM으로 변환하고 DC·고역 잡음을 필터링했다. 루프는 앞뒤를 겹쳐 혼합하고 시동/종료 클립 가장자리에는 짧은 페이드를 넣었다. 멀티트랙 정속 RPM 실측 녹음은 후속 음질 개선 대상이다.
+
+## Phase 2.4.4 차량 효과음
+
+모든 파일은 `public/audio/effects/`의 24 kHz 모노 16비트 PCM이다. GGBotNet 녹음은 위와 같은 CC0 1.0 원본으로 상업 게임 내 수정·재배포가 가능하고 표시는 선택이다. 휴대전화 녹음의 대역폭과 차종 식별에는 한계가 있다.
+
+| 파일 | 출처 · 제작자 | 편집 · 게임 용도 |
+| --- | --- | --- |
+| door-open.wav, door-close.wav | GGBotNet, Car_Door_Open.ogg / Car_Door_Close.ogg | 소음 필터, 절단·끝 페이드, 성공한 승하차의 래치와 닫힘 |
+| horn.wav | GGBotNet, Car_Horn.ogg | 지속 구간의 파형 상관을 기준으로 교차 혼합한 루프, 누르는 동안 경적 |
+| road.wav, wind.wav | 프로젝트 자체 합성 | 주파수 대역을 제한한 주기적 잡음, 포장 노면·주행풍 |
+| scrub.wav, brake.wav | 프로젝트 자체 합성 | 변조 공진과 마찰 잡음, 타이어 미끄러짐·제동 |
+| tap.wav, bump.wav, impact.wav, shift.wav | 프로젝트 자체 합성 | 충격 감쇠 잡음과 차체 공진, 약·중·강 충돌과 작게 들리는 변속 충격 |
+
+이 프로젝트에서 생성한 위 합성 PCM 8개는 CC0 1.0으로 제공한다. 외부 녹음의 재편집본과 합성 PCM은 수정·재배포할 수 있다. 합성 노면과 차체 충격의 실차 유사도는 청취 검증과 교체용 실차 녹음이 필요하다. [원본 팩](https://opengameart.org/content/car-sound-effects-pack-low-quality) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

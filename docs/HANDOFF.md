@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.4-A · 차량 효과음 개발 중
+
+기준은 원격 `6977498`과 성공한 [CI](https://github.com/2510820-cmyk/game/actions/runs/46822467856/attempts/2)다. 기존 녹음 팩에서 문·경적을 편집하고 일반 노면·바람·마찰·변속·충격용 합성 PCM을 준비했다. B부터 실제 차량 텔레메트리에 연결한다. 대상은 2.4.4까지다. [음원 내역](ASSETS.md) · [전체 명세](PHASE-2.4-SPEC.md)
+
 ## 재개 지점 · Phase 2.4.3 완료
 
 `phase-2-vehicle-gameplay`에서 재개한다. 마지막 엔진 구현 및 전체 검증 커밋은 `ba9e66b216af08c484d23bd1f6a42f282addfcd0`다. 이 커밋 이후의 인수 문서 커밋은 녹음·측정 자료와 결과 보고를 포함한다. 원격 HEAD는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. 다음 단계는 **별도 승인 후 Phase 2.4.4 차량 효과음·경적**이다. [구현 CI](https://github.com/2510820-cmyk/game/actions/runs/46777423764) · [전체 명세](PHASE-2.4-SPEC.md) · [세부 진행 및 검증](PROGRESS.md)
