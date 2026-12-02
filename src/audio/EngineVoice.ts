@@ -1,7 +1,10 @@
 import { EngineMix, type Clip, type EngineProfile, type Layer } from "./EngineProfile";
 import type { VehicleTelemetry } from "../vehicles/VehicleTelemetry";
 
+const targets=new WeakMap<AudioParam,number>();
 export function approach(param:AudioParam, target:number, now:number, time=.045) {
+  if (targets.get(param)===target) return;
+  targets.set(param,target);
   param.setTargetAtTime(target,now,time);
 }
 
@@ -44,9 +47,11 @@ export class EngineVoice {
   }
 
   ignition(on:boolean, playClip:boolean) {
+    const now=this.ctx.currentTime;
+    const startAt=this.transient ? now+.035 : now;
     if (this.transient) {
-      this.transient.stop();
-      this.transient.disconnect();
+      this.transientLevel.gain.setTargetAtTime(0,now,.006);
+      this.transient.stop(startAt);
       this.transient=undefined;
     }
     const buffer=this.buffers.get(on ? "start" : "stop");
@@ -59,7 +64,8 @@ export class EngineVoice {
         if(this.transient===source) this.transient=undefined;
       };
       this.transient=source;
-      source.start();
+      this.transientLevel.gain.setTargetAtTime(.48,startAt,.008);
+      source.start(startAt);
     }
     approach(this.running.gain,on ? 1 : 0,this.ctx.currentTime,on && playClip ? .30 : .09);
   }

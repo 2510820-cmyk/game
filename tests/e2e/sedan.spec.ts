@@ -20,6 +20,8 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   await expect(page.locator("#dash-speed")).toHaveText("0");
   await expect(page.locator("#dash-rpm")).toHaveText("830 RPM");
   expect(await x()).toBeGreaterThan(0);
+  const idleStart=(await engineFrame(page)).time;
+  await expect.poll(async()=>(await engineFrame(page)).time-idleStart,{timeout:15000}).toBeGreaterThan(1.6);
   await page.keyboard.down("w");
   try {
     await expect.poll(() => readNumber("data-car-speed"), { timeout: 30_000 }).toBeGreaterThan(1);
@@ -31,17 +33,27 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
       return document.querySelector("#dash-rpm")!.textContent === rpm + " RPM"
         && Number(document.querySelector("#dash-speed")!.textContent) > 0;
     })).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>{
+      const frames=window.audioProbe.history;
+      const peakFirst=Math.max(0,...frames.filter(f=>f.gear==="1").map(f=>f.rpm));
+      return frames.some(f=>f.gear==="2" && f.rpm<peakFirst-300 && f.rms>.001);
+    }),{timeout:30000}).toBe(true);
   } finally {
     await page.keyboard.up("w");
   }
   // Leave the pedal released until the coasting mix has reached the output.
-  await expect.poll(async()=>(await engineFrame(page)).rms,{timeout:15000}).toBeGreaterThan(.001);
+  const releaseTime=(await engineFrame(page)).time;
+  await expect.poll(async()=>{
+    const f=await engineFrame(page);
+    return f.time-releaseTime>1.25 && f.speed>1 && f.rms>.001;
+  },{timeout:15000}).toBe(true);
   await page.keyboard.down("Space");
   try {
     await expect.poll(async () => Math.abs(await readNumber("data-car-speed")), { timeout: 35_000 }).toBeLessThan(.22);
   } finally {
     await page.keyboard.up("Space");
   }
+  await expect.poll(async()=>(await engineFrame(page)).rpm,{timeout:20000}).toBeLessThan(1000);
   await page.keyboard.down("s");
   await page.keyboard.down("a");
   try {

@@ -1,6 +1,6 @@
 import type { VehicleTelemetry } from "../vehicles/VehicleTelemetry";
 import type { VehicleView } from "../camera/VehicleCamera";
-import { sedanSound, type Clip } from "./EngineProfile";
+import { sedanSound, type EngineProfile, type Clip } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
 export interface AudioSettings { master:number; engine:number; muted:boolean }
@@ -24,6 +24,10 @@ export class GameAudio {
   private ignition=true; // The district opens with a warm sedan idling at the kerb.
   private stopAt=Infinity;
   private releaseAt=Infinity;
+  private perspectiveGain=1;
+  private lastUpdate=-Infinity;
+  constructor(private readonly profile:EngineProfile=sedanSound) {}
+
   private settings:AudioSettings={master:.8,engine:.8,muted:false};
 
   resume() {
@@ -59,11 +63,11 @@ export class GameAudio {
   }
 
   private async load(ctx:AudioContext) {
-    const names:Clip[]=[...sedanSound.layers.map(layer=>layer.name),"start","stop"];
+    const names:Clip[]=[...this.profile.layers.map(layer=>layer.name),"start","stop"];
     const timeout=window.setTimeout(()=>this.requests.abort(),8000);
     await Promise.all(names.map(async name=>{
       try {
-        const response=await fetch(import.meta.env.BASE_URL+sedanSound.directory+name+".wav",{signal:this.requests.signal});
+        const response=await fetch(import.meta.env.BASE_URL+this.profile.directory+name+".wav",{signal:this.requests.signal});
         if (!response.ok) return;
         const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
         if (!this.disposed) this.buffers.set(name,buffer);
@@ -77,7 +81,7 @@ export class GameAudio {
     this.settings=settings;
     if (!this.ctx || !this.master || !this.engineBus) return;
     approach(this.master.gain,this.active && !settings.muted ? settings.master : 0,this.ctx.currentTime,.025);
-    approach(this.engineBus.gain,settings.engine,this.ctx.currentTime,.025);
+    approach(this.engineBus.gain,settings.engine*this.perspectiveGain,this.ctx.currentTime,.025);
   }
 
   pause() {
@@ -93,6 +97,8 @@ export class GameAudio {
     const ctx=this.ctx;
     if (!ctx || !this.active || !this.loaded || ctx.state!=="running") return;
     const now=ctx.currentTime;
+    if (now-this.lastUpdate < 1/30 && this.seated===seated) return;
+    this.lastUpdate=now;
     const entering=seated && !this.seated, exiting=!seated && this.seated===true;
     const startSound=entering && (!this.ignition || this.seated===undefined);
     if (entering) { this.ignition=true; this.stopAt=Infinity; this.releaseAt=Infinity; }
@@ -114,7 +120,7 @@ export class GameAudio {
       return;
     }
     if (!this.voice && this.ignition) {
-      this.voice=new EngineVoice(ctx,this.filter!,sedanSound,this.buffers);
+      this.voice=new EngineVoice(ctx,this.filter!,this.profile,this.buffers);
       this.voice.ignition(true,startSound);
     } else if (startSound) this.voice?.ignition(true,true);
     if (!this.voice) return;
@@ -134,7 +140,8 @@ export class GameAudio {
     if (p.positionX) {
       approach(p.positionX,px,now,.08); approach(p.positionY,py,now,.08); approach(p.positionZ,pz,now,.08);
     } else p.setPosition(px,py,pz);
-    approach(this.engineBus!.gain,this.settings.engine*(cabin ? .37 : 1),now,.12);
+    this.perspectiveGain=cabin ? .37 : 1;
+    approach(this.engineBus!.gain,this.settings.engine*this.perspectiveGain,now,.12);
     this.voice.update(t);
   }
 
