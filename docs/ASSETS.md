@@ -51,3 +51,18 @@ blender -b -t 2 --python-exit-code 1 --python scripts/optimize-assets/generate-d
 2.3의 주행 세단은 673,776바이트다. 좌석, 대시보드, 계기 마킹, 조향 핸들, 투명 유리와 사이드미러를 같은 생성 스크립트에서 제작한다. 사이드미러는 환경 재질을 사용한다. 문 열림 및 승하차 애니메이션은 후속 제작 항목이다. 정적 주차 차량은 기존 `parked-sedan.glb`를 공유한다.
 
 모바일 핸들과 페달은 저장소에서 제작한 CSS 도형이다. 이번 단계에서 외부 이미지·음원·폰트 파일을 추가하지 않았다.
+
+## Phase 2.4.3 세단 엔진 녹음
+
+원저작자는 GGBotNet이며 휴대폰으로 녹음했다. 원본 팩의 CC0 1.0은 게임 내 사용·수정·재배포를 허용하며 저작자 표시 의무가 없다. 실제 차종·실린더 수·당시 RPM과 부하는 제공되지 않는다. 각 재생 대역과 부하 배분은 게임 세단을 위한 음향 보정이다. [원본과 라이선스](https://opengameart.org/content/car-sound-effects-pack-low-quality) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+| public/audio/sedan 파일 | 원본 .ogg | 사용 구간(초) | 용도 |
+| --- | --- | --- | --- |
+| idle.wav | Car_Engine_Loop | 0.12–1.92 | 공회전·저회전 |
+| cruise.wav | Car_Engine_Loop_2 | 0.15–3.65 | 저부하·순항·감속 |
+| pull.wav | Car_Acceleration_2 | 0.38–0.84 | 가속 시 연소음 |
+| intake.wav | Car_Acceleration | 0.21–1.05 | 고부하 흡기 질감 |
+| start.wav | Car_Engine_Start_Up | 0.02–1.54 | 탑승 시 시동 |
+| stop.wav | Car_Engine_Turning_Off | 0.02–1.58 | 하차 시 엔진 종료 |
+
+24 kHz 모노 16비트 PCM으로 변환하고 DC·고역 잡음을 필터링했다. 루프는 앞뒤를 겹쳐 혼합하고 시동/종료 클립 가장자리에는 짧은 페이드를 넣었다. 멀티트랙 정속 RPM 실측 녹음은 후속 음질 개선 대상이다.

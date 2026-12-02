@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.3-A · 2026-12-02
+
+기준 HEAD `9d12fa0`의 [CI](https://github.com/2510820-cmyk/game/actions/runs/46598358443)가 성공했다. 원본 명세는 `6b04bc9`와 동일하다. 기존 엔진 오디오 구현은 없었다. GGBotNet CC0 실차 녹음에서 루프 4개와 시동·종료 클립을 준비했다. 출처와 편집 내역은 [에셋 기록](ASSETS.md) 참조. 다음 작업은 공통 텔레메트리를 Web Audio 믹서에 연결하고 브라우저 출력을 검증하는 것이다.
+
 ## 재개 지점 · Phase 2.4.2 검증 완료
 
 개발 브랜치는 `phase-2-vehicle-gameplay`다. 원격 미니맵 `ed0c1ae`와 계기판 `97c0c2a`를 포함한 `480d4f6`에서 타입 검사, Vitest 31건, 프로덕션 빌드와 Chromium E2E 10건을 검증했다. 재개할 때는 이 브랜치의 최신 HEAD와 다음 문서를 확인한다. [전체 명세](PHASE-2.4-SPEC.md) · [검증 기록과 화면](PROGRESS.md) · [구현 CI](https://github.com/2510820-cmyk/game/actions/runs/46596419981)
