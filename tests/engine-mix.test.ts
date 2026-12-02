@@ -1,3 +1,4 @@
+import {readAudioSettings} from "../src/audio/AudioSettings";
 import {expect,it} from "vitest";
 import {EngineMix,sedanSound} from "../src/audio/EngineProfile";
 import type {VehicleTelemetry} from "../src/vehicles/VehicleTelemetry";
@@ -25,4 +26,10 @@ it("changes timbre at equal RPM on lift-off and shifts without cutting the engin
   mix.update({...t,throttle:0,load:0},sedanSound);
   expect(mix.gain.cruise).toBeGreaterThan(cruise);
   expect(mix.gain.intake).toBe(0);
+});
+
+it("restores valid controls independently of damaged or older audio settings",()=>{
+  expect(readAudioSettings("{")).toEqual({master:.8,engine:.8,muted:false});
+  expect(readAudioSettings('{"master":0,"engine":2,"muted":"yes"}')).toEqual({master:0,engine:.8,muted:false});
+  expect(readAudioSettings('{"engine":0.27,"muted":true}')).toEqual({master:.8,engine:.27,muted:true});
 });

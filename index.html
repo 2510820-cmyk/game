@@ -42,6 +42,11 @@
       <form method="dialog"><h2 id="settings-title">운전 조작 설정</h2>
         <fieldset aria-label="운전 조작"></fieldset>
         <label for="map-orientation">지도 방향<select id="map-orientation"><option value="heading">진행 방향</option><option value="north">북쪽 고정</option></select></label>
+        <fieldset><legend>사운드</legend>
+          <label>전체 음량<input id="audio-master" type="range" min="0" max="100" step="1"><output id="master-value" for="audio-master"></output></label>
+          <label>엔진 음량<input id="audio-engine" type="range" min="0" max="100" step="1"><output id="engine-value" for="audio-engine"></output></label>
+          <label>음소거<input id="audio-muted" type="checkbox"></label>
+        </fieldset>
         <div><button id="restore-driving" type="button">기본값 복원</button><button autofocus>닫기</button></div>
       </form>
     </dialog>

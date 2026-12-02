@@ -1,3 +1,4 @@
+import { bindAudioSettings } from "../audio/AudioSettings";
 import { GameAudio } from "../audio/GameAudio";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -132,6 +133,7 @@ export class Game {
       this.updateTelemetry();
       shadows.getShadowMap()?.resetRefreshCounter();
     };
+    bindAudioSettings(settings=>this.audio.setSettings(settings),this.events.signal);
     const settings=bindSettings(element("drive-controls"),this.events.signal);
     this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
