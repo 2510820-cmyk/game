@@ -26,6 +26,8 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   await expect.poll(()=>readNumber("data-car-steering")).toBeGreaterThan(.25);
   expect((await engineFrame(page)).effects).toEqual({});
   await page.keyboard.up("d");
+  await page.keyboard.press("h",{delay:80});
+  await expect.poll(async()=>(await engineFrame(page)).effects).not.toHaveProperty("effects/horn");
   await page.keyboard.down("h");
   await expect.poll(async()=>(await engineFrame(page)).effects["effects/horn"] ?? 0).toBeGreaterThan(.1);
   const hornAt=(await engineFrame(page)).time;
@@ -82,6 +84,10 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   }
   const audio=Buffer.from(await page.evaluate(()=>window.audioProbe.finish()),"base64");
   await writeFile(info.outputPath("sedan-drive.webm"),audio);
+  const pcm=await page.evaluate(()=>window.audioProbe.pcm);
+  expect(pcm.length).toBeGreaterThan(5);
+  expect(pcm.reduce((count,block)=>count+block.clips,0)).toBe(0);
+  await writeFile(info.outputPath("master-pcm.json"),JSON.stringify(pcm));
   const frames=await page.evaluate(()=>window.audioProbe.history);
   await writeFile(info.outputPath("engine-measurements.json"),JSON.stringify(frames));
   expect(frames.some(f=>f.gear==="2" && f.rms>.001)).toBe(true);
@@ -91,6 +97,7 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   expect(frames.some(f=>f.effects["effects/brake"]>.001)).toBe(true);
   const starts=await page.evaluate(()=>window.audioProbe.starts);
   expect(starts.some(event=>event.clip==="effects/shift")).toBe(true);
+  expect(starts.filter(event=>event.clip==="effects/horn")).toHaveLength(2);
   expect(frames.every(f=>f.allLoops<=9)).toBe(true);
   await writeFile(info.outputPath("audio-events.json"),JSON.stringify(starts));
   expect(frames.every(f=>f.graphs===1 && f.oscillators===1 && f.engineLoops===4)).toBe(true);

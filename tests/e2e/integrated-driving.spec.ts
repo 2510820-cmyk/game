@@ -67,6 +67,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.mouse.move(440,173,{steps:5});await page.mouse.up()
   await expect.poll(async()=>Math.abs(await numberAttr(canvas,'car-camera-yaw')-before),wait).toBeGreaterThan(.3)
   await expectMapAtCar(page)
+  await expect.poll(()=>clipCount("scrub"),wait).toBeGreaterThan(0)
   await shot(page,info,'orbit')
   await expect.poll(async()=>(await position(canvas))[0],wait).toBeGreaterThan(.5)
   await expectMapAtCar(page)

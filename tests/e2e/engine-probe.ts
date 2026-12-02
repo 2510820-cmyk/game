@@ -3,11 +3,11 @@ import type {Page} from "@playwright/test";
 interface Frame {
   state:string; time:number; rms:number; peak:number; spectrumHz:number;
   rpm:number; gear:string; speed:number; firingHz:number; cutoff:number; panX:number;
-  engineLoops:number; allLoops:number; connectedNodes:number; effects:Record<string,number>; oscillators:number; graphs:number; sampleRate:number;
+  engineGain:number; effectsGain:number; engineLoops:number; allLoops:number; connectedNodes:number; effects:Record<string,number>; oscillators:number; graphs:number; sampleRate:number;
 }
 declare global {
   interface Window {
-    audioProbe:{read:()=>Frame; record:()=>void; finish:()=>Promise<string>; history:Frame[]; starts:{clip:string; time:number; gain:number}[]};
+    audioProbe:{read:()=>Frame; record:()=>Promise<void>; pcm:{samples:number; energy:number; peak:number; clips:number}[]; finish:()=>Promise<string>; history:Frame[]; starts:{clip:string; time:number; gain:number}[]};
   }
 }
 
@@ -22,6 +22,7 @@ export async function observeEngine(page:Page) {
     const files=new WeakMap<ArrayBuffer,string>();
     const levels=new WeakMap<AudioNode,GainNode>();
     const connected=new Set<AudioNode>();
+    let engineBus:GainNode|undefined, effectsBus:GainNode|undefined;
     const starts:{clip:string;time:number;gain:number}[]=[];
     const readBuffer=Response.prototype.arrayBuffer;
     Response.prototype.arrayBuffer=async function() {
@@ -74,33 +75,74 @@ export async function observeEngine(page:Page) {
       for(let i=3;i<150;i++) if(spectrum[i]>spectrum[strongest]) strongest=i;
       const effects:Record<string,number>={};
       for(const source of active) {
-        if (source instanceof OscillatorNode) {oscillators++;firingHz=source.frequency.value;}
+        if (source instanceof OscillatorNode) {
+          oscillators++;firingHz=source.frequency.value;
+          const level=levels.get(source), running=level && levels.get(level);
+          engineBus=running && levels.get(running);
+        }
         if (source instanceof AudioBufferSourceNode && source.loop) {
           allLoops++;
           const clip=clipName(source);
           if (clip.startsWith("sedan/")) engineLoops++;
-          else effects[clip]=levels.get(source)?.gain.value ?? 0;
+          else {
+            const level=levels.get(source);
+            effectsBus=level && levels.get(level);
+            effects[clip]=level?.gain.value ?? 0;
+          }
         }
       }
       const data=document.querySelector<HTMLCanvasElement>("#viewport")?.dataset;
       return {state:ctx?.state ?? "uninitialized",time:ctx?.currentTime ?? 0,rms:Math.sqrt(energy/samples.length),peak,
         spectrumHz:strongest*(ctx?.sampleRate ?? 0)/samples.length, rpm:Number(data?.carRpm),gear:data?.carGear ?? "",
         speed:Number(data?.carSpeed),firingHz,cutoff:filter?.frequency.value ?? 0,panX:panner?.positionX.value ?? 0,
-        engineLoops,allLoops,connectedNodes:connected.size,effects,oscillators,graphs,sampleRate:ctx?.sampleRate ?? 0};
+        engineGain:engineBus?.gain.value ?? 0,effectsGain:effectsBus?.gain.value ?? 0,engineLoops,allLoops,connectedNodes:connected.size,effects,oscillators,graphs,sampleRate:ctx?.sampleRate ?? 0};
     };
     const history:Frame[]=[];
     let sink:MediaStreamAudioDestinationNode|undefined,timer:number|undefined;
+    const pcm:{samples:number;energy:number;peak:number;clips:number}[]=[];
+    let meter: AudioWorkletNode;
     window.audioProbe={
-      read,history,starts,
-      record() {
+      read,history,starts,pcm,
+      async record() {
+        // Measure consecutive render quanta before encoding. The worklet emits silence
+        // to the recorder input, which already receives the original master signal.
+        const code = `class Meter extends AudioWorkletProcessor {
+          constructor() {
+            super(); this.reset(); this.done=false;
+            this.port.onmessage=()=>{this.emit(); this.port.postMessage(null); this.done=true;};
+          }
+          reset(){this.samples=0;this.energy=0;this.peak=0;this.clips=0;}
+          emit(){if(this.samples)this.port.postMessage({samples:this.samples,energy:this.energy,peak:this.peak,clips:this.clips});this.reset();}
+          process(inputs){
+            if(this.done)return false;
+            for(const channel of inputs[0])for(const v of channel){
+              this.samples++;this.energy+=v*v;this.peak=Math.max(this.peak,Math.abs(v));
+              if(Math.abs(v)>=1)this.clips++;
+            }
+            if(this.samples>=sampleRate/5)this.emit();
+            return true;
+          }
+        } registerProcessor("master-meter",Meter);`;
+        const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+        try { await ctx!.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+        meter=new AudioWorkletNode(ctx!,"master-meter",{channelCount:2,channelCountMode:"explicit"});
+        meter.port.onmessage=e=>{if(e.data) pcm.push(e.data);};
         sink=ctx!.createMediaStreamDestination();
         master!.connect(sink);
+        Reflect.apply(original,master!,[meter]);
+        Reflect.apply(original,meter,[sink]);
         recorder=new MediaRecorder(sink.stream,{mimeType:"audio/webm;codecs=opus",audioBitsPerSecond:96000});
         recorder.start();
         timer=window.setInterval(()=>history.push(read()),100);
       },
       async finish() {
         clearInterval(timer);
+        await new Promise<void>(resolve=>{
+          meter.port.onmessage=e=>{if(e.data) pcm.push(e.data);else resolve();};
+          meter.port.postMessage("finish");
+        });
+        master!.disconnect(meter);
+        meter.disconnect();meter.port.close();
         const saved=new Promise<Blob>(resolve=>recorder!.ondataavailable=event=>resolve(event.data));
         recorder!.stop();
         const blob=await saved;
