@@ -93,7 +93,9 @@ export class SedanPhysics {
   get telemetry(): VehicleTelemetry { return this.sample; }
   private clock = 0;
   private lastImpact = -Infinity;
-  private readonly contacts = new WeakMap<object, number>();
+  private readonly contacts = new WeakMap<object, { seen: number; started: number; emittedAt: number }>();
+  private stepImpulse = 0;
+  private stepTarget: VehicleTelemetry["impactTarget"] = "other";
   private readonly collisionObserver;
 
   constructor(private readonly world: PhysicsWorld, spawn: Vector3, yaw: number) {
@@ -111,17 +113,23 @@ export class SedanPhysics {
       const other = event.collidedAgainst;
       const name = other.transformNode.name;
       if (name === "district-road-foundation") return;
-      const previous = this.contacts.get(other) ?? -Infinity;
-      this.contacts.set(other, this.clock);
-      if (event.type !== "COLLISION_STARTED" || event.impulse < 100 ||
-          this.clock - previous < .35 || this.clock - this.lastImpact < .16) return;
-      this.lastImpact = this.clock;
-      this.sample.impactTarget = name.startsWith("vehicle-building-walls/") ? "building"
+      // Havok can report several contact points for one body in a single step.
+      // The first point may carry zero impulse. Use the strongest initial hit.
+      let contact = this.contacts.get(other);
+      if (!contact || this.clock - contact.seen >= .35) {
+        contact = { seen: this.clock, started: this.clock, emittedAt: -Infinity };
+        this.contacts.set(other, contact);
+      }
+      contact.seen = this.clock;
+      if (event.impulse < 160 || this.clock - contact.started > .12 ||
+          (contact.emittedAt !== -Infinity && contact.emittedAt !== this.clock) ||
+          this.clock - this.lastImpact < .16) return;
+      contact.emittedAt = this.clock;
+      if (event.impulse <= this.stepImpulse) return;
+      this.stepImpulse = event.impulse;
+      this.stepTarget = name.startsWith("vehicle-building-walls/") ? "building"
         : name.startsWith("vehicle-obstacle/traffic/") ? "parked-car"
         : name.startsWith("vehicle-boundary-") ? "boundary" : name.startsWith("vehicle-obstacle/") ? "fixture" : "other";
-      this.sample.impactImpulse = event.impulse;
-      this.sample.impactSerial++;
-
     });
     this.afterStep();
   }
@@ -163,6 +171,13 @@ export class SedanPhysics {
   /** Updates the visual-only anchor after Havok synchronizes its dynamic chassis. */
   readonly afterStep = () => {
     if (this.disposed) return;
+    if (this.stepImpulse > 0) {
+      this.sample.impactImpulse = this.stepImpulse;
+      this.sample.impactTarget = this.stepTarget;
+      this.sample.impactSerial++;
+      this.lastImpact = this.clock;
+      this.stepImpulse = 0;
+    }
     const node = this.chassis.node;
     const transform = node.computeWorldMatrix(true);
     Vector3.TransformNormalToRef(Vector3.LeftHandedForwardReadOnly, transform, this.forward).normalize();

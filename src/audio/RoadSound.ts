@@ -15,9 +15,8 @@ export class RoadSurface {
   constructor(private readonly chunks: ReadonlyMap<string, ChunkData>, private readonly size: number) {}
 
   at(x: number, z: number): Pavement {
-    if (this.lastChunk && Math.hypot(x - this.x, z - this.z) < .8
-        && Math.floor(x / this.size) === this.lastChunk.x && Math.floor(z / this.size) === this.lastChunk.z) return this.material;
     const chunk = this.chunks.get(chunkId(Math.floor(x / this.size), Math.floor(z / this.size)));
+    if (chunk === this.lastChunk && Math.hypot(x - this.x, z - this.z) < .8) return this.material;
     this.lastChunk = chunk;
     this.x = x;
     this.z = z;

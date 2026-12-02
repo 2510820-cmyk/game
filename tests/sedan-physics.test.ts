@@ -97,6 +97,10 @@ it("brakes prior to direction reversal and hits static Havok bodies", async () =
     expect(sedan.root.position.z).toBeLessThan(8);
     expect(sedan.horizontalSpeed).toBeLessThan(0.5);
     expect(sedan.telemetry.impactSerial).toBeGreaterThan(0);
+    const contact = sedan.telemetry.impactSerial;
+    expect(sedan.telemetry.impactImpulse).toBeGreaterThan(160);
+    advance(2, forward);
+    expect(sedan.telemetry.impactSerial).toBe(contact);
     wall.dispose();
   });
 });
