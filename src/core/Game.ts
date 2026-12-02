@@ -10,6 +10,7 @@ import { Dashboard } from "../ui/Dashboard";
 import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
 import { bindSettings } from "../input/DrivingSettings";
+import { HornInput } from "../input/HornInput";
 import { DriveTouch } from "../input/DriveTouch";
 import { ExploreInput } from "../input/ExploreInput";
 import { contactShadow } from "../rendering/ContactShadow";
@@ -34,6 +35,7 @@ const directions = ["북", "북동", "동", "남동", "남", "남서", "서", "�
 const cameraLabels = { third: "3인칭 시점", first: "1인칭 시점", fly: "자유 시점" };
 
 export class Game {
+  private horn?: HornInput;
   private physics?: import("../physics/PhysicsWorld").PhysicsWorld;
   private vehicle?: DrivingVehicle;
   private interaction?: VehicleInteraction;
@@ -138,6 +140,9 @@ export class Game {
     bindAudioSettings(settings=>this.audio.setSettings(settings),this.events.signal);
     const settings=bindSettings(element("drive-controls"),this.events.signal);
     this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
+    this.horn = new HornInput(element<HTMLButtonElement>("drive-horn"),
+      () => this.playing && !this.map?.sheet.open && interaction.state === "Driving",
+      held => this.audio.horn(held), this.events.signal);
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
     this.map = new DistrictMap(bounds, manifest.chunkSize, world.chunks.loadedData, () => {
       if (!this.playing || this.map!.sheet.open) return;
@@ -263,13 +268,14 @@ export class Game {
     this.updateTelemetry();
   }
 
-  private clearInputs() { this.input?.clear(); this.driveTouch?.clear(); }
+  private clearInputs() { this.horn?.clear(); this.input?.clear(); this.driveTouch?.clear(); }
 
   private interact() {
     if (this.playing && this.interaction?.request()) { this.clearInputs(); this.updateControls(); }
   }
 
   private pause() {
+    this.horn?.clear();
     this.audio.pause();
     this.playing = false;
     if (this.map?.sheet.open) this.map.sheet.close();

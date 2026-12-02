@@ -177,6 +177,15 @@
 
 .drive-tools button::before { content: ""; display: block; box-sizing: border-box; }
 
+#drive-horn { touch-action: none; }
+#drive-horn[data-held="true"] { background: #535857; }
+#drive-horn::before {
+  width: 15px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 34%, 34% 34%, 85% 0, 85% 100%, 34% 66%, 0 66%);
+}
+
 #drive-camera::before {
   width: 18px;
   height: 12px;

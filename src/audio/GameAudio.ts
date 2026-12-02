@@ -90,9 +90,14 @@ export class GameAudio {
 
   setSettings(settings:AudioSettings) {
     this.settings=settings;
+    if (settings.muted) this.horn(false);
     if (!this.ctx || !this.master || !this.engineBus) return;
     approach(this.master.gain,this.active && !settings.muted ? settings.master : 0,this.ctx.currentTime,.025);
     approach(this.engineBus.gain,settings.engine*this.perspectiveGain,this.ctx.currentTime,.025);
+  }
+
+  horn(held: boolean) {
+    this.effects?.horn(held && this.active && !this.settings.muted && this.ctx?.state === "running");
   }
 
   door() {

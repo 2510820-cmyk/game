@@ -60,10 +60,13 @@ export class VehicleEffects {
   private readonly brake: EffectLoop;
   private readonly wind: EffectLoop;
   private readonly shots = new Map<AudioBufferSourceNode, GainNode>();
+  private hornLoop: EffectLoop;
+  private fallbackHorn?: AudioBuffer;
   private serial?: number;
   private gear?: string;
 
   constructor(private ctx: AudioContext, private output: AudioNode, private buffers: ReadonlyMap<string, AudioBuffer>) {
+    this.hornLoop = new EffectLoop(ctx, output);
     this.roll = new EffectLoop(ctx, output);
     this.scrub = new EffectLoop(ctx, output);
     this.brake = new EffectLoop(ctx, output);
@@ -85,6 +88,23 @@ export class VehicleEffects {
     }
     this.gear = t.gear;
     this.serial = t.impactSerial;
+  }
+
+  horn(held: boolean) {
+    let buffer = this.buffers.get("horn");
+    if (held && !buffer) {
+      // One periodic 400/500 Hz dual-tone, available even when the recording failed.
+      if (!this.fallbackHorn) {
+        this.fallbackHorn = this.ctx.createBuffer(1, 2400, 24000);
+        const samples = this.fallbackHorn.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) {
+          const phase = 2 * Math.PI * i / 24000;
+          samples[i] = .35 * Math.sin(400 * phase) + .25 * Math.sin(500 * phase) + .08 * Math.sin(800 * phase);
+        }
+      }
+      buffer = this.fallbackHorn;
+    }
+    this.hornLoop.set(buffer, held ? .50 : 0, 1, .009);
   }
 
   door() {
@@ -110,6 +130,7 @@ export class VehicleEffects {
   }
 
   clear() {
+    this.hornLoop.clear();
     this.roll.clear(); this.scrub.clear(); this.brake.clear(); this.wind.clear();
     for (const [source, gain] of this.shots) {
       source.onended = null;
