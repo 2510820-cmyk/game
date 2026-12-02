@@ -1,3 +1,4 @@
+import { GameAudio } from "../audio/GameAudio";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
@@ -49,6 +50,7 @@ export class Game {
   private input?: ExploreInput;
   private driveTouch?: DriveTouch;
   private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
+  private readonly audio = new GameAudio();
   private map?: DistrictMap;
   private readonly dash = new Dashboard();
   private playing = false;
@@ -137,13 +139,17 @@ export class Game {
       if (!this.playing || this.map!.sheet.open) return;
       this.input!.stop();
       this.clearInputs();
+      this.audio.pause();
       this.map!.open();
       this.updateTelemetry();
     }, () => {
       this.clearInputs();
-      if (this.playing && !document.hidden) this.input!.start();
+      if (this.playing && !document.hidden) { this.audio.resume(); this.input!.start(); }
     }, () => this.updateTelemetry(), this.events.signal);
     const listeners = {signal:this.events.signal};
+    document.addEventListener("pointerdown",()=>this.audio.retryOnGesture(),listeners);
+    document.addEventListener("keydown",()=>this.audio.retryOnGesture(),listeners);
+    window.addEventListener("pagehide", event=>{ if (event.persisted) this.pause(); else this.dispose(); },listeners);
     element("drive-camera").addEventListener("click",cycle,listeners);
     element("drive-exit").addEventListener("click",()=>this.interact(),listeners);
     element("drive-pause").addEventListener("click",()=>this.pause(),listeners);
@@ -158,6 +164,7 @@ export class Game {
       if (this.map?.sheet.open) this.updateTelemetry();
     }, { signal: this.events.signal });
     this.startButton.addEventListener("click", () => {
+      this.audio.resume();
       this.playing = true;
       this.container.dataset.playing = "true";
       element("menu").hidden = true;
@@ -216,6 +223,7 @@ export class Game {
         } else if (interaction.state === "OnFoot") {
           explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
         }
+        this.audio.update(car.telemetry,explorer.camera,this.seated,interaction.camera.mode);
         this.updateAvatar(dt);
       }
       const { position, rotation } = explorer.camera;
@@ -254,6 +262,7 @@ export class Game {
   }
 
   private pause() {
+    this.audio.pause();
     this.playing = false;
     if (this.map?.sheet.open) this.map.sheet.close();
     this.explorer?.stop();
@@ -366,6 +375,7 @@ export class Game {
 
   dispose() {
     this.events.abort();
+    this.audio.dispose();
     if (this.map?.sheet.open) this.map.sheet.close();
     this.map = undefined;
     this.input?.dispose();
