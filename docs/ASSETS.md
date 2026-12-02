@@ -80,3 +80,13 @@ blender -b -t 2 --python-exit-code 1 --python scripts/optimize-assets/generate-d
 | tap.wav, bump.wav, impact.wav, shift.wav | 프로젝트 자체 합성 | 충격 감쇠 잡음과 차체 공진, 약·중·강 충돌과 작게 들리는 변속 충격 |
 
 이 프로젝트에서 생성한 위 합성 PCM 8개는 CC0 1.0으로 제공한다. 외부 녹음의 재편집본과 합성 PCM은 수정·재배포할 수 있다. 합성 노면과 차체 충격의 실차 유사도는 청취 검증과 교체용 실차 녹음이 필요하다. [원본 팩](https://opengameart.org/content/car-sound-effects-pack-low-quality) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Phase 2.4.5 도시 및 캐릭터 음원
+
+| 게임 파일 | 제작자·원본·라이선스 | 편집과 용도 |
+| --- | --- | --- |
+| `city/rooftop.ogg`, `city/distant.ogg` | ultradust, *Quiet City Ambiance 1*, CC BY 4.0 | 제작자가 강남 건물 옥상에서 Zoom H4n으로 녹음한 원거리 교통. 공개 HQ MP3의 27–50초를 중역 포함 20초 루프로, 2–18초를 48–260 Hz 저역 루프로 별도 편집했다. 필터·게인·크로스페이드·24 kHz Vorbis 변환. |
+| `city/air.ogg` | SEOUL: GANGNAM 자체 합성, CC0 | 양 채널의 대역 제한 잡음과 완만한 변조를 사용한 18.5초 바람 루프. |
+| `steps/sole-000.ogg`, `sole-001.ogg`, `sole-002.ogg` | Kenney, *Impact Sounds*, CC0 | 원본 footstep_concrete_000/001/002 파일을 그대로 사용한다. 재생 시 보행·착지·접촉면에 따라 음색과 강도를 조정한다. 각 표면별 별도 현장 녹음이나 원본의 녹음 기법은 확인하지 않았다. |
+
+CC BY 4.0은 저작자·원본·라이선스·수정 표시를 조건으로 상업용 수정 및 재배포를 허용한다. CC0는 표시 의무가 없다. 게임 설정에서 배포 크레디트를 열 수 있다. [강남 녹음](https://freesound.org/people/ultradust/sounds/167457/) · [Kenney 원본 팩](https://kenney.nl/assets/impact-sounds) · [음원 사본과 CC0](https://github.com/Boyquotes/kenney-impact-sounds-for-godot/tree/999dd1684873f8b020a3aa5b26e713da21688924) · [배포 크레디트](../public/licenses/city-audio.txt)

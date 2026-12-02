@@ -1,5 +1,9 @@
 # Phase 2 개발 기록
 
+## Phase 2.4.5-A
+
+원격 01a3cea에서 시작했다. 8f6eac9의 전체 CI 성공 및 6b04bc9 명세 동일성을 확인했다. 강남 옥상 현장 녹음, 자체 합성 바람, Kenney 발 접촉음 3종을 준비했다. 통합 전이며 다음 작업은 실제 OSM 청크 분류다.
+
 ## 2026-12-02 · Phase 2.4.4 완료
 
 최종 소스·검증 커밋은 `8f6eac9ac67aa45ce360407bb11bacfd55586790`이다. 원격 브랜치 `phase-2-vehicle-gameplay`에 저장했고 GitHub Actions에서 TypeScript, 전체 Vitest **41/41**, `/game/` 프로덕션 빌드, Chromium E2E **14/14**가 통과했다. 원격 `bde3687`의 게임 소스·음원 11개·복원된 단위 테스트·충돌/청크 수정 이력을 이어받았다. 이번 재개에서 게임 코드와 에셋은 동일하며, 검사 방법·증거·인수 기록을 갱신했다. [최종 전체 CI](https://github.com/2510820-cmyk/game/actions/runs/46901435069) · [전체 명세](PHASE-2.4-SPEC.md)

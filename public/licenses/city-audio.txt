@@ -1,0 +1,25 @@
+도시 환경음 / Urban ambience
+
+“Quiet City Ambiance 1” by ultradust
+https://freesound.org/people/ultradust/sounds/167457/
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+강남의 건물 옥상에서 녹음한 배경 교통음의 일부입니다. 20초 루프를 위해
+음량과 주파수 대역을 조정하고 교차 페이드 및 Ogg Vorbis 인코딩을 적용했습니다.
+
+The game uses an excerpt of the author's field recording from a rooftop in
+Gangnam, Seoul. Adaptations include filtering, gain adjustment, crossfading,
+sample-rate conversion and encoding as a stereo Ogg Vorbis loop.
+
+distant.ogg uses a different excerpt from the same recording (2–18 seconds),
+band-limited to 48–260 Hz and crossfaded. Neither excerpt is a measurement of
+street-level traffic. Original recording licensed under CC BY 4.0.
+
+sole-000.ogg, sole-001.ogg, sole-002.ogg
+Kenney, Impact Sounds, footstep_concrete_000/001/002.ogg, unmodified audio.
+https://kenney.nl/assets/impact-sounds
+https://github.com/Boyquotes/kenney-impact-sounds-for-godot/tree/999dd1684873f8b020a3aa5b26e713da21688924
+CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+air.ogg: stereo filtered noise designed by SEOUL: GANGNAM (CC0 1.0).

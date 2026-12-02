@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.5-A
+
+원격 01a3cea에서 시작했다. 8f6eac9의 전체 CI 성공 및 6b04bc9 명세 동일성을 확인했다. 강남 옥상 현장 녹음, 자체 합성 바람, Kenney 발 접촉음 3종을 준비했다. 통합 전이며 다음 작업은 실제 OSM 청크 분류다.
+
 ## 재개 지점 · Phase 2.4.4 완료
 
 개발 브랜치는 `phase-2-vehicle-gameplay`, 마지막 전체 검증 커밋은 `8f6eac9ac67aa45ce360407bb11bacfd55586790`이다. 이 커밋의 TypeScript·Vitest 41건·프로덕션 빌드·Chromium 14건이 성공했다. 기능과 검증 자료를 원격에 저장했다. 이후의 완료 문서 커밋은 같은 실행 코드와 테스트를 사용한다. 최신 원격 SHA는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. [성공한 CI](https://github.com/2510820-cmyk/game/actions/runs/46901435069) · [전체 명세](PHASE-2.4-SPEC.md) · [검증 결과와 제한](PROGRESS.md)
