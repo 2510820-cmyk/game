@@ -32,8 +32,10 @@ async function saveRecording(page:Page,info:TestInfo,name:string) {
 test("records idle, walking, running, airborne silence, one landing and restored pedestrian audio",async({page},info)=>{
   const canvas=await ready(page);
   await page.locator("#open-settings").click();
-  await page.locator("#audio-ambient").fill("53");
-  await page.locator("#audio-character").fill("41");
+  for (const [id, target] of [["ambient", 53], ["character", 41]] as const) {
+    const slider = page.locator("#audio-" + id);
+    for (let n = Number(await slider.inputValue()); n > target; n--) await slider.press("ArrowLeft");
+  }
   await page.getByRole("button",{name:"닫기",exact:true}).click();
   await page.reload();await expect(canvas).toHaveAttribute("data-ready","true",{timeout:95000});
   await page.locator("#open-settings").click();
