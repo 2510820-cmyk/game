@@ -1,5 +1,15 @@
 # SEOUL: GANGNAM 개발 인수
 
+## 재개 지점 · Phase 2.4.3 완료
+
+`phase-2-vehicle-gameplay`에서 재개한다. 마지막 엔진 구현 및 전체 검증 커밋은 `ba9e66b216af08c484d23bd1f6a42f282addfcd0`다. 이 커밋 이후의 인수 문서 커밋은 녹음·측정 자료와 결과 보고를 포함한다. 원격 HEAD는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. 다음 단계는 **별도 승인 후 Phase 2.4.4 차량 효과음·경적**이다. [구현 CI](https://github.com/2510820-cmyk/game/actions/runs/46777423764) · [전체 명세](PHASE-2.4-SPEC.md) · [세부 진행 및 검증](PROGRESS.md)
+
+`src/audio/GameAudio.ts`가 사용자 제스처, 컨텍스트·믹서, 위치·실내 차음, 일시정지·재개·종료를 담당한다. EngineVoice와 EngineProfile은 기존 VehicleTelemetry를 소비한다. 다음 작업에서도 같은 컨텍스트·버퍼와 물리 데이터를 재사용한다. 물리 모델의 점화 스위치는 없으며 초기 도보 세션의 세단은 공회전, 하차 2초 뒤 종료, 재탑승 시 시동으로 처리한다. 오디오 쪽 상태를 위해 차량 조작을 변경하지 않는다. [설계](ARCHITECTURE.md) · [제작자·라이선스와 편집 내역](ASSETS.md)
+
+재현 명령은 `npm ci`, `npm run typecheck`, `npm test`, `VITE_BASE_PATH=/game/ npm run build`, `VITE_BASE_PATH=/game/ npm run test:e2e`다. Playwright Chromium 또는 설치된 Chromium의 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 경로를 사용한다. 시운전 테스트는 실제 게임의 마스터 버스 출력을 녹음하고 측정 JSON을 test-results에 남긴다. 음량·음소거는 운전 조작 설정 → 사운드에 있다. [브라우저 출력 녹음](audio/phase-2-4-3/sedan-drive.webm) · [측정 표본](audio/phase-2-4-3/telemetry.csv)
+
+실기기·사람의 청취 평가는 미검증이다. Phase 2.3 체험판은 기존 배포 커밋 `884c17b`에 있으며 이번 단계에는 새 배포가 없다.
+
 ## Phase 2.4.3-D · 브라우저 검증 전
 
 실차 녹음 `fb65a42`, RPM·부하 엔진 보이스 `ec41a65`, 카메라·승하차·일시정지 연동 `cd07e14`를 개발 브랜치에 저장했다. 최초 도보 탐험에서는 주차 세단이 공회전 중이다. 운전 후 하차하면 2초간 외부 공회전 후 시동을 끄고 재탑승 시 재시동한다. 차량에는 별도 점화 스위치가 없어 이 상태는 오디오가 관리한다. 전체·엔진 음량과 음소거를 로컬에 저장한다. 다음 검증은 실제 브라우저 출력, 녹음과 기존 주행 회귀다.
@@ -8,7 +18,7 @@
 
 기준 HEAD `9d12fa0`의 [CI](https://github.com/2510820-cmyk/game/actions/runs/46598358443)가 성공했다. 원본 명세는 `6b04bc9`와 동일하다. 기존 엔진 오디오 구현은 없었다. GGBotNet CC0 실차 녹음에서 루프 4개와 시동·종료 클립을 준비했다. 출처와 편집 내역은 [에셋 기록](ASSETS.md) 참조. 다음 작업은 공통 텔레메트리를 Web Audio 믹서에 연결하고 브라우저 출력을 검증하는 것이다.
 
-## 재개 지점 · Phase 2.4.2 검증 완료
+## 이전 재개 지점 · Phase 2.4.2 검증 완료
 
 개발 브랜치는 `phase-2-vehicle-gameplay`다. 원격 미니맵 `ed0c1ae`와 계기판 `97c0c2a`를 포함한 `480d4f6`에서 타입 검사, Vitest 31건, 프로덕션 빌드와 Chromium E2E 10건을 검증했다. 재개할 때는 이 브랜치의 최신 HEAD와 다음 문서를 확인한다. [전체 명세](PHASE-2.4-SPEC.md) · [검증 기록과 화면](PROGRESS.md) · [구현 CI](https://github.com/2510820-cmyk/game/actions/runs/46596419981)
 
@@ -49,7 +59,7 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 
 현재 계정 소유의 별도 비공개 Sites 체험판에 `884c17b`를 배포했다. 버전 1에 상대 경로 빌드를 사용했다. 배포 주소에서 데스크톱과 모바일 터치 에뮬레이션의 통합 주행이 모두 통과했다. 기존 계정의 체험판 관리 권한은 확인할 수 없었다. [Phase 2.3 체험판](https://seoul-gangnam-drive.safecarp256.chatgpt.site/)
 
-## 다음 작업
+## Phase 2.4.2 종료 당시 다음 작업
 
 다음 구현 대상은 2.4.3 차량 엔진음이다. 별도 지시를 받으면 기존 차량 텔레메트리의 RPM·기어·부하를 사용한다. 2.4.4 이후 효과음·환경음·설정·최종 배포 요구사항은 전체 명세를 따른다. 실제 스마트폰·태블릿의 터치 감각·발열 및 하드웨어 GPU FPS는 미검증이다. 승하차 애니메이션과 실시간 후방 미러도 후속 개선 대상이다. 256m 구역에서의 청크 경계 검증 결과와 향후 1km 확장의 장거리 스트리밍 부하 검증을 구분한다.
 
