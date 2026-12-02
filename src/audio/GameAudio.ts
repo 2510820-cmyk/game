@@ -5,7 +5,7 @@ import type { VehicleView } from "../camera/VehicleCamera";
 import { sedanSound, type EngineProfile } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
-export interface AudioSettings { master:number; engine:number; muted:boolean }
+export interface AudioSettings { master:number; engine:number; effects:number; muted:boolean }
 interface Listener {position:{x:number;y:number;z:number}; rotation:{x:number;y:number}}
 
 /** The listener stays at the Web Audio origin. Transform the engine mount into camera space. */
@@ -32,7 +32,7 @@ export class GameAudio {
   private lastUpdate=-Infinity;
   constructor(private readonly profile:EngineProfile=sedanSound) {}
 
-  private settings:AudioSettings={master:.8,engine:.8,muted:false};
+  private settings:AudioSettings={master:.8,engine:.8,effects:.8,muted:false};
 
   resume() {
     if (this.disposed) return;
@@ -53,6 +53,9 @@ export class GameAudio {
         this.panner.distanceModel="inverse";
         this.panner.refDistance=3.2; this.panner.rolloffFactor=.72;
         this.effectsBus=ctx.createGain();
+        ctx.addEventListener("statechange", () => {
+          if (ctx.state !== "running") this.effects?.clear();
+        }, {signal:this.requests.signal});
         this.effects=new VehicleEffects(ctx,this.effectsBus,this.buffers);
         this.engineBus.connect(this.filter);
         this.effectsBus.connect(this.filter);
@@ -90,14 +93,15 @@ export class GameAudio {
 
   setSettings(settings:AudioSettings) {
     this.settings=settings;
-    if (settings.muted) this.horn(false);
+    if (settings.muted || !settings.effects || !settings.master) this.horn(false);
     if (!this.ctx || !this.master || !this.engineBus) return;
     approach(this.master.gain,this.active && !settings.muted ? settings.master : 0,this.ctx.currentTime,.025);
+    if (this.effectsBus) approach(this.effectsBus.gain,settings.effects*this.perspectiveGain,this.ctx.currentTime,.025);
     approach(this.engineBus.gain,settings.engine*this.perspectiveGain,this.ctx.currentTime,.025);
   }
 
   horn(held: boolean) {
-    this.effects?.horn(held && this.active && !this.settings.muted && this.ctx?.state === "running");
+    this.effects?.horn(held && this.active && !this.settings.muted && this.settings.effects > 0 && this.settings.master > 0 && this.ctx?.state === "running");
   }
 
   door() {
@@ -164,7 +168,7 @@ export class GameAudio {
     } else p.setPosition(px,py,pz);
     this.perspectiveGain=cabin ? .37 : 1;
     approach(this.engineBus!.gain,this.settings.engine*this.perspectiveGain,now,.12);
-    approach(this.effectsBus!.gain,this.perspectiveGain,now,.12);
+    approach(this.effectsBus!.gain,this.settings.effects*this.perspectiveGain,now,.12);
     this.effects?.update(t,surface,seated);
     this.voice.update(t);
   }

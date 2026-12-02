@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.4-E · 통합 검증 대기
+
+A–D는 각각 `ee674ad`, `3a36d9f`, `6657b69`, `f10c733`이다. 효과음은 기존 GameAudio의 컨텍스트를 쓰며 RoadSound와 VehicleEffects가 접지·감속·충돌 텔레메트리를 소비한다. 설정과 카메라 연결을 마친 뒤 브라우저·Havok·녹음 검증을 진행한다. [진행 기록](PROGRESS.md)
+
 ## Phase 2.4.4-A · 차량 효과음 개발 중
 
 기준은 원격 `6977498`과 성공한 [CI](https://github.com/2510820-cmyk/game/actions/runs/46822467856/attempts/2)다. 기존 녹음 팩에서 문·경적을 편집하고 일반 노면·바람·마찰·변속·충격용 합성 PCM을 준비했다. B부터 실제 차량 텔레메트리에 연결한다. 대상은 2.4.4까지다. [음원 내역](ASSETS.md) · [전체 명세](PHASE-2.4-SPEC.md)
