@@ -196,9 +196,10 @@ test.describe('landscape touch driving',()=>{
     page.on('response',response=>{
       if (response.status()>=400) faults.push(response.status()+' '+new URL(response.url()).pathname)
     })
-    await page.goto('./?quality=mobile')
+    await page.goto(process.env.PHASE247_URL ? './' : './?quality=mobile')
     const canvas=page.locator('#viewport')
     await expect(canvas).toHaveAttribute('data-ready','true',{timeout:100000})
+    await expect(canvas).toHaveAttribute('data-quality','mobile')
     await page.locator('#enter-world').tap()
     const saveFrames=await measureHudFrames(page)
     const observations:Record<string,unknown>[]=[]
@@ -225,6 +226,7 @@ test.describe('landscape touch driving',()=>{
       await expect(page.locator('#drive-controls')).toBeVisible(wait)
       await expect(page.locator('#touch')).toBeHidden()
       await expect(canvas).toHaveAttribute('data-car-view','chase')
+      await expect.poll(()=>page.evaluate(()=>window.audioProbe.starts.some(s=>s.clip==='sedan/start')),wait).toBe(true)
       const carId=await canvas.getAttribute('data-car-id')
       await expect(page.locator('#dashboard')).toBeVisible()
       const w=await point(wheel,1,.50,.10),right=await point(wheel,1,.78,.15),left=await point(wheel,1,.22,.15)
@@ -295,6 +297,11 @@ test.describe('landscape touch driving',()=>{
       await send('touchStart',[await point(gas,2)])
       await expect.poll(async()=>(await position(canvas))[0],wait).toBeGreaterThan(.5)
       await expect(canvas).toHaveAttribute('data-car-wheels','4')
+      if (process.env.PHASE247_URL) {
+        await expect(page.locator('#dash-gear')).toHaveText(/D[2-5]/,wait)
+        await expect.poll(()=>page.evaluate(()=>window.audioProbe.starts.some(s=>s.clip==='effects/shift')),wait).toBe(true)
+        await record('automatic-shift-after-seam')
+      }
       await send('touchEnd',[])
       for (const mode of ['cabin','bonnet','chase']) {
         await page.locator('#drive-camera').tap()
