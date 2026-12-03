@@ -1,0 +1,15 @@
+# Phase 2.5 에셋 출처 및 사용 기록
+
+Phase 2.4 기준 커밋 `f59be22`에서 재사용할 수 있는 자산을 조사했다. 아래 크기는 저장소 파일의 바이트 수다. GPU 메모리는 이미지 디코딩, 포맷, 밉맵, 큐브맵 변환과 백엔드에 따라 다르다. 게임 전체 에셋 및 오디오 권리는 [기존 자산 장부](ASSETS.md)를 따른다.
+
+| 파일 또는 디렉터리 (public/assets 기준) | 제작·이용 조건 | 구현 및 측정 |
+| --- | --- | --- |
+| models/driving-sedan.glb | 프로젝트 제작 가상 세단. 재사용은 본 프로젝트 범위. 별도 외부 모델 사용권이나 브랜드 라이선스 없음. [생성 소스](../scripts/optimize-assets/generate-driving-sedan.py) | 673,776 B. GLB JSON의 인덱스 접근자 기준 10,582 삼각형, 메시 정의 24개, 노드 34개, 재질 14개, 내장 텍스처 0개. 검증용 모델. 실측 상용차의 고해상도 스캔 자산은 미확보. |
+| textures/gangnam-afternoon.hdr | 프로젝트 자체 생성 하늘. [생성 소스](../scripts/optimize-assets/generate-environment.py) | Radiance RGBE 256 × 128, 132,657 B. 시간과 강남 구역 조건을 근사한 주광 하늘. |
+| textures/gangnam-reflections{,-west,-east}.hdr | 프로젝트 자체 생성 하늘과 OpenStreetMap 건물 윤곽. 지도 기여자 표시와 지리 데이터 ODbL 준수. [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | RGBE 512 × 256, 각 529,457 B. 중앙·서·동의 세 위치에서 계획된 실루엣을 투영했다. 현장 HDR 사진이나 매 프레임 재촬영한 프로브와 구별한다. |
+| textures/pavement/asphalt_01_*.jpg | Charlotte Baglioni 촬영, Dario Barresi 처리. Poly Haven CC0. 상업 이용·재배포·수정 가능. [에셋](https://polyhaven.com/a/asphalt_01) · [다운로드 목록](https://api.polyhaven.com/files/asphalt_01) · [권리](https://polyhaven.com/license) | 공식 1024 정사각 JPEG와 저장소 Pillow 스크립트로 축소한 512 정사각 JPEG. 색상·OpenGL 노멀·거칠기 순으로 1024는 739,513 / 1,237,059 / 344,964 B, 512는 47,262 / 137,207 / 7,114 B. 기존 게임 타일 간격 2.1m. |
+| textures/facades/concrete/*.webp | Concrete Wall 008. Charlotte Baglioni 촬영, Dario Barresi 처리, CC0. [에셋](https://polyhaven.com/a/concrete_wall_008) · [다운로드 목록](https://api.polyhaven.com/files/concrete_wall_008) | 원본 알베도, OpenGL 노멀 및 채널 패킹 ORM을 WebP로 변환. 색상·노멀·ORM 순으로 512는 15,650 / 7,254 / 38,790 B, 1024는 93,156 / 75,334 / 165,946 B, 2048은 497,824 / 470,638 / 553,590 B. 기존 게임 타일 간격 2.71m. |
+
+모델의 기본 도장 재질은 `Satin titanium paint`이며 금속도 0.56, 거칠기 0.29의 균일한 인자값을 사용한다. `Clear laminated glazing`, `Tire and molded trim`, `Brushed wheel alloy`가 별도 재질이다. 이 인벤토리는 원본의 속성을 기록하며, 최종 차량의 재질 해상도와 실차 유사도는 후속 평가 대상이다.
+
+새 에셋을 추가하는 체크포인트는 원본 제공자·작성자·다운로드 URL·라이선스·수정·사용 위치·실제 해상도·파일 크기·삼각형 수·압축 도구를 기록한다. 유료 구매와 계정 인증은 사용자 승인이 필요하다. 배포량과 기기별 디코딩/업로드 비용을 측정한 뒤 KTX2/Basis, Meshopt, Draco의 도입을 결정한다.
