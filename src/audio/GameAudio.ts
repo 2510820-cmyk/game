@@ -58,6 +58,7 @@ export class GameAudio {
   private active=false;
   private disposed=false;
   private seated?:boolean;
+  private firstBoarding=true;
   private ignition=true; // The district opens with a warm sedan idling at the kerb.
   private stopAt=Infinity;
   private releaseAt=Infinity;
@@ -187,8 +188,8 @@ export class GameAudio {
     if (now-this.lastUpdate < 1/30 && this.seated===seated) return;
     this.lastUpdate=now;
     const entering=seated && !this.seated, exiting=!seated && this.seated===true;
-    const startSound=entering && (!this.ignition || this.seated===undefined);
-    if (entering) { this.ignition=true; this.stopAt=Infinity; this.releaseAt=Infinity; }
+    const startSound=entering && (this.firstBoarding || !this.ignition);
+    if (entering) { this.firstBoarding=false; this.ignition=true; this.stopAt=Infinity; this.releaseAt=Infinity; }
     // Brief exterior idle when leaving a running car, then an audible shutdown.
     if (exiting) this.stopAt=now+2;
     this.seated=seated;
