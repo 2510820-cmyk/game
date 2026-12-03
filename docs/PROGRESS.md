@@ -1,5 +1,9 @@
 # Phase 2 개발 기록
 
+## Phase 2.5.1 · 비교실 배포 및 검증
+
+새 브랜치 phase-2-5-nextgen-visual-audio-overhaul의 실행 소스 b10daa9에서 비교실을 배포했다. WebGL 2 대체와 소프트웨어 WebGPU 렌더를 확인했다. 원본/시험 도장·도로·근접 캡처와 20프레임 표본을 보존했다. 전체 CI 47142078649 결과 확인 후 태블릿 사용자 평가를 기다린다. [인수표](ACCEPTANCE-2.5.1.md) · [전체 품질 명세](PHASE-2.5-SPEC.md)
+
 ## Phase 2.5.1 · A 인수
 
 기준 f59be22, 검증 구현 c11e3ae. 기존 배포 파일 259개 대조 완료, 소유자 인증 배포 주행 서명은 보류 상태다. 이전 계정의 material lab 소스와 배포 ID는 복구되지 않았다. [품질 명세](PHASE-2.5-SPEC.md) · [다음 작업](NEXT-TASK.md)

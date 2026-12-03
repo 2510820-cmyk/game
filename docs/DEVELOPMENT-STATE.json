@@ -1,18 +1,31 @@
 {
   "phase": "2.5.1",
-  "checkpoint": "E",
+  "checkpoint": "F",
   "base": "f59be2207059c5892b19e857a1911df62d3f71b3",
   "completed": [
     "A",
-    "B backend",
-    "C scene",
-    "D profiles/telemetry"
+    "B",
+    "C",
+    "D",
+    "E focused Chromium evidence",
+    "F private deployment"
   ],
   "pending": [
-    "E verification",
-    "F deployment",
-    "user review"
+    "full CI 47142078649",
+    "tablet and hardware review",
+    "user approval"
   ],
-  "tests": "typecheck and browser regression in progress",
-  "deployment": "private project registered appgprj_6b118c0fdad88191a3cd8ea20392ab9a"
+  "tests": {
+    "unit": 49,
+    "localChromium": 2,
+    "softwareWebGPU": 1,
+    "fullCI": 47142078649
+  },
+  "deployment": {
+    "status": "succeeded",
+    "url": "https://gangnam-material-lab.alluringspruce33.chatgpt.site",
+    "id": "appgdep_6b118ec593e881919f8b1b027074b9f5",
+    "source": "87d68d4d620c9ef20bd9b12658dd0ac5b1a24392"
+  },
+  "implementation": "b10daa97a7d9da95e8c6b12713e0b775841dcc2d"
 }

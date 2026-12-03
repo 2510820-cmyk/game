@@ -1,0 +1,17 @@
+{
+  "backend": "WebGL 2",
+  "reason": "WebGL 2 대체 경로 · WebGPU 어댑터 없음",
+  "sample": {
+    "backend": "WebGL 2",
+    "quality": "medium",
+    "frames": 20,
+    "meanMs": 371.9400000000023,
+    "p95Ms": 773.1999999999534,
+    "fps": 2.6886056890896213,
+    "drawCalls": 69,
+    "width": 465,
+    "height": 601,
+    "textures": 17,
+    "maxTextureSize": 8192
+  }
+}

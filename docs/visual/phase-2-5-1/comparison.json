@@ -1,0 +1,30 @@
+{
+  "browser": "156.0.8078.79",
+  "mobile": {
+    "backend": "WebGL 2",
+    "quality": "low",
+    "frames": 20,
+    "meanMs": 294.8400000000023,
+    "p95Ms": 816.5,
+    "fps": 3.3916700583366985,
+    "drawCalls": 69,
+    "width": 330,
+    "height": 440,
+    "textures": 17,
+    "maxTextureSize": 8192
+  },
+  "pc": {
+    "backend": "WebGL 2",
+    "quality": "ultra",
+    "frames": 20,
+    "meanMs": 559.625,
+    "p95Ms": 1247.8000000000466,
+    "fps": 1.7869108778199687,
+    "drawCalls": 69,
+    "width": 602,
+    "height": 778,
+    "textures": 17,
+    "maxTextureSize": 8192
+  },
+  "errors": []
+}

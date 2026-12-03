@@ -1,0 +1,17 @@
+{
+  "backend": "WebGPU",
+  "reason": null,
+  "sample": {
+    "backend": "WebGPU",
+    "quality": "medium",
+    "frames": 20,
+    "meanMs": 586.395000000007,
+    "p95Ms": 1017.5,
+    "fps": 1.7053351409885624,
+    "drawCalls": 69,
+    "width": 465,
+    "height": 601,
+    "textures": 17,
+    "maxTextureSize": 8192
+  }
+}
