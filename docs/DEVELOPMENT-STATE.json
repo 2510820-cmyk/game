@@ -1,1 +1,18 @@
-{"phase":"2.5.1","checkpoint":"A","base":"f59be2207059c5892b19e857a1911df62d3f71b3","completed":["handoff","spec"],"pending":["B","C","D","E","F"],"tests":"baseline c11e3ae CI passed","deployment":"pending"}
+{
+  "phase": "2.5.1",
+  "checkpoint": "E",
+  "base": "f59be2207059c5892b19e857a1911df62d3f71b3",
+  "completed": [
+    "A",
+    "B backend",
+    "C scene",
+    "D profiles/telemetry"
+  ],
+  "pending": [
+    "E verification",
+    "F deployment",
+    "user review"
+  ],
+  "tests": "typecheck and browser regression in progress",
+  "deployment": "private project registered appgprj_6b118c0fdad88191a3cd8ea20392ab9a"
+}
