@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.7 E · Sites 버전 1 배포
+
+12:12 UTC에 소유자 전용 별도 사이트에 배포했다. 배포 ID `appgdep_6b115c9e4e608191a6a3dcd26827e2df`, Sites 소스 `ab17b243b39f2d963d6310d96cb57a3a869ae6b4`, GitHub 구현 `c11e3ae0be1b6270e731796fdd92be0acb2163c1`이다. 이 시점의 상태는 배포 성공이며 실제 URL PC·터치 검증은 F에서 진행한다. [Phase 2.4 사이트](https://seoul-gangnam-24.glazeddeck64.chatgpt.site/) · [성공 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787)
+
 ## Phase 2.4.7 인수 진행
 
 개발 브랜치의 `d8801a2`에 A 체크리스트가 있다. 게임 소스는 `c11e3ae0be1b6270e731796fdd92be0acb2163c1`로 고정했고 Sites 소스는 `ab17b243b39f2d963d6310d96cb57a3a869ae6b4`다. 첫 보행 후 탑승 시 시동음 1회를 복구했다. 별도 소유자 전용 사이트 `seoul-gangnam-24`에 소스를 준비했다. 이 체크포인트는 공개 및 실접속 완료 이전 기록이다. [인수 목록](ACCEPTANCE-2.4.7.md) · [후보 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787) · [동일 환경 벤치마크](performance/phase-2-4-7/README.md)
