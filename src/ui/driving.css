@@ -1,5 +1,6 @@
 /* The transparent part of this overlay belongs to the camera's canvas. */
 #drive-controls {
+  --wheel-diameter: clamp(104px, calc(39vmin * var(--wheel-size, 1) * var(--controls-scale, 1)), min(37vw, 54dvh, 252px));
   --control-gap: clamp(6px, 1.3vmin, 14px);
   --control-bottom: max(31px, 4.6dvh, calc(env(safe-area-inset-bottom, 0px) + 13px));
   --edge-space: clamp(12px, 3.6vw, 52px);
@@ -28,11 +29,10 @@
 }
 
 #drive-wheel {
-  --diameter: clamp(104px, calc(39vmin * var(--wheel-size, 1) * var(--controls-scale, 1)), min(37vw, 54dvh, 252px));
   position: absolute;
   left: max(var(--edge-space), calc(env(safe-area-inset-left, 0px) + 9px));
   bottom: var(--control-bottom);
-  width: var(--diameter);
+  width: var(--wheel-diameter);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -212,6 +212,12 @@
 
 .drive-tools button:active { background: #535857; }
 .drive-tools button:disabled { color: #d3d7d6; border-color: #bac2c14a; }
+
+@media (max-width: 420px) and (orientation: portrait) {
+  .drive-tools {
+    bottom: calc(var(--control-bottom) + max(var(--pedal-height), var(--wheel-diameter)) + var(--control-gap));
+  }
+}
 
 @media (max-height: 360px) and (orientation: landscape) {
   #drive-controls { --control-bottom: max(22px, env(safe-area-inset-bottom, 0px)); }
