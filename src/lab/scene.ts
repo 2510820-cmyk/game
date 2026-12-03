@@ -69,12 +69,23 @@ export async function materialScene(engine: AbstractEngine, canvas: HTMLCanvasEl
     box("수평 창틀",i*2.5,2.55,6.36,2.28,.055,.09,steel);
     box("수직 창틀",i*2.5,1.83,6.36,.055,3.1,.09,steel);
   }
-  const wet=material("젖은 노면","#3f4749",.03,.14);
-  wet.clearCoat.isEnabled=true; wet.clearCoat.roughness=.08;
-  const strip=box("빗물 띠",-2.05,.002,0,.85,.004,6,wet);
+  // A thin water film follows the existing asphalt. The irregular shore keeps
+  // the scanned road normal and roughness visible between wet patches.
+  const size=256, film=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const u=(x+.5)/size, v=(y+.5)/size;
+    const bank=.5+.075*Math.sin(v*11)+.018*Math.sin(v*47);
+    const edge=Math.abs(u-bank)-.06-.035*Math.sin(v*21);
+    const coverage=Math.max(0,Math.min(1,.5-edge*80));
+    film.set([Math.round(255*coverage),160,0,255],(y*size+x)*4);
+  }
+  const mask=RawTexture.CreateRGBATexture(film,size,size,scene,true,false);
+  mask.gammaSpace=false;mask.uScale=2;mask.vScale=2;
+  asphalt.clearCoat.texture=mask;asphalt.clearCoat.indexOfRefraction=1.33;
+  asphalt.clearCoat.roughness=.15;
   const probe=new ReflectionProbe("주변 입면",quality.reflectionSize*2,scene);
   probe.position.set(0,1.05,0);
-  probe.renderList=scene.meshes.filter(m=>m!==strip);
+  probe.renderList=scene.meshes.filter(m=>m.material!==asphalt);
   if(background && !probe.renderList.includes(background)) probe.renderList.push(background);
   probe.refreshRate=0;
   const car=await SceneLoader.ImportMeshAsync("",base+"models/","driving-sedan.glb",scene);
@@ -99,8 +110,9 @@ export async function materialScene(engine: AbstractEngine, canvas: HTMLCanvasEl
   const panels=car.meshes.filter(m=>m.material===stock);
   const update=(coat:boolean,local:boolean,water:boolean,shadows:boolean,tone:boolean,hdr:boolean)=>{
     for(const panel of panels)panel.material=coat?finish:stock;
-    for(const m of [finish,stock,wet,glass])m.reflectionTexture=local?probe.cubeTexture:null;
-    strip.setEnabled(water);scene.shadowsEnabled=shadows;
+    for(const m of [finish,stock,glass])m.reflectionTexture=local?probe.cubeTexture:null;
+    asphalt.clearCoat.isEnabled=water;
+    asphalt.reflectionTexture=water&&local?probe.cubeTexture:null;scene.shadowsEnabled=shadows;
     scene.imageProcessingConfiguration.toneMappingEnabled=tone;
     scene.environmentTexture=hdr?sky:null;
   };
