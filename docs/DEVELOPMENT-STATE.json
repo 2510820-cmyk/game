@@ -1,46 +1,18 @@
 {
-  "phase": "2.5.1",
-  "checkpoint": "F",
-  "base": "f59be2207059c5892b19e857a1911df62d3f71b3",
+  "phase": "2.5.2",
+  "branch": "phase-2-5-nextgen-visual-audio-overhaul",
+  "base": "ad93a0b529774cf8cd746612938a5d4d1e8d7142",
+  "priorPhase": "2.5.1 technical foundation conditionally accepted by tablet user",
   "completed": [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E focused Chromium evidence",
-    "F private deployment",
-    "Final CI reviewed",
-    "Two failed Chromium cases passed in unchanged-source local rerun"
+    "ad93a0b에서 비교실의 사용자 태블릿 조작 검증과 기술 기반 조건부 승인을 기록했다. 백엔드·GPU 성능과 최종 실사 품질은 미검증이다. 2.5.2 개발 승인."
   ],
-  "pending": [
-    "owner-authenticated live lab interaction",
-    "tablet and hardware review",
-    "user approval"
-  ],
-  "tests": {
-    "unit": 49,
-    "localChromium": 2,
-    "softwareWebGPU": 1,
-    "fullCI": 47142078649,
-    "fullCIConclusion": "failure",
-    "fullChromium": {
-      "passed": 21,
-      "failed": 2
-    },
-    "focusedRecheck": {
-      "passed": 2,
-      "failed": 0,
-      "minutes": 6.2,
-      "source": "e254dd908f1b213532c7538850e076efbcd02d11"
-    }
-  },
+  "tests": {},
   "deployment": {
-    "status": "succeeded",
-    "url": "https://gangnam-material-lab.alluringspruce33.chatgpt.site",
-    "id": "appgdep_6b118ec593e881919f8b1b027074b9f5",
-    "source": "87d68d4d620c9ef20bd9b12658dd0ac5b1a24392",
-    "currentLiveCheck": "401 Sign in required; authenticated rendering pending"
+    "status": "pending"
   },
-  "implementation": "b10daa97a7d9da95e8c6b12713e0b775841dcc2d",
-  "lastConfirmedRemoteBeforeReport": "8fbc7ef"
+  "checkpoint": "인수",
+  "pending": [
+    "기존 엔진 루프의 파형·레벨 및 RPM 매핑을 측정하고 별도 운전 체험판을 준비한다.",
+    "사용자 실제 청취 평가"
+  ]
 }
