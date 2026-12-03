@@ -46,7 +46,7 @@ async function start(){
   view.onchange=()=>{
     const i=view.selectedIndex;
     camera.setTarget(new Vector3(i===1?.45:0,i===2?1.55:.64,i===2?2.7:0));
-    camera.alpha=i===2?-1.4:-1.03;camera.beta=i===1?1.2:1.28;
+    camera.alpha=i===2?-1.4:-2.53;camera.beta=i===1?1.2:1.28;
     camera.radius=[6.7,3.15,10][i];el("shot").textContent=view.value;
   };
   const observer=new ResizeObserver(()=>engine.resize());observer.observe(canvas);

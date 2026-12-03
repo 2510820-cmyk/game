@@ -24,8 +24,9 @@ export async function materialScene(engine: AbstractEngine, canvas: HTMLCanvasEl
   const quality = graphicsPreset(tier);
   configureGraphics(scene, quality);
   scene.clearColor = new Color4(.56,.65,.73,1);
-  const camera = new ArcRotateCamera("inspection", -1.03, 1.28, 6.7, new Vector3(0,.64,0),scene);
+  const camera = new ArcRotateCamera("inspection",  -2.53, 1.28, 6.7, new Vector3(0,.64,0),scene);
   camera.lowerRadiusLimit=2.5; camera.upperRadiusLimit=13; camera.upperBetaLimit=1.52;
+  camera.fovMode=ArcRotateCamera.FOVMODE_HORIZONTAL_FIXED;
   camera.minZ=.12; camera.wheelPrecision=35; camera.pinchPrecision=65;
   camera.attachControl(canvas,true);
   const hemi=new HemisphericLight("sky",Vector3.Up(),scene);
