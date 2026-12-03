@@ -1,3 +1,4 @@
+import {measureHudFrames} from "./hud-frames"
 import {writeFile} from "node:fs/promises"
 import {observeEngine,engineFrame} from "./engine-probe"
 import {observeMap,expectMapAtCar} from "./map-observer"
@@ -32,6 +33,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await observeEngine(page)
   await observeMap(page)
   const canvas=await open(page)
+  const saveFrames=await measureHudFrames(page)
   await expect(canvas).toHaveAttribute('data-player-state','OnFoot')
   await expect(page.locator("#dashboard")).toBeHidden()
   await expect.poll(async()=>(await engineFrame(page)).rms,wait).toBeGreaterThan(.001)
@@ -157,6 +159,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.keyboard.up('s')
   await expect.poll(async()=>(await engineFrame(page)).engineLoops,wait).toBe(0)
   expect(await page.evaluate(()=>window.audioProbe.starts.filter(s=>s.clip.startsWith("city/")).length)).toBe(3)
+  await saveFrames(info)
   await page.reload()
   await page.locator('#open-settings').click({timeout:95000})
   await page.locator('#tab-interface').click()
@@ -170,6 +173,7 @@ test.describe('landscape touch driving',()=>{
     test.setTimeout(process.env.CI ? 480000 : 360000)
     await observeEngine(page)
     const canvas=await open(page)
+    const saveFrames=await measureHudFrames(page)
     const cdp=await page.context().newCDPSession(page)
     const send=(type:'touchStart'|'touchMove'|'touchEnd'|'touchCancel',touchPoints: {id:number,x:number,y:number}[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
     const state=()=>canvas.getAttribute('data-touch-drive')
@@ -262,6 +266,7 @@ test.describe('landscape touch driving',()=>{
       await expect(page.locator('#drive-controls')).toBeHidden()
       await page.locator('#enter-car').tap()
       await expect(canvas).toHaveAttribute('data-player-state','Driving',wait)
+      await saveFrames(info)
       await page.reload()
       await page.locator('#open-settings').tap({timeout:95000})
       await page.locator('#tab-sound').tap()

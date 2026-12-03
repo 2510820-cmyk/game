@@ -13,6 +13,9 @@ export class ExploreInput {
   private lookY = 0;
   private active = false;
   private locked = false;
+  private firstRelativeMove = false;
+  private lastClientX = NaN;
+  private lastClientY = NaN;
   private readonly events = new AbortController();
 
   constructor(
@@ -43,6 +46,7 @@ export class ExploreInput {
     document.addEventListener("pointerlockchange", () => {
       const wasLocked = this.locked;
       this.locked = document.pointerLockElement === this.canvas;
+      this.firstRelativeMove = this.locked && !wasLocked;
       if (wasLocked && !this.locked && this.active) onPause();
     }, options);
     canvas.addEventListener("pointerdown", event => {
@@ -51,8 +55,20 @@ export class ExploreInput {
       this.drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     }, options);
     window.addEventListener("pointermove", event => {
+      if (!this.locked && event.pointerType === "mouse") {
+        this.lastClientX = event.clientX;
+        this.lastClientY = event.clientY;
+      }
       if (!this.active) return;
       if (this.locked) {
+        if (this.firstRelativeMove && (event.movementX || event.movementY)) {
+          this.firstRelativeMove = false;
+          // Some Chromium backends report the pre-lock cursor jumping to the origin.
+          // Keep genuine first movements, including small deltas after a keyboard start.
+          if (Math.abs(event.movementX + this.lastClientX) <= 1 &&
+              Math.abs(event.movementY + this.lastClientY) <= 1 &&
+              Math.hypot(event.movementX, event.movementY) > 4) return;
+        }
         this.lookX += event.movementX;
         this.lookY += event.movementY;
       } else if (this.drag?.pointerId === event.pointerId) {

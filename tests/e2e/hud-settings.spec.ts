@@ -1,3 +1,4 @@
+import {measureHudFrames} from "./hud-frames";
 import {expect,test} from "@playwright/test";
 
 test.use({hasTouch:true,isMobile:true,viewport:{width:960,height:640}});
@@ -6,6 +7,7 @@ test("applies current-session graphics, HUD and camera preferences without reloc
   await page.goto("./?quality=mobile&mode=vehicle-trial");
   const canvas=page.locator("#viewport"),menu=page.locator("#open-settings");
   await page.locator("#enter-world").tap({timeout:100000});
+  const saveFrames=await measureHudFrames(page);
   await expect(page.locator("#dashboard")).toBeVisible();
   await page.screenshot({path:info.outputPath("tablet-drive.jpg"),quality:83});
   await page.locator("#drive-pause").tap();
@@ -55,4 +57,5 @@ test("applies current-session graphics, HUD and camera preferences without reloc
   await expect(page.locator("#defaultView")).toHaveValue("chase");
   await page.locator("#settings-close").tap();await page.locator("#enter-world").tap();
   await expect(page.locator("#dashboard")).toBeVisible();
+  await saveFrames(info);
 });

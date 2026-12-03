@@ -111,7 +111,11 @@ test("moves from the surveyed Seocho alley toward the boulevard across a chunk s
 });
 
 test("records the same city sources through boarding, four cameras and exiting",async({page},info)=>{
-  const canvas=await ready(page);await play(page);
+  const canvas=await ready(page);
+  const bearing=await page.locator("#compass").textContent();
+  await play(page);
+  // Starting play without a look gesture must preserve the surveyed route to the door.
+  await expect(page.locator("#compass")).toHaveText(bearing!);
   await page.keyboard.down("Shift");await page.keyboard.down("w");
   await expect(page.locator("#interact-hint")).toContainText("탑승",{timeout:65000});
   await page.keyboard.up("w");await page.keyboard.up("Shift");
