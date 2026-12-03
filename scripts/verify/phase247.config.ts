@@ -21,5 +21,6 @@ export default defineConfig({
       ? {server: process.env.HTTPS_PROXY} : undefined,
     storageState: process.env.PHASE247_STORAGE_STATE,
     trace: 'off',
+    video: process.env.PHASE247_VIDEO === '1' ? {mode:'on',size:{width:640,height:384}} : 'off',
   },
 })
