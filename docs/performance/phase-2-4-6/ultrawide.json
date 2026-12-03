@@ -1,0 +1,77 @@
+{
+  "source": "52c9415595dd3e97bdd3d5bf8308e405ebdba5d8",
+  "browser": "156.0.8078.79",
+  "viewport": {
+    "width": 2560,
+    "height": 1080
+  },
+  "rendering": "ANGLE/SwiftShader, Mobile preset, desktop mouse and keyboard, DPR 1",
+  "drive": {
+    "minimap-button": {
+      "x": 38,
+      "y": 27,
+      "width": 184,
+      "height": 212.140625
+    },
+    "dashboard": {
+      "x": 2362,
+      "y": 27,
+      "width": 160,
+      "height": 83.65625
+    },
+    "hud-pause": {
+      "x": 1249.3828125,
+      "y": 80.5625,
+      "width": 61.234375,
+      "height": 28.21875
+    },
+    "compass": {
+      "x": 1262.9296875,
+      "y": 31.984375,
+      "width": 48.234375,
+      "height": 15.359375
+    }
+  },
+  "settings": {
+    "settings-title": {
+      "x": 925,
+      "y": 303,
+      "width": 72.21875,
+      "height": 26
+    },
+    "settings-close": {
+      "x": 1582.765625,
+      "y": 295,
+      "width": 52.234375,
+      "height": 42
+    },
+    "tab-interface": {
+      "x": 908,
+      "y": 536,
+      "width": 175.5,
+      "height": 40
+    }
+  },
+  "walk": {
+    "minimap-button": {
+      "x": 38,
+      "y": 27,
+      "width": 184,
+      "height": 212.140625
+    },
+    "hud-pause": {
+      "x": 1249.3828125,
+      "y": 80.5625,
+      "width": 61.234375,
+      "height": 28.21875
+    },
+    "compass": {
+      "x": 1260.7265625,
+      "y": 31.984375,
+      "width": 52.640625,
+      "height": 15.359375
+    }
+  },
+  "sameCarAfterMapSettings": true,
+  "pageErrors": []
+}
