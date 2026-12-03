@@ -44,7 +44,7 @@ export class DistrictMap {
       byId(id).addEventListener("click",()=>{this.zoom = Math.max(1, Math.min(3.375,this.zoom * factor)); redraw(); },options);
     }
     window.addEventListener("keydown",event=>{
-      if (event.code !== "KeyM" || event.repeat || byId("instruments").hidden) return;
+      if (event.code !== "KeyM" || event.repeat || (!this.sheet.open && byId("instruments").hidden)) return;
       event.preventDefault();
       if (this.sheet.open) dismiss(); else startMap();
     },options);

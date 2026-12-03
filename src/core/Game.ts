@@ -7,6 +7,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { Scene } from "@babylonjs/core/scene";
 import { DistrictMap } from "../ui/DistrictMap";
+import { hudMode } from "../ui/HudMode";
 import { Dashboard } from "../ui/Dashboard";
 import { viewLabels } from "../camera/VehicleCamera";
 import { ExploreCamera } from "../camera/ExploreCamera";
@@ -153,10 +154,12 @@ export class Game {
       this.clearInputs();
       this.audio.pause();
       this.map!.open();
+      this.updateControls();
       this.updateTelemetry();
     }, () => {
       this.clearInputs();
       if (this.playing && !document.hidden) { this.audio.resume(); this.input!.start(); }
+      this.updateControls();
     }, () => this.updateTelemetry(), this.events.signal);
     const listeners = {signal:this.events.signal};
     document.addEventListener("pointerdown",()=>this.audio.retryOnGesture(),listeners);
@@ -164,6 +167,7 @@ export class Game {
     window.addEventListener("pagehide", event=>{ if (event.persisted) this.pause(); else this.dispose(); },listeners);
     element("drive-camera").addEventListener("click",cycle,listeners);
     element("drive-exit").addEventListener("click",()=>this.interact(),listeners);
+    element("hud-pause").addEventListener("click",()=>this.pause(),listeners);
     element("drive-pause").addEventListener("click",()=>this.pause(),listeners);
     document.addEventListener("visibilitychange",()=>{ if(document.hidden && this.playing) this.pause(); },listeners);
     screen.orientation?.addEventListener("change",()=>this.clearInputs(),listeners);
@@ -298,15 +302,19 @@ export class Game {
   }
 
   private updateControls() {
-    element("instruments").hidden = !this.playing;
-    this.dash.visible(this.playing && this.seated);
+    const flying = this.explorer?.flying ?? false;
+    const mode = hudMode(this.playing, this.map?.sheet.open ?? false, this.interaction?.state ?? "OnFoot", flying);
+    const active = mode!=="menu" && mode!=="map";
+    const walking = mode==="walk" || mode==="fly";
+    this.container.dataset.hud = mode;
+    element("instruments").hidden = !active;
+    this.dash.visible(active && this.seated);
     if (this.vehicle) this.dash.update(this.vehicle.car.telemetry);
     const touchDisplay = matchMedia("(pointer: coarse)").matches;
-    const flying = this.explorer?.flying ?? false;
-    element("reticle").hidden = !this.playing || this.seated;
-    element("hud").hidden = !this.playing;
-    this.touch.hidden = !this.playing || !touchDisplay || this.seated;
-    element("drive-controls").hidden = !this.playing || !touchDisplay || !this.seated;
+    element("reticle").hidden = !walking;
+    element("hud").hidden = !active;
+    this.touch.hidden = !walking || !touchDisplay;
+    element("drive-controls").hidden = mode!=="drive" || !touchDisplay;
     element("mode").textContent = this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying;
@@ -315,7 +323,7 @@ export class Game {
   }
 
   private updateHint() {
-    const hint = this.playing ? this.interaction?.hint ?? "" : "";
+    const hint = this.playing && !this.map?.sheet.open ? this.interaction?.hint ?? "" : "";
     const mobile = matchMedia("(pointer: coarse)").matches;
     const button = element("enter-car");
     button.hidden = !mobile || hint !== "차량 탑승";

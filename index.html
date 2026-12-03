@@ -105,17 +105,19 @@
       </div>
     </div>
     <div id="interact-hint" role="status" hidden></div>
+    <output id="performance-info" hidden aria-label="성능 정보"></output>
     <section id="instruments" aria-label="게임 정보" hidden>
       <button type="button" id="minimap-button" title="탐험 지도 (M)" aria-label="탐험 지도 열기 (M)" aria-haspopup="dialog"><canvas id="minimap"></canvas><span id="map-place">강남역 일대</span></button>
       <div id="dashboard" aria-label="차량 계기판" aria-hidden="true">
         <div class="dash-speed"><strong id="dash-speed">0</strong><span>km/h</span></div>
-        <div class="dash-gear"><strong id="dash-gear">N</strong></div>
+        <div class="dash-gear"><strong id="dash-gear">—</strong></div>
         <div class="dash-rpm"><span id="dash-rpm">—</span><div class="rpm-track"><i id="rpm-fill"></i></div></div>
       </div>
     </section>
     <div id="hud" hidden>
-      <div id="compass" aria-label="방향"></div>
+      <div class="bearing"><i aria-hidden="true"></i><div id="compass" aria-label="방향"></div></div>
       <div id="mode">3인칭 시점</div>
+      <button type="button" id="hud-pause" aria-label="일시정지 및 설정">Ⅱ <kbd>Esc</kbd></button>
       <div id="altitude" hidden><kbd>Space</kbd> 상승 <kbd>Ctrl</kbd> 하강</div>
     </div>
     <p id="status" role="status">강남역 주변 지도를 불러오는 중</p>
