@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>재질 검증실 · SEOUL: GANGNAM</title></head>
+<body><header><strong lang="en">SEOUL: GANGNAM</strong><span>재질 검증실</span><output id="backend">초기화 중</output></header>
+<main><section class="stage" aria-label="세단 재질 비교"><canvas id="scene" aria-label="드래그로 회전하고 두 손가락으로 확대하는 세단"></canvas><div class="caption"><b id="shot">세단 외관</b><span>드래그 회전 · 핀치 확대</span></div><output id="status" role="status">차량과 재질을 불러오는 중…</output></section>
+<aside><h1>세단 표면 비교</h1><div class="pair"><button id="before">원본 재질</button><button id="after" aria-pressed="true">시험 재질</button></div>
+<fieldset id="layers"><legend>재질과 조명</legend></fieldset>
+<label>카메라<select id="camera"><option>세단 외관</option><option>도장 근접</option><option>도로와 입면</option></select></label>
+<label>품질 프리셋<select id="preset"><option value="low">Mobile Low</option><option value="mobile">Mobile High</option><option value="medium">PC Medium</option><option value="high">PC High</option><option value="ultra">PC Ultra</option></select></label>
+<label>렌더러<select id="renderer"><option value="auto">자동</option><option value="gpu">WebGPU 우선</option><option value="gl">WebGL 2</option></select></label>
+<output id="metrics">프레임 측정 대기 중</output><small>지리 기반 환경맵 · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small></aside></main>
+<script type="module" src="/src/lab/main.ts"></script></body></html>
