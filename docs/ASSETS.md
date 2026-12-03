@@ -90,3 +90,7 @@ blender -b -t 2 --python-exit-code 1 --python scripts/optimize-assets/generate-d
 | `steps/sole-000.ogg`, `sole-001.ogg`, `sole-002.ogg` | Kenney, *Impact Sounds*, CC0 | 원본 footstep_concrete_000/001/002 파일을 그대로 사용한다. 재생 시 보행·착지·접촉면에 따라 음색과 강도를 조정한다. 각 표면별 별도 현장 녹음이나 원본의 녹음 기법은 확인하지 않았다. |
 
 CC BY 4.0은 저작자·원본·라이선스·수정 표시를 조건으로 상업용 수정 및 재배포를 허용한다. CC0는 표시 의무가 없다. 게임 설정에서 배포 크레디트를 열 수 있다. [강남 녹음](https://freesound.org/people/ultradust/sounds/167457/) · [Kenney 원본 팩](https://kenney.nl/assets/impact-sounds) · [음원 사본과 CC0](https://github.com/Boyquotes/kenney-impact-sounds-for-godot/tree/999dd1684873f8b020a3aa5b26e713da21688924) · [배포 크레디트](../public/licenses/city-audio.txt)
+
+## Phase 2.4.6 인터페이스 효과음
+
+카메라 전환음은 프로젝트가 `GameAudio.cue()`에서 만든 65ms 길이의 540Hz 사인파에 짧은 음량 포락선을 적용한 소리다. 다운로드할 음원 파일이나 외부 녹음은 없다. 생성된 버퍼를 단일 AudioContext에서 재사용하고, 인터페이스 음량과 마스터 버스를 거친다. 도시·캐릭터·차량 음원의 기존 출처 및 표시 조건은 위 목록에 있다.
