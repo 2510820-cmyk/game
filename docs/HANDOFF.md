@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.6-A
+
+de8ab62와 4751efb의 전체 CI(46/19), 전체 명세의 blob을 대조했다. 기존 프리셋 변경은 재로딩, 카메라 전환은 모든 입력 해제, HUD는 같은 DOM 속성을 반복 기록한다. 같은 Chromium·해상도에서 도보·차량·터치 주행 및 메뉴 왕복을 측정한다. 다음은 상태별 HUD와 모바일 입력, 실시간 설정, 변경값 갱신, 전체 회귀 순서다.
+
 ## 현재 인수 지점 · Phase 2.4.5 완료
 
 - 브랜치는 `phase-2-vehicle-gameplay`, 마지막 전체 검증 소스는 `4751efbcf16b85620acb07c598271940717dbb73`이다. 이후 원격 변경은 문서와 브라우저 측정 자료다. 원자료 보존 커밋은 `0581e6b`, 측정표·파형 보존 커밋은 `1f41df1`이다. 실제 최신 문서 SHA는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. [최종 CI](https://github.com/2510820-cmyk/game/actions/runs/46921236907)
