@@ -41,11 +41,14 @@ for (const [gap,clip,min,max] of [[.09,"tap",160,1000],[1.7,"bump",1000,4500],[2
     expect(impulse).toBeLessThan(max);
     await expect.poll(shots).toEqual([{clip:"effects/"+clip,time:expect.any(Number),rate:1,gain:expect.closeTo(.17+.48*Math.min(1,impulse/11000),3)}]);
     // Count published physics samples while the accelerator remains held into the wall.
-    await canvas.evaluate(el=>new Promise<void>(resolve=>{
-      let frames=0;
-      const observer=new MutationObserver(()=>{if (++frames>=12) {observer.disconnect();resolve();}});
-      observer.observe(el,{attributes:true,attributeFilter:["data-car-speed"]});
-    }));
+    await canvas.evaluate(el=>{
+      const viewport=el as HTMLCanvasElement & {readonly telemetrySequence:number};
+      const end=viewport.telemetrySequence+12;
+      return new Promise<void>(resolve=>{
+        function tick(){if(viewport.telemetrySequence>=end)resolve();else requestAnimationFrame(tick);}
+        tick();
+      });
+    });
     expect(await impact()).toBe(initial);
     expect(await shots()).toHaveLength(1);
     await page.keyboard.up("w");

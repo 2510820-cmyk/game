@@ -13,6 +13,7 @@ export class DistrictMap {
   private readonly orientation = byId<HTMLSelectElement>("map-orientation");
   private readonly place = byId("map-place");
   private readonly tiles = new Map<string,MapTile>();
+  private readonly last={canvas:null as HTMLCanvasElement|null,x:NaN,z:NaN,yaw:NaN,cx:NaN,cz:NaN,cy:NaN,scale:NaN,w:0,h:0,seated:false,zoom:0,rotation:NaN};
   private zoom = 1;
   private wide = false;
   private range = 100;
@@ -65,9 +66,10 @@ export class DistrictMap {
     if (canvas.height !== Math.round(h*dpr)) canvas.height = Math.round(h*dpr);
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    for (const id of this.tiles.keys()) if (!this.chunks.has(id)) this.tiles.delete(id);
+    let tilesChanged=false;
+    for (const id of this.tiles.keys()) if (!this.chunks.has(id)) {this.tiles.delete(id);tilesChanged=true;}
     for (const [id,data] of this.chunks) {
-      if (this.tiles.get(id)?.data !== data) this.tiles.set(id,new MapTile(data,this.chunkSize,this.bounds));
+      if (this.tiles.get(id)?.data !== data) {this.tiles.set(id,new MapTile(data,this.chunkSize,this.bounds));tilesChanged=true;}
     }
     const now = performance.now();
     const dt = Math.min(.5,(now-this.previousTime)/1000);
@@ -75,6 +77,15 @@ export class DistrictMap {
     this.wide = seated && car.kmh > (this.wide ? 25 : 35);
     this.range += ((this.wide ? 166 : 100)-this.range)*(1-Math.exp(-3*dt));
     const rotation = !expanded && this.orientation.value === "heading" ? yaw : 0;
+    const last=this.last;
+    // Sub-pixel changes are accumulated against the last painted world pose.
+    if(!tilesChanged && last.canvas===canvas && last.w===canvas.width && last.h===canvas.height &&
+       last.zoom===this.zoom && last.seated===seated && last.rotation===rotation &&
+       Math.abs(x-last.x)<.002 && Math.abs(z-last.z)<.002 && Math.abs(yaw-last.yaw)<.0001 &&
+       Math.abs(last.scale-this.range)<.004 && (seated || (Math.abs(car.x-last.cx)<.002 &&
+       Math.abs(car.z-last.cz)<.002 && Math.abs(car.yaw-last.cy)<.0001)))return;
+    last.canvas=canvas;last.x=x;last.z=z;last.yaw=yaw;last.rotation=rotation;last.scale=this.range;
+    last.cx=car.x;last.cz=car.z;last.cy=car.yaw;last.seated=seated;last.zoom=this.zoom;last.w=canvas.width;last.h=canvas.height;
     const matrix = expanded ? overview(this.bounds,x,z,this.zoom,w,h) :
       mapTransform(x,z,rotation,Math.min(w,h)/this.range,w,h);
     const {a,b,c,d,e,f} = matrix;

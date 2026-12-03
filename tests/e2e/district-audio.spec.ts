@@ -165,10 +165,14 @@ test("a blocking test wall suppresses footfalls while the forward key stays held
   await expect.poll(async()=>(await steps(page)).length,wait).toBeGreaterThan(0);
   await expect(canvas).toHaveAttribute("data-gait","idle",wait);
   const count=(await steps(page)).length, pos=await canvas.getAttribute("data-position");
-  await canvas.evaluate(el=>new Promise<void>(resolve=>{
-    let frames=0;const observer=new MutationObserver(()=>{if(++frames===8){observer.disconnect();resolve();}});
-    observer.observe(el,{attributes:true,attributeFilter:["data-position"]});
-  }));
+  await canvas.evaluate(el=>{
+      const viewport=el as HTMLCanvasElement & {readonly telemetrySequence:number};
+      const end=viewport.telemetrySequence+8;
+      return new Promise<void>(resolve=>{
+        function tick(){if(viewport.telemetrySequence>=end)resolve();else requestAnimationFrame(tick);}
+        tick();
+      });
+    });
   expect(await canvas.getAttribute("data-position")).toBe(pos);
   expect(await steps(page)).toHaveLength(count);await page.keyboard.up("w");
 });

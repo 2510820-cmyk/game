@@ -65,6 +65,7 @@ export class Game {
   private readonly dash = new Dashboard();
   private playing = false;
   private elapsedSinceTelemetry = 0;
+  private telemetrySequence=0;
   private readonly events = new AbortController();
 
   async start() {
@@ -105,6 +106,7 @@ export class Game {
     const bounds = manifest.bounds;
     this.physics.box("district-road-foundation", new Vector3((bounds.minX + bounds.maxX) / 2, -0.51, (bounds.minZ + bounds.maxZ) / 2),
       new Vector3(bounds.maxX - bounds.minX, 1, bounds.maxZ - bounds.minZ));
+    Object.defineProperty(this.canvas,"telemetrySequence",{configurable:true,get:()=>this.telemetrySequence});
     this.canvas.dataset.physics = this.physics.engine.getPhysicsPluginName();
     configureGraphics(scene, quality);
     scene.collisionsEnabled = true;
@@ -371,15 +373,22 @@ export class Game {
     const hint = this.playing && !this.map?.sheet.open ? this.interaction?.hint ?? "" : "";
     const mobile = matchMedia("(pointer: coarse)").matches;
     const button = element("enter-car");
-    button.hidden = !mobile || hint !== "차량 탑승";
+    const hideButton=!mobile || hint!=="차량 탑승";
+    if(button.hidden!==hideButton)button.hidden=hideButton;
     const label = element("interact-hint");
-    label.hidden = !hint || (mobile && (hint === "차량 탑승" || hint === "차량 하차"));
+    const hideLabel=!hint || (mobile && (hint==="차량 탑승" || hint==="차량 하차"));
+    if(label.hidden!==hideLabel)label.hidden=hideLabel;
     const message = !mobile && (hint === "차량 탑승" || hint === "차량 하차") ? "[F] " + hint : hint;
     if (label.textContent !== message) label.textContent = message;
   }
 
+  private xyz(p:Vector3,digits:number){return p.x.toFixed(digits)+","+p.y.toFixed(digits)+","+p.z.toFixed(digits);}
+  private measure(key:string,value:string){
+    if(this.canvas.dataset[key]!==value)this.canvas.dataset[key]=value;
+  }
   private updateTelemetry() {
     if (!this.explorer || !this.world) return;
+    this.telemetrySequence++;
     const camera = this.explorer.camera;
     if(this.playing && this.preferences?.debug && this.engine){
       const fps=this.engine.getFps();element("performance-info").textContent=fps.toFixed(1)+" FPS · "+(1000/Math.max(.01,fps)).toFixed(1)+" ms · 청크 "+this.world.chunks.size;
@@ -389,46 +398,47 @@ export class Game {
     const eyeY = this.seated || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
     if (car) {
       this.dash.update(car.telemetry);
-      if (this.playing) {
+      if (this.playing && (this.preferences?.mapVisible || this.map?.sheet.open)) {
         const yaw = this.seated ? car.telemetry.yaw : this.explorer.flying ? camera.rotation.y : this.explorer.player.yaw;
         this.map?.draw(p.x,p.z,yaw,car.telemetry,this.seated);
       }
-      this.canvas.dataset.carView = this.interaction!.camera.mode;
-      this.canvas.dataset.carCameraYaw = this.interaction!.camera.yaw.toFixed(4);
-      this.canvas.dataset.carPosition = car.root.position.asArray().map(n=>n.toFixed(3)).join(",");
-      this.canvas.dataset.carId = this.vehicle!.id;
+      this.measure("carView",this.interaction!.camera.mode);
+      this.measure("carCameraYaw",this.interaction!.camera.yaw.toFixed(4));
+      this.measure("carPosition",this.xyz(car.root.position,3));
+      this.measure("carId",this.vehicle!.id);
       const scene = camera.getScene();
-      this.canvas.dataset.renderResources = [scene.cameras.length, scene.meshes.length, scene.materials.length, scene.textures.length].join(",");
-      this.canvas.dataset.carBodies = String(this.physics!.engine.getBodies().length);
+      this.measure("renderResources",[scene.cameras.length, scene.meshes.length, scene.materials.length, scene.textures.length].join(","));
+      this.measure("carBodies",String(this.physics!.engine.getBodies().length));
       const touch = this.driveTouch!;
-      this.canvas.dataset.touchDrive = [touch.steering.toFixed(3),Number(touch.accelerate),Number(touch.reverse)].join(",");
-      this.canvas.dataset.carYaw = car.root.rotationQuaternion!.toEulerAngles().y.toFixed(4);
-      this.canvas.dataset.playerState = this.interaction!.state;
+      this.measure("touchDrive",[touch.steering.toFixed(3),Number(touch.accelerate),Number(touch.reverse)].join(","));
+      this.measure("carYaw",car.root.rotationQuaternion!.toEulerAngles().y.toFixed(4));
+      this.measure("playerState",this.interaction!.state);
       this.updateHint();
-      this.canvas.dataset.carSpeed = car.speed.toFixed(3);
-      this.canvas.dataset.carGear = String(car.gearNumber);
-      this.canvas.dataset.carWheels = String(car.groundedWheels);
-      this.canvas.dataset.carSteering = car.steering.toFixed(3);
-      this.canvas.dataset.carRpm = car.rpm.toFixed(0);
+      this.measure("carSpeed",car.speed.toFixed(3));
+      this.measure("carGear",String(car.gearNumber));
+      this.measure("carWheels",String(car.groundedWheels));
+      this.measure("carSteering",car.steering.toFixed(3));
+      this.measure("carRpm",car.rpm.toFixed(0));
       const { impactSerial, impactImpulse, impactTarget } = car.telemetry;
-      this.canvas.dataset.carImpact = [impactSerial,impactImpulse.toFixed(1),impactTarget].join(",");
+      this.measure("carImpact",[impactSerial,impactImpulse.toFixed(1),impactTarget].join(","));
     }
-    this.canvas.dataset.position = [p.x, eyeY, p.z].map(axis => axis.toFixed(2)).join(",");
-    this.canvas.dataset.camera = camera.position.asArray().map(axis => axis.toFixed(2)).join(",");
-    this.canvas.dataset.speed = this.explorer.player.speed.toFixed(2);
-    this.canvas.dataset.grounded = String(this.explorer.player.grounded);
-    this.canvas.dataset.gait = this.explorer.player.gait;
-    this.canvas.dataset.footSurface=this.explorer.player.footSurface;
-    if (this.district) this.canvas.dataset.acousticZone=this.district.zone;
-    this.canvas.dataset.chunks = String(this.world.chunks.size);
+    this.measure("position",p.x.toFixed(2)+","+eyeY.toFixed(2)+","+p.z.toFixed(2));
+    this.measure("camera",this.xyz(camera.position,2));
+    this.measure("speed",this.explorer.player.speed.toFixed(2));
+    this.measure("grounded",String(this.explorer.player.grounded));
+    this.measure("gait",this.explorer.player.gait);
+    this.measure("footSurface",this.explorer.player.footSurface);
+    if (this.district) this.measure("acousticZone",this.district.zone);
+    this.measure("chunks",String(this.world.chunks.size));
     const { loadedModels, activeInstances, failedModels } = this.world.assetStats;
-    this.canvas.dataset.models = String(loadedModels);
-    this.canvas.dataset.instances = String(activeInstances);
-    this.canvas.dataset.assetFailures = String(failedModels);
-    this.canvas.dataset.skyline = this.skyline ? "ready" : "fallback";
+    this.measure("models",String(loadedModels));
+    this.measure("instances",String(activeInstances));
+    this.measure("assetFailures",String(failedModels));
+    this.measure("skyline",this.skyline ? "ready" : "fallback");
     const angle = ((camera.rotation.y * 180 / Math.PI) % 360 + 360) % 360;
     const heading = directions[Math.round(angle / 45) % directions.length];
-    element("compass").textContent = `${heading} ${Math.round(angle) % 360}°`;
+    const bearing=`${heading} ${Math.round(angle) % 360}°`;
+    if(element("compass").textContent!==bearing)element("compass").textContent=bearing;
   }
 
   private updateAvatar(dt: number) {
@@ -455,6 +465,7 @@ export class Game {
 
   dispose() {
     this.events.abort();
+    Reflect.deleteProperty(this.canvas,"telemetrySequence");
     this.audio.dispose(); this.district=undefined;
     if (this.map?.sheet.open) this.map.sheet.close();
     this.map = undefined;
