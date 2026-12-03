@@ -79,7 +79,7 @@ export class Game {
     if (driving) {
       element("switch-trial").textContent = "도보 탐험";
       element("enter-label").textContent = "시운전 시작";
-      element("menu").querySelector("p")!.textContent = "W 가속 · S 제동 및 후진 · A/D 조향 · Space 정지";
+      element("start-hint").textContent = "W 가속 · S 제동 및 후진 · A/D 조향 · Space 정지";
       element("controls").hidden = true;
     }
     const requested = currentUrl.searchParams.get("quality");
@@ -348,6 +348,8 @@ export class Game {
     this.driveTouch?.clear();
     this.updateTelemetry();
     this.container.dataset.playing = "false";
+    this.container.dataset.paused="true";
+    element("pause-context").textContent=element("map-place").textContent+" · "+element("mode").textContent;
     element("menu").hidden = false;
     element("enter-label").textContent = "탐험 계속";
     this.startButton.focus({ preventScroll: true });

@@ -320,3 +320,7 @@
 #game[data-map-hidden="true"] #minimap-button, #game[data-dash-hidden="true"] #dashboard{display:none}
 #game[data-playing="true"] #hud{font-size:calc(.78rem * var(--hud-scale,1));opacity:var(--hud-opacity,1)}
 #map-shortcut{pointer-events:auto;border:1px solid var(--hud-stroke);color:var(--hud-ink);background:var(--hud-surface);border-radius:5px;min-height:38px;padding:0 12px}
+#pause-title,#pause-context{display:none}
+[data-paused=true] #menu #game-title,[data-paused=true] #start-hint{display:none}
+[data-paused=true] #pause-title{display:block;margin:0 0 .3em;font-size:clamp(2.4rem,7vmin,5rem);letter-spacing:-.055em}
+[data-paused=true] #pause-context{display:block}
