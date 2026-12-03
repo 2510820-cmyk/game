@@ -1,0 +1,38 @@
+{
+  "cruise.wav": {
+    "seconds": 3.35,
+    "rmsDbFS": -15.92,
+    "peakDbFS": -3.51,
+    "seamDeltaFS": 0.04794
+  },
+  "idle.wav": {
+    "seconds": 1.69,
+    "rmsDbFS": -15.92,
+    "peakDbFS": -4.14,
+    "seamDeltaFS": 0.00708
+  },
+  "intake.wav": {
+    "seconds": 0.74,
+    "rmsDbFS": -15.92,
+    "peakDbFS": -6.15,
+    "seamDeltaFS": 0.0119
+  },
+  "pull.wav": {
+    "seconds": 0.375,
+    "rmsDbFS": -15.92,
+    "peakDbFS": -5.17,
+    "seamDeltaFS": 0.14108
+  },
+  "start.wav": {
+    "seconds": 1.52,
+    "rmsDbFS": -16.1,
+    "peakDbFS": -2.16,
+    "seamDeltaFS": 0.0
+  },
+  "stop.wav": {
+    "seconds": 1.56,
+    "rmsDbFS": -22.06,
+    "peakDbFS": -2.16,
+    "seamDeltaFS": 0.0
+  }
+}
