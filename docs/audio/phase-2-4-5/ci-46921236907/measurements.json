@@ -1,0 +1,235 @@
+{
+  "source_commit": "4751efbcf16b85620acb07c598271940717dbb73",
+  "workflow_run": 46921236907,
+  "artifact_id": 15629148306,
+  "browser": "Chromium 145.0.7632.6, Playwright headless, ANGLE/SwiftShader, ubuntu-24.04",
+  "sessions": {
+    "walk": {
+      "file": "walk.webm",
+      "sha256": "4ad18e686ae1b9132687dddaa6de8bb64500a216c86ec8759ec13de80d679c75",
+      "pre_encoder": {
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "channel_samples": 3917568,
+        "seconds": 44.41687,
+        "rms_dbfs": -28.979,
+        "peak_dbfs": -12.775,
+        "clipped_channel_samples": 0
+      },
+      "decoded_Opus": {
+        "seconds": 44.4,
+        "peak_dbfs": -12.838,
+        "rms_dbfs": -28.973,
+        "clipped_channel_samples": 0
+      },
+      "state_samples": 224,
+      "connected_game_nodes_sampled": [
+        27,
+        30
+      ],
+      "max_total_loops": 7,
+      "max_city_loops": 3,
+      "master_graphs": [
+        1
+      ],
+      "city_starts": 3,
+      "zones_in_sequence": [
+        "boulevard"
+      ],
+      "camera_tags": [
+        "chase"
+      ],
+      "city_cutoff_hz": [
+        5110.9038,
+        5320
+      ],
+      "rooftop_gain_by_zone": {
+        "boulevard": [
+          0.3049,
+          0.352
+        ]
+      },
+      "contact_events": {
+        "walk": 5,
+        "run": 3,
+        "land": 1
+      },
+      "contact_surfaces": {
+        "paving_stones": 2,
+        "asphalt": 7
+      }
+    },
+    "district": {
+      "file": "district.webm",
+      "sha256": "1554917cfce0e43da5700a529e35cb12577a378255f365d3ddbd69190f5a5fd5",
+      "pre_encoder": {
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "channel_samples": 3306752,
+        "seconds": 37.49152,
+        "rms_dbfs": -38.644,
+        "peak_dbfs": -14.833,
+        "clipped_channel_samples": 0
+      },
+      "decoded_Opus": {
+        "seconds": 37.44,
+        "peak_dbfs": -15.015,
+        "rms_dbfs": -38.649,
+        "clipped_channel_samples": 0
+      },
+      "state_samples": 158,
+      "connected_game_nodes_sampled": [
+        15,
+        27
+      ],
+      "max_total_loops": 7,
+      "max_city_loops": 3,
+      "master_graphs": [
+        1
+      ],
+      "city_starts": 3,
+      "zones_in_sequence": [
+        "alley",
+        "walkway",
+        "boulevard"
+      ],
+      "camera_tags": [
+        "chase"
+      ],
+      "city_cutoff_hz": [
+        4091.8921,
+        5319.354
+      ],
+      "rooftop_gain_by_zone": {
+        "alley": [
+          0.0899,
+          0.1716
+        ],
+        "boulevard": [
+          0.348,
+          0.35
+        ],
+        "walkway": [
+          0.1868,
+          0.3373
+        ]
+      },
+      "contact_events": {
+        "walk": 2
+      },
+      "contact_surfaces": {
+        "asphalt": 2
+      }
+    },
+    "cameras": {
+      "file": "cameras.webm",
+      "sha256": "396c8cc0c5a3a0c64d2b43fa2fa47badd6ab316d4969b04596c46d0e4a92389d",
+      "pre_encoder": {
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "channel_samples": 1825024,
+        "seconds": 20.69188,
+        "rms_dbfs": -25.502,
+        "peak_dbfs": -11.566,
+        "clipped_channel_samples": 0
+      },
+      "decoded_Opus": {
+        "seconds": 20.64,
+        "peak_dbfs": -11.619,
+        "rms_dbfs": -25.506,
+        "clipped_channel_samples": 0
+      },
+      "state_samples": 99,
+      "connected_game_nodes_sampled": [
+        27,
+        31
+      ],
+      "max_total_loops": 8,
+      "max_city_loops": 3,
+      "master_graphs": [
+        1
+      ],
+      "city_starts": 3,
+      "zones_in_sequence": [
+        "boulevard"
+      ],
+      "camera_tags": [
+        "bonnet",
+        "cabin",
+        "chase",
+        "orbit"
+      ],
+      "city_cutoff_hz": [
+        900,
+        5320
+      ],
+      "rooftop_gain_by_zone": {
+        "boulevard": [
+          0.1058,
+          0.352
+        ]
+      },
+      "contact_events": {
+        "run": 9
+      },
+      "contact_surfaces": {
+        "paving_stones": 2,
+        "asphalt": 7
+      }
+    },
+    "sedan-drive": {
+      "file": "sedan-drive.webm",
+      "sha256": "4f4f67bc0924afd4b5c5e12863b30e254793c093d15e4eefe9426315b129bcd7",
+      "pre_encoder": {
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "channel_samples": 7658240,
+        "seconds": 86.82812,
+        "rms_dbfs": -26.868,
+        "peak_dbfs": -12.568,
+        "clipped_channel_samples": 0
+      },
+      "decoded_Opus": {
+        "seconds": 86.82,
+        "peak_dbfs": -12.723,
+        "rms_dbfs": -26.862,
+        "clipped_channel_samples": 0
+      },
+      "state_samples": 397,
+      "connected_game_nodes_sampled": [
+        27,
+        37
+      ],
+      "max_total_loops": 11,
+      "max_city_loops": 3,
+      "master_graphs": [
+        1
+      ],
+      "city_starts": 3,
+      "zones_in_sequence": [
+        "intersection",
+        "boulevard",
+        "intersection"
+      ],
+      "camera_tags": [
+        "chase"
+      ],
+      "city_cutoff_hz": [
+        5320,
+        5624
+      ],
+      "rooftop_gain_by_zone": {
+        "boulevard": [
+          0.352,
+          0.4054
+        ],
+        "intersection": [
+          0.3316,
+          0.4064
+        ]
+      },
+      "contact_events": {},
+      "contact_surfaces": {}
+    }
+  }
+}
