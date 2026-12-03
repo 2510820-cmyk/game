@@ -1,0 +1,39 @@
+{
+  "city": {
+    "city/rooftop": 0.40639999508857727,
+    "city/distant": 0.17020000517368317,
+    "city/air": 0.06679999828338623
+  },
+  "cityVolume": 0.6800000071525574,
+  "cityCutoff": 5624,
+  "vehicleLoops": 6,
+  "zone": "intersection",
+  "gait": "idle",
+  "grounded": "true",
+  "surface": "asphalt",
+  "camera": "orbit",
+  "position": "2.08,0.02,-4.68",
+  "state": "running",
+  "time": 95.88099773242631,
+  "rms": 0.04918248846972644,
+  "peak": 0.16628937423229218,
+  "spectrumHz": 226.0986328125,
+  "rpm": 3382,
+  "gear": "2",
+  "speed": 16.174,
+  "firingHz": 112.71670532226562,
+  "cutoff": 3688.738037109375,
+  "panX": -1.197160005569458,
+  "engineGain": 0.800000011920929,
+  "effectsGain": 0.800000011920929,
+  "engineLoops": 4,
+  "allLoops": 9,
+  "connectedNodes": 32,
+  "effects": {
+    "effects/road": 0.23263679444789886,
+    "effects/wind": 0.10940288752317429
+  },
+  "oscillators": 1,
+  "graphs": 1,
+  "sampleRate": 44100
+}

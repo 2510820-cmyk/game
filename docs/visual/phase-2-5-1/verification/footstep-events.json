@@ -1,0 +1,82 @@
+[
+  {
+    "clip": "steps/sole-000",
+    "time": 5.680181405895691,
+    "gain": 0.36614200472831726,
+    "rate": 1.0201337337493896,
+    "footCutoff": 4200,
+    "footVolume": 0.4099999964237213,
+    "surface": "paving_stones",
+    "gait": "walk"
+  },
+  {
+    "clip": "steps/sole-001",
+    "time": 9.081904761904761,
+    "gain": 0.36149513721466064,
+    "rate": 0.982529878616333,
+    "footCutoff": 4200,
+    "footVolume": 0.4099999964237213,
+    "surface": "paving_stones",
+    "gait": "walk"
+  },
+  {
+    "clip": "steps/sole-002",
+    "time": 12.811609977324263,
+    "gain": 0.3775298297405243,
+    "rate": 0.9980904459953308,
+    "footCutoff": 2450,
+    "footVolume": 0.4099999964237213,
+    "surface": "paving_stones",
+    "gait": "walk"
+  },
+  {
+    "clip": "steps/sole-000",
+    "time": 15.522539682539682,
+    "gain": 0.5315647125244141,
+    "rate": 1.1152963638305664,
+    "footCutoff": 2695,
+    "footVolume": 0.4099999964237213,
+    "surface": "asphalt",
+    "gait": "run"
+  },
+  {
+    "clip": "steps/sole-001",
+    "time": 18.921360544217688,
+    "gain": 0.5145431756973267,
+    "rate": 1.063246488571167,
+    "footCutoff": 2695,
+    "footVolume": 0.4099999964237213,
+    "surface": "asphalt",
+    "gait": "run"
+  },
+  {
+    "clip": "steps/sole-002",
+    "time": 21.22013605442177,
+    "gain": 0.5358434319496155,
+    "rate": 1.1111985445022583,
+    "footCutoff": 2695,
+    "footVolume": 0.4099999964237213,
+    "surface": "asphalt",
+    "gait": "run"
+  },
+  {
+    "clip": "steps/sole-000",
+    "time": 31.422403628117912,
+    "gain": 0.7390080094337463,
+    "rate": 0.8094788193702698,
+    "footCutoff": 1911,
+    "footVolume": 0.4099999964237213,
+    "surface": "asphalt",
+    "gait": "idle"
+  },
+  {
+    "clip": "steps/sole-001",
+    "time": 37.07065759637188,
+    "gain": 0.36079493165016174,
+    "rate": 1.0205072164535522,
+    "footCutoff": 2450,
+    "footVolume": 0.4099999964237213,
+    "surface": "asphalt",
+    "gait": "walk"
+  }
+]

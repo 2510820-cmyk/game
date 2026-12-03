@@ -18,3 +18,20 @@
 프리셋 전환·초기 렌더를 포함할 수 있는 짧은 표본이다. 각 표본의 Babylon 텍스처 객체 수는 17개다. 기본 브라우저 설정은 WebGPU 어댑터가 없어 WebGL 2로 복구했다. 별도 실행 시 Chromium에 --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader를 추가해 실제 WebGPU 경로를 실행했다. 실기기·VRAM·지속 FPS는 미측정이다. [원자료](visual/phase-2-5-1/comparison.json) · [기본 장치](visual/phase-2-5-1/webgl.json) · [소프트웨어 WebGPU](visual/phase-2-5-1/webgpu.json)
 
 소유자 전용 Sites 별도 배포가 성공했다. Sites 소스 87d68d4d620c9ef20bd9b12658dd0ac5b1a24392, 배포 appgdep_6b118ec593e881919f8b1b027074b9f5. [태블릿 체험판](https://gangnam-material-lab.alluringspruce33.chatgpt.site)
+
+## 2026-12-04 실배포 접근 및 외관 검토
+
+소유자 전용 비교실 루트는 현재 계정에서 HTTP 401을 반환했다. 실제 Cloud Chrome에서도 “Log in to access”와 로그인 버튼까지 확인했다. 이 계정의 Sites 연결은 저장된 프로젝트 ID 조회에 NOT_FOUND를 반환했다. 기존 배포 성공 기록은 유지한다. 이번 계정에서는 인증 후 첫 3D 프레임, 재질 전환, 태블릿 터치를 확인하려면 소유자 세션이 필요하다.
+
+동일 구도의 기존 캡처를 다시 비교했다. 시험 도장에서는 측면이 어두워지고 지붕에 주변 입면의 명암이 비친다. 확대 화면에서 지붕 옆선이 몇 개의 직선으로 꺾이고 뒤 기둥은 단순 원통에 가깝다. 좌석 머리받침과 후미등도 단순해 재질 전환만으로 실차의 곡면과 내부 디테일을 얻을 수 없다. 비교실 반사는 고정 장면을 캡처한 국소 프로브다. 움직이는 도시의 반사·SSR·하드웨어 레이 트레이싱은 검증 범위 밖이다. [동일 구도 원본](visual/phase-2-5-1/before.png) · [변경 후](visual/phase-2-5-1/after.png) · [차체 확대](visual/phase-2-5-1/paint.png)
+
+## 회귀 검사 최종 대조
+
+CI [47142078649](https://github.com/2510820-cmyk/game/actions/runs/47142078649)는 실패로 종료됐다. b10daa9에서 타입 검사, Vitest 49/49, /game/ 빌드, Chromium 21/23이 통과했다. 발소리 검사에서 달리기 음원 3회 중 2회만 관측됐고, 주행 중 하차 검사에서는 정차 안내 대신 기본 하차 안내가 관측됐다. 두 사례만 게임 및 테스트 코드가 동일한 e254dd9에서 Chromium 156.0.8078.79 · Linux SwiftShader로 재실행했고 2/2 통과(6.2분)했다. 원격 실패 원인은 확정할 수 없다. 동일 소스의 선별 재검이며 전체 CI의 성공 기록은 아니다. [발소리 이벤트](visual/phase-2-5-1/verification/footstep-events.json) · [주행 텔레메트리](visual/phase-2-5-1/verification/driving.json) · [재탑승](visual/phase-2-5-1/verification/boarding-resources.json) · [선별 실행 결과](visual/phase-2-5-1/verification/last-run.json)
+
+재현 명령은 아래와 같다. 먼저 /game/ 경로의 프로덕션 빌드를 준비한다.
+
+```sh
+VITE_BASE_PATH=/game/ npm run build
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium CI=1 VITE_BASE_PATH=/game/ npm run test:e2e -- --grep "records idle, walking|walks to the door"
+```

@@ -8,10 +8,12 @@
     "C",
     "D",
     "E focused Chromium evidence",
-    "F private deployment"
+    "F private deployment",
+    "Final CI reviewed",
+    "Two failed Chromium cases passed in unchanged-source local rerun"
   ],
   "pending": [
-    "full CI 47142078649",
+    "owner-authenticated live lab interaction",
     "tablet and hardware review",
     "user approval"
   ],
@@ -19,13 +21,26 @@
     "unit": 49,
     "localChromium": 2,
     "softwareWebGPU": 1,
-    "fullCI": 47142078649
+    "fullCI": 47142078649,
+    "fullCIConclusion": "failure",
+    "fullChromium": {
+      "passed": 21,
+      "failed": 2
+    },
+    "focusedRecheck": {
+      "passed": 2,
+      "failed": 0,
+      "minutes": 6.2,
+      "source": "e254dd908f1b213532c7538850e076efbcd02d11"
+    }
   },
   "deployment": {
     "status": "succeeded",
     "url": "https://gangnam-material-lab.alluringspruce33.chatgpt.site",
     "id": "appgdep_6b118ec593e881919f8b1b027074b9f5",
-    "source": "87d68d4d620c9ef20bd9b12658dd0ac5b1a24392"
+    "source": "87d68d4d620c9ef20bd9b12658dd0ac5b1a24392",
+    "currentLiveCheck": "401 Sign in required; authenticated rendering pending"
   },
-  "implementation": "b10daa97a7d9da95e8c6b12713e0b775841dcc2d"
+  "implementation": "b10daa97a7d9da95e8c6b12713e0b775841dcc2d",
+  "lastConfirmedRemoteBeforeReport": "8fbc7ef"
 }
