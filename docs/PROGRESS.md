@@ -1,5 +1,9 @@
 # Phase 2 개발 기록
 
+## Phase 2.4.7 B·D · 전체 회귀 성공
+
+실행 소스 `c11e3ae`에서 타입 검사, Vitest 49/49, /game/ 프로덕션 빌드와 Chromium 21/21(22.8분)이 통과했다. PC 단일 세션에서 첫 탑승 시동음·변속·미니맵·카메라·청크 경계·재탑승, 모바일에서 실제 터치 입력과 차량·오디오 상태를 확인했다. Sites 루트 빌드의 입력이 이 소스와 일치한다. [전체 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787) · [CI 자료](https://github.com/2510820-cmyk/game/actions/runs/47099110787/artifacts/15714474936)
+
 ## Phase 2.4.7 C · 동일 환경 측정
 
 비교 코드와 배포 인수 드라이버를 `6342b8a`에 보존했다. 같은 정차 시점에서 2.3은 1.26 FPS, 2.4는 1.30 FPS였다. 2.4의 P99는 2,033.3 ms였다. [조건·비교 결과](performance/phase-2-4-7/README.md)
