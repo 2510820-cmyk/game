@@ -1,5 +1,14 @@
 # SEOUL: GANGNAM 개발 인수
 
+## 현재 인수 지점 · Phase 2.4.6 완료 (2026-12-03)
+
+- 개발 브랜치는 `phase-2-vehicle-gameplay`다. 최종 검증 소스 `52c9415595dd3e97bdd3d5bf8308e405ebdba5d8`에서 타입 검사, Vitest 49/49, `/game/` 프로덕션 빌드, Chromium E2E 21/21이 통과했다. 이후 이 인수 기록까지의 변경은 측정 자료와 문서뿐이다. 최신 문서 SHA는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. [최종 CI](https://github.com/2510820-cmyk/game/actions/runs/47047355406)
+- 도보·운전 HUD, 아날로그 보행 스틱, 운전 중 시점 변경 시 페달·핸들 입력 유지, 설정 5개 탭, 변경된 값만 그리는 HUD·미니맵을 이어받는다. 세로 화면 최소 폭 320px에서 조작·HUD 크기를 최대로 설정한 경우와 저장소 차단 시 세션 내 설정도 검증했다. [구조](ARCHITECTURE.md#phase-246-hud와-설정-수명) · [실제 게임 화면](visual/phase-2-4-6/README.md)
+- `aaedf3b`에 563초 세션 자료를, `d088d09`에 2560 × 1080 데스크톱 HUD 측정을 보존했다. 실기기 터치·발열·배터리, 하드웨어 GPU 프레임 시간과 장시간 메모리 추세는 미검증이다. [측정 조건과 원자료](performance/phase-2-4-6/README.md)
+- 다음 재개 지점은 **사용자 승인 후 Phase 2.4.7 최종 통합 검증 및 체험판 배포**다. 원본 명세는 `6b04bc9`와 동일하다. 현재 배포 버전은 Phase 2.3이다. [전체 명세](PHASE-2.4-SPEC.md) · [로드맵](ROADMAP.md) · [기존 체험판](https://seoul-gangnam-drive.safecarp256.chatgpt.site/)
+
+## Phase 2.4.6 진행 당시 기록
+
 ## Phase 2.4.6-F
 
 연속 Chromium 세션 563초에 걸쳐 지도·설정·운전 복귀를 여덟 번 측정했다. 게임 오류 0, 단일 컨텍스트, 종료 시 연결 오디오 노드와 루프 0, 후반 리스너 182개였다. 차가 장애물에 머문 구간을 포함하며 측정 범위와 원자료는 docs/performance/phase-2-4-6에 기록했다. 최종 구현 52c9415 전체 CI 47047355406 진행 중.
@@ -44,7 +53,7 @@ HUD는 변경된 진단 속성과 방향만 기록하고, 지도는 청크·배�
 
 de8ab62와 4751efb의 전체 CI(46/19), 전체 명세의 blob을 대조했다. 기존 프리셋 변경은 재로딩, 카메라 전환은 모든 입력 해제, HUD는 같은 DOM 속성을 반복 기록한다. 같은 Chromium·해상도에서 도보·차량·터치 주행 및 메뉴 왕복을 측정한다. 다음은 상태별 HUD와 모바일 입력, 실시간 설정, 변경값 갱신, 전체 회귀 순서다.
 
-## 현재 인수 지점 · Phase 2.4.5 완료
+## 이전 인수 지점 · Phase 2.4.5 완료
 
 - 브랜치는 `phase-2-vehicle-gameplay`, 마지막 전체 검증 소스는 `4751efbcf16b85620acb07c598271940717dbb73`이다. 이후 원격 변경은 문서와 브라우저 측정 자료다. 원자료 보존 커밋은 `0581e6b`, 측정표·파형 보존 커밋은 `1f41df1`이다. 실제 최신 문서 SHA는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. [최종 CI](https://github.com/2510820-cmyk/game/actions/runs/46921236907)
 - 다음 승인 대상은 **Phase 2.4.6 HUD·설정 통합 및 최적화**다. 기존 `GameAudio` 마스터와 독립적인 엔진·차량·도시·캐릭터 버스, `gangnam:audio:v1` 설정, 모바일 핸들·페달·경적·멀티터치, 지도 및 계기판을 이어받는다. 음원 라이선스 표시는 게임 설정에서 열 수 있다. [전체 명세](PHASE-2.4-SPEC.md) · [구조](ARCHITECTURE.md#도시-환경음과-발걸음) · [에셋](ASSETS.md#phase-245-도시-및-캐릭터-음원)
