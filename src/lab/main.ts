@@ -1,6 +1,6 @@
 import "./lab.css";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { EngineInstrumentation } from "@babylonjs/core/Instrumentation/engineInstrumentation";
+import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation";
 import { openBackend } from "./backend";
 import { materialScene } from "./scene";
 
@@ -50,7 +50,7 @@ async function start(){
     camera.radius=[6.7,3.15,10][i];el("shot").textContent=view.value;
   };
   const observer=new ResizeObserver(()=>engine.resize());observer.observe(canvas);
-  const instrument=new EngineInstrumentation(engine);
+  const instrument=new SceneInstrumentation(scene);
   const times:number[]=[];let last=0;
   status.hidden=!reason;
   if(reason)status.textContent="WebGL 2 대체 경로 · "+reason;
