@@ -210,7 +210,14 @@ export class Game {
     document.addEventListener("pointerdown",()=>this.audio.retryOnGesture(),listeners);
     document.addEventListener("keydown",()=>this.audio.retryOnGesture(),listeners);
     window.addEventListener("pagehide", event=>{ if (event.persisted) this.pause(); else this.dispose(); },listeners);
-    element("drive-camera").addEventListener("click",cycle,listeners);
+    const cameraButton=element("drive-camera");
+    // Secondary fingers need an action even when the browser emits no compatibility click.
+    cameraButton.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="touch"){event.preventDefault();cycle();}
+    },listeners);
+    cameraButton.addEventListener("click",event=>{
+      if(!(event instanceof PointerEvent && event.pointerType==="touch"))cycle();
+    },listeners);
     element("drive-exit").addEventListener("click",()=>this.interact(),listeners);
     element("hud-pause").addEventListener("click",()=>this.pause(),listeners);
     element("drive-pause").addEventListener("click",()=>this.pause(),listeners);

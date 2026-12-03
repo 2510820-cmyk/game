@@ -1,3 +1,4 @@
+import {writeFile} from "node:fs/promises"
 import {observeEngine,engineFrame} from "./engine-probe"
 import {observeMap,expectMapAtCar} from "./map-observer"
 import {expect,test,type Locator,type Page,type TestInfo} from '@playwright/test'
@@ -65,7 +66,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await expect(canvas).toHaveAttribute('data-player-state','Driving')
   await page.keyboard.press('c')
   await expect(canvas).toHaveAttribute('data-car-view','orbit',wait)
-  // Mode changes clear held input. Reapply acceleration and orbit while moving.
+  // Release and reapply the accelerator, then orbit while moving.
   await page.keyboard.up('w');await page.keyboard.down('w')
   const panBefore=(await engineFrame(page)).panX
   const before=await numberAttr(canvas,'car-camera-yaw')
@@ -109,6 +110,14 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.keyboard.up('h')
   await expect(page.locator('#large-map')).toBeVisible()
   await expect.poll(async()=>(await engineFrame(page)).state).toBe('suspended')
+  const stoppedAt=await canvas.getAttribute('data-car-position')
+  await page.locator('#map-settings').click()
+  await expect(page.locator('#large-map')).toBeHidden()
+  await page.locator('#tab-interface').click()
+  await page.locator('#hudSize').press('ArrowRight')
+  await page.locator('#settings-close').click()
+  await expect(page.locator('#large-map')).toBeVisible()
+  expect(await canvas.getAttribute('data-car-position')).toBe(stoppedAt)
   await page.keyboard.press('Escape')
   await expect(page.locator('#large-map')).toBeHidden()
   await page.keyboard.press('c')
@@ -116,6 +125,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   expect(await countSteps()).toBe(beforeDriving)
   const parked=await position(canvas), bodies=await numberAttr(canvas,'car-bodies')
   const resources=await canvas.getAttribute('data-render-resources')
+  const counts=[]
   for(let n=0;n<2;n++) {
     await page.keyboard.press('f')
     await expect(canvas).toHaveAttribute('data-player-state','OnFoot',wait)
@@ -125,7 +135,10 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
     await page.keyboard.press('f')
     await expect(canvas).toHaveAttribute('data-car-view','chase',wait)
     await expect(canvas).toHaveAttribute('data-player-state','Driving',wait)
+    counts.push({render:await canvas.getAttribute('data-render-resources'),bodies:await numberAttr(canvas,'car-bodies'),dom:await page.locator('#game *').count(),audioContexts:(await engineFrame(page)).graphs})
   }
+  expect(counts[1]).toEqual(counts[0])
+  await writeFile(info.outputPath('boarding-resources.json'),JSON.stringify(counts,null,2))
   expect(await clipCount("door-close")).toBe(5)
   expect(await engineFrame(page)).toMatchObject({graphs:1,oscillators:1,engineLoops:4,state:'running'})
   expect(await canvas.getAttribute('data-car-id')).toBe(id)
@@ -144,6 +157,10 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await page.keyboard.up('s')
   await expect.poll(async()=>(await engineFrame(page)).engineLoops,wait).toBe(0)
   expect(await page.evaluate(()=>window.audioProbe.starts.filter(s=>s.clip.startsWith("city/")).length)).toBe(3)
+  await page.reload()
+  await page.locator('#open-settings').click({timeout:95000})
+  await page.locator('#tab-interface').click()
+  await expect(page.locator('#hudSize')).toHaveValue('1.05')
   expect(errors).toEqual([])
 })
 
@@ -158,6 +175,7 @@ test.describe('landscape touch driving',()=>{
     const state=()=>canvas.getAttribute('data-touch-drive')
     const gas=page.locator('#drive-throttle'), brake=page.locator('#drive-brake'),wheel=page.locator('#drive-wheel')
     try {
+      await shot(page,info,'mobile-walk')
       await send('touchStart',[await point(page.locator('#touch [data-key=KeyW]'),1),await point(page.locator('#touch [data-key=ShiftLeft]'),2)])
       await expect(page.locator('#enter-car')).toBeVisible(wait)
       await send('touchEnd',[])
@@ -176,8 +194,11 @@ test.describe('landscape touch driving',()=>{
       await expect.poll(async()=>Number((await state())?.split(',')[0]),wait).toBeLessThan(-.12)
       await expect.poll(()=>numberAttr(canvas,'car-speed'),wait).toBeLessThan(-.5)
       await send('touchEnd',[])
-      await page.locator('#drive-camera').tap()
+      await send('touchStart',[g])
+      await send('touchStart',[g,await point(page.locator('#drive-camera'),3)])
       await expect(canvas).toHaveAttribute('data-car-view','orbit',wait)
+      await expect(gas).toHaveAttribute('data-held','true')
+      await send('touchEnd',[])
       const angle=await numberAttr(canvas,'car-camera-yaw')
       const look={id:3,x:340,y:140}
       await send('touchStart',[w,g,look])
@@ -221,6 +242,16 @@ test.describe('landscape touch driving',()=>{
         await page.locator('#drive-camera').tap()
         await expect(canvas).toHaveAttribute('data-car-view',mode,wait)
       }
+      await page.locator('#minimap-button').tap()
+      const frozen=await canvas.getAttribute('data-car-position')
+      await page.locator('#map-settings').tap()
+      await page.locator('#tab-sound').tap()
+      await page.locator('#audio-ui').press('ArrowLeft')
+      await page.locator('#settings-close').tap()
+      await expect(page.locator('#large-map')).toBeVisible()
+      expect(await canvas.getAttribute('data-car-position')).toBe(frozen)
+      await page.locator('#map-close').tap()
+      await expect.poll(state,wait).toBe('0.000,0,0')
       // Pressing both pedals holds the sedan at rest without selecting reverse.
       await send('touchStart',[await point(brake,1),await point(gas,2)])
       await expect.poll(async()=>Math.abs(await numberAttr(canvas,'car-speed')),wait).toBeLessThan(.13)
@@ -231,6 +262,10 @@ test.describe('landscape touch driving',()=>{
       await expect(page.locator('#drive-controls')).toBeHidden()
       await page.locator('#enter-car').tap()
       await expect(canvas).toHaveAttribute('data-player-state','Driving',wait)
+      await page.reload()
+      await page.locator('#open-settings').tap({timeout:95000})
+      await page.locator('#tab-sound').tap()
+      await expect(page.locator('#audio-ui')).toHaveValue('49')
     } finally {await cdp.detach()}
   })
 })
