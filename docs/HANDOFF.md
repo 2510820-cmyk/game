@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.7 F · 배포 후 검증 재개
+
+다음 재개 지점은 **2.4.7-F 소유자 인증 상태의 배포 후 PC·모바일 주행 결과 확인**이다. `226ce0d`에 정확한 배포본 파일 259개 대조와 초기 화면이 있고, 게임 구현 `c11e3ae`의 전체 CI는 성공했다. 이번 체크아웃에서 배포 주소의 미저장 완료 보고서는 발견되지 않았다. 현재 브라우저는 로그인을 요구한다. 기존 hosted-play 결과를 복구하거나 인증된 환경에서 미검증 시나리오만 실행한 후 최종 서명한다. [판정표·명령·필요한 결과 파일](ACCEPTANCE-2.4.7.md)
+
 ## Phase 2.4.7 E · Sites 버전 1 배포
 
 12:12 UTC에 소유자 전용 별도 사이트에 배포했다. 배포 ID `appgdep_6b115c9e4e608191a6a3dcd26827e2df`, Sites 소스 `ab17b243b39f2d963d6310d96cb57a3a869ae6b4`, GitHub 구현 `c11e3ae0be1b6270e731796fdd92be0acb2163c1`이다. 이 시점의 상태는 배포 성공이며 실제 URL PC·터치 검증은 F에서 진행한다. [Phase 2.4 사이트](https://seoul-gangnam-24.glazeddeck64.chatgpt.site/) · [성공 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787)

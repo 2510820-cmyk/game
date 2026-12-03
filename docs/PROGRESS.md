@@ -1,5 +1,9 @@
 # Phase 2 개발 기록
 
+## Phase 2.4.7 F · 배포 후 검증 재개
+
+재개 시점의 원격 HEAD `226ce0d859ca1e5a99317443754a9808e2193b77` 및 구현 CI 성공을 확인했다. 저장된 배포 파일 보고서의 259/259 일치와 시작·도보 화면을 확인했다. 이 체크아웃의 기존 Playwright 결과는 12월 2일 것으로 배포 이전 자료다. 대상 URL은 현재 비인증 요청에 HTTP 401을 반환했고 공유 Chromium에도 로그인 화면이 표시됐다. 소유자 세션의 데스크톱·터치 연속 플레이와 네트워크 최종 판정이 남아 있다. [배포 인수 체크리스트](ACCEPTANCE-2.4.7.md) · [검증된 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787)
+
 ## Phase 2.4.7 B·D · 전체 회귀 성공
 
 실행 소스 `c11e3ae`에서 타입 검사, Vitest 49/49, /game/ 프로덕션 빌드와 Chromium 21/21(22.8분)이 통과했다. PC 단일 세션에서 첫 탑승 시동음·변속·미니맵·카메라·청크 경계·재탑승, 모바일에서 실제 터치 입력과 차량·오디오 상태를 확인했다. Sites 루트 빌드의 입력이 이 소스와 일치한다. [전체 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787) · [CI 자료](https://github.com/2510820-cmyk/game/actions/runs/47099110787/artifacts/15714474936)

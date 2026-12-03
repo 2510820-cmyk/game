@@ -1,5 +1,24 @@
 # Phase 2.4.7 인수 체크리스트
 
+## F · 배포 환경 검증 상태 (2026-12-03 UTC)
+
+| 판정 대상 | 저장된 증거 | 상태 |
+| --- | --- | --- |
+| 배포된 코드 | GitHub 구현 `c11e3ae0be1b6270e731796fdd92be0acb2163c1`, Sites 소스 `ab17b243b39f2d963d6310d96cb57a3a869ae6b4`, 버전 1 | 별도 소유자 전용 사이트에 배포 완료. [빌드 명세](performance/phase-2-4-7/production-build.json) · [체험판](https://seoul-gangnam-24.glazeddeck64.chatgpt.site/) |
+| 전체 회귀 | 타입 검사, Vitest 49/49, 프로덕션 빌드, Chromium 21/21 | 구현 SHA에서 성공. [GitHub Actions](https://github.com/2510820-cmyk/game/actions/runs/47099110787) |
+| 배포 파일·최초 진입 | 이전 소유자 세션의 파일 259개 모두 HTTP 200, SHA-256 일치, 합계 30,296,931바이트. 배포본의 시작·도보 화면 2장 | 원격 커밋 `226ce0d`에 저장. [파일별 결과](performance/phase-2-4-7/hosted/files.json) · [시작](visual/phase-2-4-7/start.jpg) · [도보](visual/phase-2-4-7/approach.jpg) |
+| 배포 주소의 PC·모바일 연속 플레이 | 현재 체크아웃에 해당 주소의 최종 테스트 결과와 양쪽 세션의 네트워크 보고서가 없다. CI 세션 결과는 별도 보관돼 있다. | 판정 대기. 재개 환경의 HTTP 요청은 401이었고 공유 Chromium에는 “Log in to access”가 표시됐다. |
+
+남은 검증은 소유자 인증 상태에서 실행한 배포 주소의 키보드·마우스 및 모바일 터치 시나리오 두 건이다. 이전 실행의 종료 상태, 각 `release-network.json`, PC `driving.json`·`release-resources.json`, 모바일 `mobile-acceptance.json`, 화면이 있으면 먼저 확인한다. 통과한 시나리오는 재사용하고 증거가 없는 쪽만 다음 설정의 테스트 대상으로 지정한다. `--grep "walks to the door"`는 PC, `--grep "boards from the sidewalk"`는 모바일이다.
+
+```sh
+PHASE247_URL=https://seoul-gangnam-24.glazeddeck64.chatgpt.site/ \
+  npx playwright test -c scripts/verify/phase247.config.ts integrated-driving \
+  --workers=1 --output=/tmp/seoul-247-hosted-resume
+```
+
+기존 인증 세션은 `PHASE247_STORAGE_STATE` 또는 해당 사이트 전용 실행 환경을 이용한다. 공개 저장소에는 테스트 결과와 화면만 보관한다. 게임 기능, 음향·라이선스 요청, 새로고침 후 설정 복원까지 성공한 경우에만 F를 완료 처리한다.
+
 ## A · 개발 브랜치의 검증 기준
 
 2026-12-03, `phase-2-vehicle-gameplay`의 시작 HEAD는 `9e8136655773a001ec012d2d9b06575d33c0dc1f`였다. 마지막 전체 검증 SHA는 `52c9415595dd3e97bdd3d5bf8308e405ebdba5d8`이다. 두 커밋 사이의 변경은 문서·스크린샷·측정 자료다. 타입 검사, Vitest 49/49, `/game/` 프로덕션 빌드와 Chromium E2E 21/21의 성공 기록을 재사용한다. [검증 커밋](https://github.com/2510820-cmyk/game/commit/52c9415595dd3e97bdd3d5bf8308e405ebdba5d8) · [CI 로그](https://github.com/2510820-cmyk/game/actions/runs/47047355406/job/144050442092) · [변경 대조](https://github.com/2510820-cmyk/game/compare/52c9415...9e81366)
