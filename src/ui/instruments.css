@@ -289,3 +289,34 @@
 .touch-actions > div:has(>button[hidden]){display:none}
 #touch .touch-actions button{font-size:clamp(11px,2.2vmin,15px); font-weight:600; border-radius:var(--hud-radius); background:var(--hud-surface); padding:.45em .7em;}
 @media (orientation:portrait) { .touch-actions{max-width:45vw} }
+
+#open-settings { display:block; margin-top:12px; min-height:42px; padding:0 14px; color:var(--hud-ink); background:var(--hud-surface); border:1px solid var(--hud-stroke); border-radius:5px; text-decoration:none; }
+#drive-settings {width:min(760px,94vw); overflow:hidden; background:#1a2429; border:1px solid #85949172; color:#f3f2e9; border-radius:12px;}
+#drive-settings form {padding:0; display:grid; grid-template-columns:minmax(112px,25%) 1fr; grid-template-rows:auto minmax(0,1fr) auto; height:min(72dvh,510px); min-height:min(295px,85dvh);}
+.settings-head,.settings-foot {grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:.6em; padding:10px clamp(12px,2.4vmin,24px); background:#202d32;}
+.settings-head {border-bottom:1px solid var(--hud-stroke)}
+#drive-settings h2 {margin:0;font-size:1.14rem;}
+.settings-nav {padding:12px 7px; background:#172126; display:flex; flex-direction:column; gap:4px; overflow:auto;}
+#drive-settings .settings-nav button {background:transparent; border:0; text-align:left; padding:8px 14px; font-weight:600; border-radius:5px;}
+#drive-settings .settings-nav [aria-pressed=true] {background:#394445;color:#ffe0b4;box-shadow:inset 3px 0 var(--hud-accent);}
+.settings-content {padding:6px clamp(12px,2.8vw,28px) 14px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#627274 transparent;}
+.setting-panel h3{margin:.9em 0 .7em;color:var(--hud-accent);font-size:1rem;}
+#drive-settings .setting-panel label {display:grid;grid-template-columns:minmax(7em,1fr) minmax(65px,35%) auto;column-gap:.5em;min-height:44px;border-bottom:1px solid #adb9be1c;}
+.setting-panel select,.setting-panel input[type=checkbox]{grid-column:2/-1;}
+#drive-settings select{background:#121b1f;border:1px solid #73817e;border-radius:4px;padding:0 5px;}
+.settings-note,.setting-panel a{font-size:.78rem;line-height:1.65;color:#c8d1cf;}
+.setting-panel a{display:inline-block;margin:.6em 0}
+.settings-foot{position:static;pointer-events:auto;border-top:1px solid var(--hud-stroke);font-size:.82rem;}
+#confirm-settings {display:flex;align-items:center;gap:.5em;}
+#drive-settings button {min-height:38px}
+@media (max-width:490px){
+  #drive-settings form{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;height:75dvh;}
+  .settings-nav{flex-direction:row;padding:4px;gap:0;}
+  #drive-settings .settings-nav button{text-align:center;font-size:.78rem;padding:5px;flex:1;}
+  #drive-settings .settings-nav [aria-pressed=true]{box-shadow:inset 0 -2px var(--hud-accent);}
+}
+@media(max-height:460px){#drive-settings form{height:86dvh}.settings-head,.settings-foot{padding-block:4px}.settings-nav{padding-block:4px;gap:0}.settings-content{padding-top:0}}
+#large-map #map-settings{margin-inline-start:auto}
+#game[data-map-hidden="true"] #minimap-button, #game[data-dash-hidden="true"] #dashboard{display:none}
+#game[data-playing="true"] #hud{font-size:calc(.78rem * var(--hud-scale,1));opacity:var(--hud-opacity,1)}
+#map-shortcut{pointer-events:auto;border:1px solid var(--hud-stroke);color:var(--hud-ink);background:var(--hud-surface);border-radius:5px;min-height:38px;padding:0 12px}

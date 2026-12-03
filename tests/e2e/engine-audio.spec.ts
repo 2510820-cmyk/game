@@ -11,6 +11,7 @@ test("keeps the sedan playable with missing recordings, restores mixer settings 
   const start=page.locator("#enter-world");
   await expect(start).toBeEnabled({timeout:95000});
   await page.locator("#open-settings").click();
+  await page.locator("#tab-sound").click();
   const engine=page.locator("#audio-engine");
   const effects=page.locator("#audio-effects");
   await effects.focus(); await effects.press("Home"); await effects.press("End"); await effects.press("ArrowLeft");
@@ -19,6 +20,7 @@ test("keeps the sedan playable with missing recordings, restores mixer settings 
   await page.reload();
   await expect(start).toBeEnabled({timeout:95000});
   await page.locator("#open-settings").click();
+  await page.locator("#tab-sound").click();
   await expect(effects).toHaveValue("99"); await expect(engine).toHaveValue("1"); await expect(page.locator("#audio-muted")).toBeChecked();
   await page.getByRole("button",{name:"닫기",exact:true}).click();
   await start.click();
@@ -29,7 +31,9 @@ test("keeps the sedan playable with missing recordings, restores mixer settings 
   await page.keyboard.press("Escape");
   await expect.poll(async()=>(await engineFrame(page)).state).toBe("suspended");
   await page.locator("#open-settings").click();
+  await page.locator("#tab-sound").click();
   await page.locator("#restore-driving").click();
+  await page.locator("#reset-yes").click();
   await expect(engine).toHaveValue("80"); await expect(effects).toHaveValue("80");
   await effects.focus(); await effects.press("Home"); await effects.press("ArrowRight");
   await page.getByRole("button",{name:"닫기",exact:true}).click(); await start.click();

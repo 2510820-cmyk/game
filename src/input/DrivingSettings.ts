@@ -26,7 +26,7 @@ export function bindSettings(panel:HTMLElement, signal:AbortSignal) {
   try { raw=localStorage.getItem(storageKey); } catch { /* Private storage can be unavailable. */ }
   const values=readSettings(raw);
   const dialog=document.querySelector<HTMLDialogElement>("#drive-settings")!;
-  const form=dialog.querySelector("fieldset")!;
+  const form=document.getElementById("drive-fields")!;
   const fields=new Map<Key, {input:HTMLInputElement; output:HTMLOutputElement}>();
   const refresh=()=> {
     panel.style.setProperty("--wheel-size",String(values.wheelSize));
@@ -42,11 +42,10 @@ export function bindSettings(panel:HTMLElement, signal:AbortSignal) {
     const label=document.createElement("label"), input=document.createElement("input"), output=document.createElement("output");
     input.type="range"; input.min=String(min);input.max=String(max);input.step=String(step);
     input.id="driving-"+key; output.htmlFor.add(input.id);
-    label.append(title,input,output); form.append(label); fields.set(key,{input,output});
+    label.append(title,input,output); (key==="look"?document.getElementById("look-setting")!:form).append(label); fields.set(key,{input,output});
     input.addEventListener("input",()=>{values[key]=input.valueAsNumber;save();},{signal});
   }
   refresh();
-  document.querySelector("#open-settings")!.addEventListener("click",()=>dialog.showModal(),{signal});
-  document.querySelector("#restore-driving")!.addEventListener("click",()=>{Object.assign(values,readSettings(null));save();},{signal});
+  dialog.addEventListener("preferencesreset",()=>{Object.assign(values,readSettings(null));save();},{signal});
   return values;
 }

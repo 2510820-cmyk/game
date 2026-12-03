@@ -89,11 +89,11 @@ export class ExploreCamera {
     this.placePlayerCamera(1, true);
   }
 
-  update(input: ExploreInput, dt: number) {
+  update(input: ExploreInput, dt: number,sensitivity=1) {
     const look = input.consumeLook();
-    this.yaw = (this.yaw + look.x * SENSITIVITY) % (2 * Math.PI);
+    this.yaw = (this.yaw + look.x * SENSITIVITY*sensitivity) % (2 * Math.PI);
     const third = this.modeValue === "third";
-    this.pitch = clamp(this.pitch + look.y * SENSITIVITY, third ? -0.45 : -1.35, third ? 1.13 : 1.35);
+    this.pitch = clamp(this.pitch + look.y * SENSITIVITY*sensitivity, third ? -0.45 : -1.35, third ? 1.13 : 1.35);
 
     const jump = input.consumePress("Space");
     if (this.flying) {

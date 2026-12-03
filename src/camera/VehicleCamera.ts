@@ -15,6 +15,10 @@ export const rig = {
 };
 export class VehicleCamera {
   mode: VehicleView = "chase";
+  preferred:VehicleView="chase";
+  chaseDistance:number=rig.chase.distance;
+  orbitDistance:number=rig.orbit.distance;
+  fovScale=1;
   yaw = 0;
   private pitch = .25;
   private initial = true;
@@ -33,7 +37,7 @@ export class VehicleCamera {
   private socketHeight?: number;
   private readonly mount = new Vector3();
 
-  reset() { this.mode = "chase"; this.initial = true; this.speed = 0; this.socketHeight = undefined; }
+  reset() { this.mode = this.preferred; this.initial = true; this.speed = 0; this.socketHeight = undefined; }
   cycle() {
     this.mode = vehicleViews[(vehicleViews.indexOf(this.mode) + 1) % vehicleViews.length];
     this.pitch = .25; this.headTurn = this.headTilt = 0;
@@ -63,7 +67,7 @@ export class VehicleCamera {
       this.yaw+=angleDelta(this.heading+(inside?this.headTurn:0),this.yaw)*blend(26);
       camera.rotation.set(inside ? .035+this.headTilt : .055,this.yaw,0);
       camera.minZ=.045;
-      camera.fov+=(seat.fov-camera.fov)*blend(14);
+      camera.fov+=(seat.fov*this.fovScale-camera.fov)*blend(14);
       this.followY=pos.y;
       this.initial=false;
       return;
@@ -79,11 +83,11 @@ export class VehicleCamera {
     this.pivot.set(pos.x, Math.max(this.followY + 1.57, pos.y + 1.47), pos.z);
     let desired: number;
     if (this.mode === "orbit") {
-      desired = rig.orbit.distance;
+      desired = this.orbitDistance;
       this.ray.direction.set(-s * Math.cos(this.pitch), Math.sin(this.pitch), -c * Math.cos(this.pitch));
 
     } else {
-      const back = rig.chase.distance + fast * 1.65;
+      const back = this.chaseDistance + fast * 1.65;
       this.ray.direction.set(-s * back, rig.chase.height - 1.57 + fast * .3, -c * back);
       desired = this.ray.direction.length();
       this.ray.direction.scaleInPlace(1 / desired);
@@ -102,7 +106,7 @@ export class VehicleCamera {
     this.ray.direction.scaleToRef(this.radius, camera.position).addInPlace(this.pivot);
     camera.position.y = Math.max(.36, camera.position.y);
     camera.minZ = .08;
-    camera.fov += ((this.mode === "orbit" ? rig.orbit.fov : rig.chase.fov) - camera.fov) * blend(12);
+    camera.fov += ((this.mode === "orbit" ? rig.orbit.fov : rig.chase.fov)*this.fovScale - camera.fov) * blend(12);
     camera.setTarget(this.target);
     this.initial = false;
   }

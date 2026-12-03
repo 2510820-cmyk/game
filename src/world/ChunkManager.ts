@@ -42,7 +42,7 @@ export class ChunkManager {
     private readonly loader: ChunkLoader,
     private readonly scene: Scene,
     private readonly createView: (data: ChunkData, lod: number) => ChunkView,
-    private readonly detailDistance = DETAIL_DISTANCE,
+    public detailDistance = DETAIL_DISTANCE,
   ) {}
 
   readyAt(x: number, z: number) {

@@ -1,0 +1,35 @@
+import type { Engine } from "@babylonjs/core/Engines/engine";
+import type { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator";
+import type { Camera } from "@babylonjs/core/Cameras/camera";
+import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
+import type { Scene } from "@babylonjs/core/scene";
+import type { Preferences } from "../ui/Preferences";
+import { configureGraphics, graphicsPreset } from "./GraphicsQuality";
+
+export class LiveGraphics {
+  private fxaa?:FxaaPostProcess;
+  constructor(private engine:Engine,private scene:Scene,private camera:Camera,
+    private shadows:CascadedShadowGenerator,private software:boolean){}
+  apply(settings:Preferences){
+    const q=graphicsPreset(settings.tier);
+    configureGraphics(this.scene,q);
+    const base=Math.max(q.scale,Math.min(2,devicePixelRatio/q.dpi),this.software?q.softwareScale:0);
+    const level=base/settings.resolution;
+    if(this.engine.getHardwareScalingLevel()!==level)this.engine.setHardwareScalingLevel(level);
+    const s=settings.shadow==="high"?graphicsPreset("high"):settings.shadow==="low"?graphicsPreset("mobile"):q;
+    this.scene.shadowsEnabled=settings.shadow!=="off";
+    const size=this.software?Math.min(s.shadowMapSize,s.tier==="high"?768:512):s.shadowMapSize;
+    if(this.shadows.mapSize!==size)this.shadows.mapSize=size;
+    if(this.shadows.numCascades!==s.shadowCascades)this.shadows.numCascades=s.shadowCascades;
+    this.shadows.shadowMaxZ=s.shadowDistance;
+    this.shadows.filteringQuality=s.tier==="high"&&!this.software?0:size>=1024?1:2;
+    const shadowMap=this.shadows.getShadowMap();
+    if(shadowMap){shadowMap.refreshRate=0;shadowMap.resetRefreshCounter();}
+    this.scene.imageProcessingConfiguration.toneMappingEnabled=settings.tone;
+    const fxaa=settings.fxaa==="auto"?q.postProcess:settings.fxaa==="on";
+    if(fxaa&&!this.fxaa)this.fxaa=new FxaaPostProcess("quality-fxaa",1,this.camera);
+    if(!fxaa&&this.fxaa){this.fxaa.dispose(this.camera);this.fxaa=undefined;}
+    return [level.toFixed(3),this.scene.shadowsEnabled?size:0,Number(!!this.fxaa),Number(this.scene.imageProcessingConfiguration.toneMappingEnabled)].join(",");
+  }
+  dispose(){this.fxaa?.dispose(this.camera);}
+}

@@ -9,12 +9,33 @@ import type { VehicleView } from "../camera/VehicleCamera";
 import { sedanSound, type EngineProfile } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
-export interface AudioSettings { master:number; engine:number; effects:number; ambient:number; character:number; muted:boolean }
+export interface AudioSettings { master:number; engine:number; effects:number; ambient:number; character:number; ui:number; muted:boolean }
 
 
 /** The listener stays at the Web Audio origin. Transform the engine mount into camera space. */
 export class GameAudio {
   private ctx?:AudioContext;
+  private uiBus?:GainNode;
+  private click?:AudioBuffer;
+  private clickSource?:AudioBufferSourceNode;
+  cue() {
+    const ctx=this.ctx;
+    if (!ctx || !this.active || ctx.state!=="running" || !this.uiBus || this.settings.muted || !this.settings.ui) return;
+    this.stopCue();
+    if(!this.click){
+      this.click=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.065),ctx.sampleRate);
+      const data=this.click.getChannelData(0);
+      for(let i=0;i<data.length;i++){const t=i/ctx.sampleRate;data[i]=.075*Math.sin(2*Math.PI*540*t)*Math.sin(Math.PI*i/data.length)**2*Math.exp(-42*t);}
+    }
+    const source=this.clickSource=ctx.createBufferSource();
+    source.buffer=this.click;source.connect(this.uiBus);
+    source.onended=()=>{source.disconnect();if(this.clickSource===source)this.clickSource=undefined;};
+    source.start();
+  }
+  private stopCue(){
+    if(!this.clickSource)return;
+    this.clickSource.onended=null;this.clickSource.stop();this.clickSource.disconnect();this.clickSource=undefined;
+  }
   private city?:AmbientAudio;
   private feet?:FootstepAudio;
   private cityBus?:GainNode;
@@ -72,6 +93,7 @@ export class GameAudio {
         this.engineBus.connect(this.filter);
         this.effectsBus.connect(this.filter);
         this.filter.connect(this.panner).connect(this.master).connect(ctx.destination);
+        this.uiBus=ctx.createGain();this.uiBus.connect(this.master);
         this.cityBus=ctx.createGain(); this.cityBus.connect(this.master);
         this.footBus=ctx.createGain(); this.footBus.connect(this.master);
         this.cityBus.gain.value=this.settings.ambient;this.footBus.gain.value=this.settings.character;
@@ -116,6 +138,7 @@ export class GameAudio {
     this.settings=settings;
     if (settings.muted || !settings.effects || !settings.master) this.horn(false);
     if (!this.ctx || !this.master || !this.engineBus) return;
+    if (this.uiBus) approach(this.uiBus.gain,settings.ui,this.ctx.currentTime,.05);
     if (this.cityBus) approach(this.cityBus.gain,settings.ambient,this.ctx.currentTime,.05);
     if (this.footBus) approach(this.footBus.gain,settings.character,this.ctx.currentTime,.05);
     approach(this.master.gain,this.active && !settings.muted ? settings.master : 0,this.ctx.currentTime,.025);
@@ -133,6 +156,7 @@ export class GameAudio {
 
   pause() {
     this.effects?.clear(); this.feet?.clear();
+    this.stopCue();
     this.footActive=false; this.nextDistrictSample=0;
     this.active=false;
     this.setSettings(this.settings);
@@ -206,6 +230,7 @@ export class GameAudio {
     this.disposed=true; this.active=false;
     clearTimeout(this.loadTimer);
     clearTimeout(this.suspendTimer);
+    this.stopCue();this.click=undefined;this.uiBus?.disconnect();this.uiBus=undefined;
     this.requests.abort();
     this.events.abort();
     this.city?.dispose(); this.feet?.dispose(); this.city=undefined; this.feet=undefined;

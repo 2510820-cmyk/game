@@ -26,7 +26,7 @@ export class DistrictMap {
       try { localStorage.setItem(orientationKey,this.orientation.value); } catch { /* session setting remains active */ }
     };
     this.orientation.addEventListener("change",save,options);
-    byId("restore-driving").addEventListener("click",()=>{ this.orientation.value = "heading"; save(); },options);
+    byId("drive-settings").addEventListener("preferencesreset",()=>{ this.orientation.value = "heading"; save(); },options);
     byId("minimap-button").addEventListener("click",startMap,options);
     // A native close event is queued after the sheet disappears. Resume input
     // in the same interaction so the next key press reaches the game.

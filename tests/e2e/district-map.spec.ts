@@ -62,6 +62,7 @@ test("opens the surveyed district, isolates input and restores the saved map ori
   const heading=await snapshot();
   await page.keyboard.press("Escape");
   await page.locator("#open-settings").tap();
+  await page.locator("#tab-interface").tap();
   await page.locator("#map-orientation").selectOption("north");
   await page.getByRole("button",{name:"닫기",exact:true}).tap();
   await page.locator("#enter-world").tap();
@@ -72,7 +73,9 @@ test("opens the surveyed district, isolates input and restores the saved map ori
   }).toBe(true);
   await page.reload(); await expect(canvas).toHaveAttribute("data-ready","true",{timeout:95000});
   await page.locator("#open-settings").tap();
+  await page.locator("#tab-interface").tap();
   await expect(page.locator("#map-orientation")).toHaveValue("north");
   await page.locator("#restore-driving").tap();
+  await page.locator("#reset-yes").tap();
   await expect(page.locator("#map-orientation")).toHaveValue("heading");
 });

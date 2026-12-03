@@ -29,7 +29,7 @@ it("changes timbre at equal RPM on lift-off and shifts without cutting the engin
 });
 
 it("restores valid controls independently of damaged or older audio settings",()=>{
-  expect(readAudioSettings("{")).toEqual({master:.8,engine:.8,effects:.8,ambient:.68,character:.8,muted:false});
-  expect(readAudioSettings('{"master":0,"engine":2,"muted":"yes"}')).toEqual({master:0,engine:.8,effects:.8,ambient:.68,character:.8,muted:false});
-  expect(readAudioSettings('{"engine":0.27,"muted":true}')).toEqual({master:.8,engine:.27,effects:.8,ambient:.68,character:.8,muted:true});
+  expect(readAudioSettings("{")).toEqual({master:.8,engine:.8,effects:.8,ambient:.68,character:.8,ui:.5,muted:false});
+  expect(readAudioSettings('{"master":0,"engine":2,"muted":"yes"}')).toEqual({master:0,engine:.8,effects:.8,ambient:.68,character:.8,ui:.5,muted:false});
+  expect(readAudioSettings('{"engine":0.27,"muted":true}')).toEqual({master:.8,engine:.27,effects:.8,ambient:.68,character:.8,ui:.5,muted:true});
 });

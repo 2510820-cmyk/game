@@ -4,7 +4,8 @@ import { RoadSurface } from "../audio/RoadSound";
 import { GameAudio } from "../audio/GameAudio";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
+import { LiveGraphics } from "../rendering/LiveGraphics";
+import { bindPreferences, initialPreferences, type Preferences } from "../ui/Preferences";
 import { Scene } from "@babylonjs/core/scene";
 import { DistrictMap } from "../ui/DistrictMap";
 import { hudMode } from "../ui/HudMode";
@@ -19,7 +20,7 @@ import { contactShadow } from "../rendering/ContactShadow";
 import { PlayerAvatar } from "../player/PlayerAvatar";
 import { EYE_HEIGHT } from "../player/PlayerMovement";
 import { configureLighting } from "../rendering/LightingSystem";
-import { configureGraphics, graphicsPreset, isGraphicsTier } from "../rendering/GraphicsQuality";
+import { configureGraphics, graphicsPreset } from "../rendering/GraphicsQuality";
 import { loadSkyline } from "../rendering/Skyline";
 import { ChunkLoader } from "../world/ChunkLoader";
 import { WorldManager } from "../world/WorldManager";
@@ -49,6 +50,8 @@ export class Game {
   private readonly status = element("status");
   private readonly touch = element("touch");
   private engine?: Engine;
+  private preferences?:Preferences;
+  private graphics?:LiveGraphics;
   private scene?: Scene;
   private world?: WorldManager;
   private explorer?: ExploreCamera;
@@ -79,15 +82,9 @@ export class Game {
       element("controls").hidden = true;
     }
     const requested = currentUrl.searchParams.get("quality");
-    const quality = graphicsPreset(isGraphicsTier(requested) ? requested : touchDisplay ? "mobile" : "balanced");
-    const selector = element<HTMLSelectElement>("graphics-quality");
-    selector.value = quality.tier;
-    selector.addEventListener("change", () => {
-      if (!isGraphicsTier(selector.value) || selector.value === quality.tier) return;
-      currentUrl.searchParams.set("quality", selector.value);
-      window.location.replace(currentUrl.toString());
-    }, { signal: this.events.signal });
-    this.canvas.dataset.quality = quality.tier;
+    const defaultTier=touchDisplay?"mobile":"balanced";
+    const prefs=this.preferences=initialPreferences(defaultTier,requested);
+    const quality=graphicsPreset(prefs.tier);
 
     this.engine = new Engine(this.canvas, true, {
       stencil: true,
@@ -116,10 +113,10 @@ export class Game {
     this.explorer = new ExploreCamera(scene, manifest);
     const explorer = this.explorer;
     const shadows = configureLighting(scene, quality, softwareRenderer);
-    if (quality.postProcess) new FxaaPostProcess("high-quality-fxaa", 1, explorer.camera);
+    this.graphics=new LiveGraphics(engine,scene,explorer.camera,shadows,softwareRenderer);
     const skyline = loadSkyline(scene, quality.skylineRadius, this.events.signal).then(view => {
       if (this.events.signal.aborted) view.dispose();
-      else this.skyline = view;
+      else {this.skyline = view;view.setRadius(graphicsPreset(prefs.tier).skylineRadius*prefs.distance);}
     }).catch(error => {
       if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
     });
@@ -134,6 +131,7 @@ export class Game {
     const interaction = this.interaction;
     const cycle = () => {
       this.input?.consumeLook();
+      this.audio.cue();
       if (interaction.state === "Driving") interaction.camera.cycle();
       else if (interaction.state === "OnFoot") explorer.toggle();
       this.updateAvatar(0);
@@ -142,7 +140,33 @@ export class Game {
       shadows.getShadowMap()?.resetRefreshCounter();
     };
     bindAudioSettings(settings=>this.audio.setSettings(settings),this.events.signal);
-    const settings=bindSettings(element("drive-controls"),this.events.signal);
+    const settings=bindSettings(this.container,this.events.signal);
+    bindPreferences(prefs,defaultTier,key=>{
+      interaction.camera.preferred=prefs.defaultView;
+      interaction.camera.chaseDistance=prefs.chaseDistance;interaction.camera.orbitDistance=prefs.orbitDistance;
+      interaction.camera.fovScale=prefs.viewAngle;
+      if(["all","tier","resolution","distance","fxaa","tone","shadow"].includes(key)){
+        const preset=graphicsPreset(prefs.tier);
+        this.canvas.dataset.graphics=this.graphics!.apply(prefs);
+        this.canvas.dataset.quality=prefs.tier;
+        this.skyline?.setRadius(preset.skylineRadius*prefs.distance);
+        world.chunks.detailDistance=preset.detailDistance*prefs.distance;
+        if(key==="tier" || (key==="all" && currentUrl.searchParams.has("quality"))){
+          currentUrl.searchParams.set("quality",prefs.tier);
+          try{history.replaceState(null,"",currentUrl);}catch{/* Embedded sessions may restrict history. */}
+        }
+      }
+      const style=this.container.style;
+      style.setProperty("--map-scale",String(prefs.hudSize*prefs.mapSize));
+      style.setProperty("--map-opacity",String(prefs.hudOpacity*prefs.mapOpacity));
+      style.setProperty("--dash-scale",String(prefs.hudSize*prefs.dashSize));
+      style.setProperty("--dash-opacity",String(prefs.hudOpacity*prefs.dashOpacity));
+      style.setProperty("--hud-scale",String(prefs.hudSize));style.setProperty("--hud-opacity",String(prefs.hudOpacity));
+      this.container.dataset.mapHidden=String(!prefs.mapVisible);
+      this.container.dataset.dashHidden=String(!prefs.dashVisible);
+      element("map-shortcut").hidden=prefs.mapVisible;
+      element("performance-info").hidden=!prefs.debug || !this.playing;
+    },this.events.signal);
     this.driveTouch = new DriveTouch(element("drive-controls"), this.events.signal);
     this.horn = new HornInput(element<HTMLButtonElement>("drive-horn"),
       () => this.playing && !this.map?.sheet.open && interaction.state === "Driving",
@@ -162,6 +186,25 @@ export class Game {
       this.updateControls();
     }, () => this.updateTelemetry(), this.events.signal);
     const listeners = {signal:this.events.signal};
+    const dialog=element<HTMLDialogElement>("drive-settings");
+    let returnToMap=false;
+    const showSettings=(fromMap:boolean)=>{
+      if(dialog.open)return;
+      returnToMap=fromMap;
+      if(fromMap)this.pause();
+      dialog.showModal();
+    };
+    element("open-settings").addEventListener("click",()=>showSettings(false),listeners);
+    element("map-settings").addEventListener("click",()=>showSettings(true),listeners);
+    element("map-shortcut").addEventListener("click",()=>element("minimap-button").click(),listeners);
+    dialog.addEventListener("close",()=>{
+      if(returnToMap && !document.hidden){
+        this.playing=true;this.container.dataset.playing="true";element("menu").hidden=true;
+        this.map!.open();this.updateControls();this.updateTelemetry();
+      }
+      returnToMap=false;
+    },listeners);
+    window.addEventListener("blur",()=>{if(this.map?.sheet.open)this.pause();returnToMap=false;},listeners);
     document.addEventListener("pointerdown",()=>this.audio.retryOnGesture(),listeners);
     document.addEventListener("keydown",()=>this.audio.retryOnGesture(),listeners);
     window.addEventListener("pagehide", event=>{ if (event.persisted) this.pause(); else this.dispose(); },listeners);
@@ -241,7 +284,7 @@ export class Game {
           interaction.camera.update(explorer.camera, vehicle.view.position, vehicle.view.rotationQuaternion!,
             car.speed, Math.min(elapsed,.25), look.x, look.y, settings.look);
         } else if (interaction.state === "OnFoot") {
-          explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt);
+          explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt,settings.look);
         }
         const walking=interaction.state==="OnFoot" && !explorer.flying;
         this.audio.updateDistrict(district,explorer.camera,walking ? explorer.player : undefined,
@@ -275,6 +318,7 @@ export class Game {
     this.canvas.dataset.ready = "true";
     this.status.hidden = true;
     this.startButton.disabled = false;
+    element<HTMLButtonElement>("open-settings").disabled=false;
     this.updateTelemetry();
   }
 
@@ -308,7 +352,8 @@ export class Game {
     const walking = mode==="walk" || mode==="fly";
     this.container.dataset.hud = mode;
     element("instruments").hidden = !active;
-    this.dash.visible(active && this.seated);
+    this.dash.visible(active && this.seated && this.preferences?.dashVisible!==false);
+    element("performance-info").hidden=!active || !this.preferences?.debug;
     if (this.vehicle) this.dash.update(this.vehicle.car.telemetry);
     const touchDisplay = matchMedia("(pointer: coarse)").matches;
     element("reticle").hidden = !walking;
@@ -336,6 +381,9 @@ export class Game {
   private updateTelemetry() {
     if (!this.explorer || !this.world) return;
     const camera = this.explorer.camera;
+    if(this.playing && this.preferences?.debug && this.engine){
+      const fps=this.engine.getFps();element("performance-info").textContent=fps.toFixed(1)+" FPS · "+(1000/Math.max(.01,fps)).toFixed(1)+" ms · 청크 "+this.world.chunks.size;
+    }
     const car = this.vehicle?.car;
     const p = this.seated && car ? car.root.position : this.explorer.anchor;
     const eyeY = this.seated || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;
@@ -413,6 +461,7 @@ export class Game {
     this.input?.dispose();
     this.feet?.dispose();
     this.avatar?.dispose();
+    this.graphics?.dispose();
     this.explorer?.dispose();
     this.world?.dispose();
     this.interaction?.dispose();

@@ -195,6 +195,7 @@ test('switches to High from the menu and loads the WebGL scene', async ({ page }
     if (message.type() === 'error' && message.text().startsWith('BJS -')) errors.push(message.text())
   })
   await page.goto('./')
+  await page.locator('#open-settings').click({timeout:95000})
   await expect(page.locator('#graphics-quality')).toHaveValue('balanced')
   await page.locator('#graphics-quality').selectOption('high')
   await expect(page).toHaveURL(/quality=high/)

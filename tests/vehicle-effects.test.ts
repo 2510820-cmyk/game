@@ -73,6 +73,6 @@ it("invalidates the surface when a streamed OSM chunk unloads under the same poi
 });
 
 it("restores effects independently of engine, master and older preferences",()=>{
-  expect(readAudioSettings('{"engine":0,"effects":0.32,"master":1}')).toEqual({engine:0,effects:.32,master:1,ambient:.68,character:.8,muted:false});
+  expect(readAudioSettings('{"engine":0,"effects":0.32,"master":1}')).toEqual({engine:0,effects:.32,master:1,ambient:.68,character:.8,ui:.5,muted:false});
   expect(readAudioSettings('{"engine":0.3,"effects":-1}').effects).toBe(.8);
 });

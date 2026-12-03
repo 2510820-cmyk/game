@@ -1,8 +1,8 @@
 import type { AudioSettings } from "./GameAudio";
 
 const storageKey="gangnam:audio:v1";
-export const defaultAudio:AudioSettings={master:.8,engine:.8,effects:.8,ambient:.68,character:.8,muted:false};
-const channels=["master","engine","effects","ambient","character"] as const;
+export const defaultAudio:AudioSettings={master:.8,engine:.8,effects:.8,ambient:.68,character:.8,ui:.5,muted:false};
+const channels=["master","engine","effects","ambient","character","ui"] as const;
 
 export function readAudioSettings(raw:string|null):AudioSettings {
   let record:Partial<AudioSettings>={};
@@ -39,6 +39,6 @@ export function bindAudioSettings(apply:(value:AudioSettings)=>void,signal:Abort
     settings[channel]=input.valueAsNumber/100;save();
   },{signal});
   muted.addEventListener("input",()=>{settings.muted=muted.checked;save();},{signal});
-  document.querySelector("#restore-driving")!.addEventListener("click",()=>{settings={...defaultAudio};save();},{signal});
+  document.querySelector("#drive-settings")!.addEventListener("preferencesreset",()=>{settings={...defaultAudio};save();},{signal});
   show();
 }
