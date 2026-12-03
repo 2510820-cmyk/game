@@ -1,3 +1,4 @@
+import "./release-origin"
 import {watchReleaseResources} from "./release-resources"
 import {measureHudFrames} from "./hud-frames"
 import {writeFile} from "node:fs/promises"
