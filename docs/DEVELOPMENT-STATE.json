@@ -1,0 +1,1 @@
+{"phase":"2.5.1","checkpoint":"A","base":"f59be2207059c5892b19e857a1911df62d3f71b3","completed":["handoff","spec"],"pending":["B","C","D","E","F"],"tests":"baseline c11e3ae CI passed","deployment":"pending"}
