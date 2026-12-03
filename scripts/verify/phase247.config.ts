@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     ...base.use,
     baseURL: address.href,
+    proxy: address.protocol === 'https:' && process.env.HTTPS_PROXY
+      ? {server: process.env.HTTPS_PROXY} : undefined,
     storageState: process.env.PHASE247_STORAGE_STATE,
     trace: 'off',
   },

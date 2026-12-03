@@ -1,5 +1,11 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.7 인수 진행
+
+개발 브랜치의 `d8801a2`에 A 체크리스트가 있다. 게임 소스는 `c11e3ae0be1b6270e731796fdd92be0acb2163c1`로 고정했고 Sites 소스는 `ab17b243b39f2d963d6310d96cb57a3a869ae6b4`다. 첫 보행 후 탑승 시 시동음 1회를 복구했다. 별도 소유자 전용 사이트 `seoul-gangnam-24`에 소스를 준비했다. 이 체크포인트는 공개 및 실접속 완료 이전 기록이다. [인수 목록](ACCEPTANCE-2.4.7.md) · [후보 CI](https://github.com/2510820-cmyk/game/actions/runs/47099110787) · [동일 환경 벤치마크](performance/phase-2-4-7/README.md)
+
+다른 계정에서는 `git fetch origin phase-2-vehicle-gameplay`, `git switch phase-2-vehicle-gameplay`, `git pull --ff-only` 순서로 동기화한 뒤 이 문서 맨 위의 배포 상태를 확인한다. CI와 실제 사이트 결과가 모두 저장되기 전에는 인수가 진행 중이다. 기존 사이트 및 전체 명세는 그대로 보존한다.
+
 ## 현재 인수 지점 · Phase 2.4.6 완료 (2026-12-03)
 
 - 개발 브랜치는 `phase-2-vehicle-gameplay`다. 최종 검증 소스 `52c9415595dd3e97bdd3d5bf8308e405ebdba5d8`에서 타입 검사, Vitest 49/49, `/game/` 프로덕션 빌드, Chromium E2E 21/21이 통과했다. 이후 이 인수 기록까지의 변경은 측정 자료와 문서뿐이다. 최신 문서 SHA는 `git ls-remote origin refs/heads/phase-2-vehicle-gameplay`로 확인한다. [최종 CI](https://github.com/2510820-cmyk/game/actions/runs/47047355406)

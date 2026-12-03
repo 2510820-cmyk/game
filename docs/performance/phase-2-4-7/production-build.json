@@ -1,0 +1,28 @@
+{
+  "github": "c11e3ae0be1b6270e731796fdd92be0acb2163c1",
+  "sites": "ab17b243b39f2d963d6310d96cb57a3a869ae6b4",
+  "viteBase": "/",
+  "matchingSourceFiles": 158,
+  "archiveSha256": "83ac467a1277ad0fdf8109f19a5f6565fd5d8c89e3e0e0e4414e9df223f0b756",
+  "rootIndexSha256": "73129ab4ac3e9c0d3c8783eda8a46e0d6350b68ab99b8ab9a5b792eb5494ee7e",
+  "sumFileBytes": 30296931,
+  "files": 259,
+  "bytesPerCategory": {
+    ".html": 12974,
+    ".js": 3259786,
+    ".wasm": 2097084,
+    ".css": 23769,
+    ".txt": 2359,
+    ".md": 636,
+    ".glb": 7466548,
+    ".hdr": 1721028,
+    ".png": 329510,
+    ".jpg": 2513119,
+    ".webp": 11181964,
+    ".json": 549484,
+    "audio/city": 302549,
+    "audio/effects": 374206,
+    "audio/steps": 18371,
+    "audio/sedan": 443544
+  }
+}
