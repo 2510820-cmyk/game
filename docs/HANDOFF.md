@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## Phase 2.4.5-F 통합 검증 기록
+
+원격 소스 `4751efbcf16b85620acb07c598271940717dbb73`에서 전체 CI가 성공했다. TypeScript, Vitest 46/46, `/game/` 프로덕션 빌드, Chromium E2E 19/19를 확인했다. 같은 실행에서 녹음한 도보·구역 전환·카메라·주행 출력과 PC·모바일 에뮬레이션 화면을 저장했다. [성공한 CI](https://github.com/2510820-cmyk/game/actions/runs/46921236907) · [원자료](audio/phase-2-4-5/ci-46921236907/)
+
 ## Phase 2.4.5-F
 
 실제 Chromium에서 걷기와 달리기, 점프·착지·보행 복귀 및 독립 음량 저장을 확인했다. 발걸음 8회가 보도블록과 아스팔트에 닿았으며, 녹음과 원자료를 docs/audio/phase-2-4-5에 보존했다. 다른 시나리오와 전체 CI는 진행 중이다.
