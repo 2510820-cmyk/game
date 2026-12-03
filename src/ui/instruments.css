@@ -268,3 +268,24 @@
 #interact-hint { border-inline-start:3px solid var(--hud-accent); }
 @media(pointer:coarse){#hud-pause{display:none}}
 @media(prefers-reduced-motion:no-preference){#hud:not([hidden]),#interact-hint:not([hidden]){animation:hud-appear .14s ease-out} @keyframes hud-appear{from{opacity:0}to{opacity:1}}}
+
+#touch {
+  bottom:max(30px,calc(env(safe-area-inset-bottom) + 12px));
+  left:max(14px,calc(env(safe-area-inset-left) + 10px));
+  right:max(14px,calc(env(safe-area-inset-right) + 10px));
+  opacity:var(--controls-opacity,.9);
+}
+.dpad {
+  position:relative; display:block; width:clamp(98px,calc(32vmin * var(--controls-scale,1)),155px);
+  aspect-ratio:1; border:1px solid #d8dedb70; border-radius:50%;
+  background:radial-gradient(circle,#1c2429cf 32%,#1b252aa3 34% 64%,#2e383cba 65%);
+  touch-action:none; user-select:none; pointer-events:auto;
+}
+.dpad::after { content:""; position:absolute; width:37%; height:37%; left:31.5%; top:31.5%; border-radius:50%; border:1px solid #eef3ec66; background:linear-gradient(145deg,#667173,#384347); transform:translate(var(--stick-x,0%),var(--stick-y,0%)); pointer-events:none; }
+#touch .dpad button {position:absolute; padding:0; width:32%; height:30%; min-width:0; min-height:0; border:0; color:#deded3; background:transparent; font-size:11px;}
+.dpad [data-key=KeyW]{top:0;left:34%}.dpad [data-key=KeyS]{bottom:0;left:34%}
+.dpad [data-key=KeyA]{left:0;top:35%}.dpad [data-key=KeyD]{right:0;top:35%}
+.touch-actions { display:flex; flex-wrap:wrap; max-width:min(49vw,240px); justify-content:flex-end; align-items:end; }
+.touch-actions > div:has(>button[hidden]){display:none}
+#touch .touch-actions button{font-size:clamp(11px,2.2vmin,15px); font-weight:600; border-radius:var(--hud-radius); background:var(--hud-surface); padding:.45em .7em;}
+@media (orientation:portrait) { .touch-actions{max-width:45vw} }

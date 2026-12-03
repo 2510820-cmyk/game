@@ -133,7 +133,7 @@ export class Game {
     this.interaction = new VehicleInteraction(vehicle, explorer, world.chunks, bounds, driving);
     const interaction = this.interaction;
     const cycle = () => {
-      this.clearInputs();
+      this.input?.consumeLook();
       if (interaction.state === "Driving") interaction.camera.cycle();
       else if (interaction.state === "OnFoot") explorer.toggle();
       this.updateAvatar(0);

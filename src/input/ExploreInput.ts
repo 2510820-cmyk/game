@@ -1,9 +1,11 @@
+import { WalkStick } from "./WalkStick";
 const navigationCodes = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
   "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "Space", "KeyC", "KeyF", "Escape",
 ]);
 
 export class ExploreInput {
+  readonly stick:WalkStick;
   readonly keys = new Set<string>();
   private readonly pressed = new Set<string>();
   private drag: { pointerId: number; x: number; y: number } | undefined;
@@ -19,6 +21,7 @@ export class ExploreInput {
     onPause: () => void,
     onCameraToggle: () => void,
   ) {
+    this.stick=new WalkStick(touch.querySelector(".dpad")!,this.events.signal);
     const options = { signal: this.events.signal };
     const press = (code: string, repeat = false) => {
       if (!this.active || !navigationCodes.has(code)) return;
@@ -65,7 +68,7 @@ export class ExploreInput {
     canvas.addEventListener("lostpointercapture", endDrag, options);
     window.addEventListener("pointerup", endDrag, options);
     window.addEventListener("pointercancel", endDrag, options);
-    for (const button of touch.querySelectorAll<HTMLButtonElement>("button[data-key]")) {
+    for (const button of touch.querySelectorAll<HTMLButtonElement>(".touch-actions button[data-key]")) {
       const code = button.dataset.key!;
       button.addEventListener("pointerdown", event => {
         button.setPointerCapture(event.pointerId);
@@ -96,6 +99,7 @@ export class ExploreInput {
   }
 
   clear() {
+    this.stick.clear();
     this.keys.clear();
     this.pressed.clear();
     this.lookX = this.lookY = 0;

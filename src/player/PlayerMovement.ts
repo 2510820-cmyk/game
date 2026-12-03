@@ -1,3 +1,4 @@
+import type { StickAxes } from "../input/WalkStick";
 import "@babylonjs/core/Collisions/collisionCoordinator";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -17,10 +18,10 @@ export const clamp = (value: number, min: number, max: number) => Math.min(max, 
 export const angleDelta = (target: number, current: number) =>
   Math.atan2(Math.sin(target - current), Math.cos(target - current));
 
-export function movementAxes(keys: ReadonlySet<string>) {
+export function movementAxes(keys: ReadonlySet<string>, stick?: StickAxes) {
   return {
-    forward: Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown")),
-    strafe: Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft")),
+    forward: stick?.forward || Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown")),
+    strafe: stick?.strafe || Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft")),
     sprint: keys.has("ShiftLeft") || keys.has("ShiftRight"),
   };
 }
@@ -90,16 +91,16 @@ export class PlayerMovement {
     this.position.y = this.floorHeight;
   }
 
-  update(keys: ReadonlySet<string>, heading: number, firstPerson: boolean, dt: number, jump = false) {
+  update(keys: ReadonlySet<string>, heading: number, firstPerson: boolean, dt: number, jump = false, stick?:StickAxes) {
     this.travel=0; this.landingSpeed=0;
     if (dt <= 0) return;
-    const { forward, strafe, sprint } = movementAxes(keys);
+    const { forward, strafe, sprint } = movementAxes(keys,stick);
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
     const targetSpeed = sprint ? RUN_SPEED : WALK_SPEED;
     this.desiredVelocity.set(sin * forward + cos * strafe, 0, cos * forward - sin * strafe);
     const moving = this.desiredVelocity.lengthSquared() > 0;
-    if (moving) this.desiredVelocity.normalize().scaleInPlace(targetSpeed);
+    if (moving) this.desiredVelocity.scaleInPlace(targetSpeed/Math.max(1,this.desiredVelocity.length()));
     const response = 1 - Math.exp(-(moving ? 10 : 14) * dt);
     Vector3.LerpToRef(this.velocity, this.desiredVelocity, response, this.velocity);
     if (!moving && this.velocity.lengthSquared() < 0.0025) this.velocity.setAll(0);

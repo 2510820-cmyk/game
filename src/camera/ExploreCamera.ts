@@ -97,13 +97,13 @@ export class ExploreCamera {
 
     const jump = input.consumePress("Space");
     if (this.flying) {
-      this.updateFlight(input.keys, dt);
+      this.updateFlight(input, dt);
       return;
     }
 
     const previousX = this.player.position.x;
     const previousZ = this.player.position.z;
-    this.player.update(input.keys, this.yaw, !third, dt, jump);
+    this.player.update(input.keys, this.yaw, !third, dt, jump, input.stick);
     const inverseDt = dt > 0 ? 1 / dt : 0;
     this.velocity.set((this.player.position.x - previousX) * inverseDt, 0, (this.player.position.z - previousZ) * inverseDt);
     this.placePlayerCamera(dt);
@@ -155,9 +155,10 @@ export class ExploreCamera {
     this.camera.rotation.x += (this.pitch - this.camera.rotation.x) * blend;
   }
 
-  private updateFlight(keys: ReadonlySet<string>, dt: number) {
+  private updateFlight(input: ExploreInput, dt: number) {
+    const keys=input.keys;
     this.smoothRotation(dt, false);
-    const { forward, strafe, sprint } = movementAxes(keys);
+    const { forward, strafe, sprint } = movementAxes(keys,input.stick);
     const vertical = Number(keys.has("Space")) - Number(keys.has("ControlLeft") || keys.has("ControlRight"));
     const heading = this.camera.rotation.y;
     this.vector.set(
@@ -165,7 +166,7 @@ export class ExploreCamera {
       vertical,
       Math.cos(heading) * forward - Math.sin(heading) * strafe,
     );
-    if (this.vector.lengthSquared() > 0) this.vector.normalize().scaleInPlace(sprint ? 26 : 9);
+    if (this.vector.lengthSquared() > 0) this.vector.scaleInPlace((sprint ? 26 : 9)/Math.max(1,this.vector.length()));
     Vector3.LerpToRef(this.velocity, this.vector, 1 - Math.exp(-14 * dt), this.velocity);
 
     const p = this.camera.position;
