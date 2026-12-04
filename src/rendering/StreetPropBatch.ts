@@ -73,6 +73,10 @@ export class StreetPropBatch {
   }
 
   finish(scene: Scene, parent: TransformNode, shadows?: ShadowGenerator, ...collisionMaterials: Material[]) {
+    // The colour pass needs a draw per finish. Opaque street furniture can
+    // share the same depth-only geometry in both tablet shadow cascades.
+    const batchDepth = !!shadows && mobileGraphics(graphicsFor(scene).tier)
+    const depthPositions: number[] = [], depthNormals: number[] = [], depthIndices: number[] = []
     for (const [material, bucket] of this.buckets) {
       const mesh = new Mesh(`${parent.name}/${material.name}`, scene, parent)
       const data = new VertexData()
@@ -89,8 +93,26 @@ export class StreetPropBatch {
       // Sub-centimetre gratings, sign glyphs and lamp lenses cannot resolve
       // into a tablet cascade. Keep their colour geometry and receiving shadows.
       const fineHardware = /tactile|bolt|lens|diffuser|number|sticker|grille|letter|wayfinding/.test(material.name)
-      if (material.alpha >= 1 && !(mobileGraphics(graphicsFor(scene).tier) && fineHardware))
-        shadows?.addShadowCaster(mesh, false)
+      if (material.alpha < 1 || !shadows) continue
+      if (!batchDepth) shadows.addShadowCaster(mesh, false)
+      else if (!fineHardware) {
+        const offset = depthPositions.length / 3
+        for (const n of bucket.positions) depthPositions.push(n)
+        for (const n of bucket.normals) depthNormals.push(n)
+        for (const i of bucket.indices) depthIndices.push(offset+i)
+      }
+    }
+    if (depthIndices.length) {
+      const depth = new Mesh(parent.name + '/furniture-depth',scene,parent)
+      const vertices = new VertexData()
+      vertices.positions = depthPositions
+      vertices.normals = depthNormals
+      vertices.indices = depthIndices
+      vertices.applyToMesh(depth)
+      depth.layerMask = 0
+      depth.isPickable = false
+      depth.freezeWorldMatrix()
+      shadows!.addShadowCaster(depth,false)
     }
     this.buckets.clear()
   }

@@ -264,6 +264,12 @@ export class Game {
     if (driving) interaction.camera.update(explorer.camera, vehicle.view.position, vehicle.view.rotationQuaternion!, 0, 0);
 
     const lastShadowPosition = new Vector3(Infinity, Infinity, Infinity);
+    const shadowMap = shadows.getShadowMap();
+    if (currentUrl.searchParams.has("profile") && shadowMap) {
+      shadowMap.onBeforeBindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowbegin")));
+      shadowMap.onAfterUnbindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowend")));
+    }
+    let framesSinceShadow = 3;
     let lastShadowYaw = Infinity;
     let lastShadowPitch = Infinity;
     let lastRenderAt = 0;
@@ -314,9 +320,13 @@ export class Game {
         this.updateAvatar(dt);
       }
       const { position, rotation } = explorer.camera;
-      if (Vector3.DistanceSquared(position, lastShadowPosition) > 0.09
+      framesSinceShadow++;
+      const moved = Vector3.DistanceSquared(position,lastShadowPosition);
+      const refresh = !mobileGraphics(prefs.tier) || framesSinceShadow >= 3 || moved > 16;
+      if (refresh && (moved > 0.09
           || Math.abs(rotation.y - lastShadowYaw) > 0.035
-          || Math.abs(rotation.x - lastShadowPitch) > 0.035) {
+          || Math.abs(rotation.x - lastShadowPitch) > 0.035)) {
+        framesSinceShadow = 0;
         lastShadowPosition.copyFrom(position);
         lastShadowYaw = rotation.y;
         lastShadowPitch = rotation.x;

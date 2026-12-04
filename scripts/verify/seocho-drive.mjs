@@ -15,11 +15,13 @@ try {
  page.setDefaultTimeout(150000)
  page.on('pageerror',error=>report.errors.push(error.message))
  await page.addInitScript(()=>{
-   let calls=0,triangles=0
+   let calls=0,triangles=0,shadowCalls=0,inShadow=false
+   document.addEventListener('shadowbegin',()=>{inShadow=true},true)
+   document.addEventListener('shadowend',()=>{inShadow=false},true)
    for(const name of ['drawElements','drawElementsInstanced','drawArrays','drawArraysInstanced']){
      const p=WebGL2RenderingContext.prototype,draw=p[name]
      p[name]=function(mode,...args){
-       calls++
+       calls++; if(inShadow)shadowCalls++
        const count=name.startsWith('drawElements')?args[0]:args[1]
        if(mode===4)triangles+=count/3*(name.endsWith('Instanced')?args.at(-1):1)
        return draw.call(this,mode,...args)
@@ -28,11 +30,11 @@ try {
    window.measureDrive=()=>new Promise(resolve=>{
      const samples=[]
      let previous=performance.now()
-     calls=0;triangles=0
+     calls=0;triangles=0;shadowCalls=0
      function frame(now){
        const ms=now-previous;previous=now
-       if(calls>0||!window.WebGL2RenderingContext||location.search.includes('backend=webgpu'))samples.push({ms,calls,triangles})
-       calls=0;triangles=0
+       if(calls>0||!window.WebGL2RenderingContext||location.search.includes('backend=webgpu'))samples.push({ms,calls,triangles,...(location.search.includes("backend=webgpu")?{}:{shadowCalls})})
+       calls=0;triangles=0;shadowCalls=0
        if(samples.length<48)requestAnimationFrame(frame)
        else resolve(samples.slice(6))
      }
@@ -40,7 +42,7 @@ try {
    })
  })
  const url=new URL(address)
- url.search=new URLSearchParams({mode:'vehicle-trial',quality,backend})
+ url.search=new URLSearchParams({mode:'vehicle-trial',quality,backend,profile:'1'})
  await page.goto(url.href,{waitUntil:'domcontentloaded'})
  const canvas=page.locator('#viewport')
  await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true',null,{timeout:180000})
