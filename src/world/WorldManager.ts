@@ -16,6 +16,7 @@ import { ChunkManager } from "./ChunkManager";
 import type { ChunkData } from "./types";
 
 const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
+  boulevardTree: 10,
   parkedSedan: 1,
   retailStorefront: 2,
   streetBench: 2,

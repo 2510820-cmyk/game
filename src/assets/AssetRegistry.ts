@@ -7,6 +7,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
 const models = {
+  boulevardTree: "seocho-canopy.glb",
   parkedSedan: "parked-sedan.glb",
   retailStorefront: "retail-storefront.glb",
   streetBench: "street-bench.glb",

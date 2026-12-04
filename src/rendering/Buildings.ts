@@ -6,6 +6,7 @@ import { BuildingGeometry, FacadeEdge, cleanFootprint } from './BuildingGeometry
 import type { BuildingMaterial } from './BuildingMaterials'
 import { archetypeStyle, classifyBuilding, type FacadeStyle } from './BuildingArchetypes'
 import { commercialGallery, curtainWallFacade, recessedFacade } from './OfficeFacades'
+import { seochoArcade } from './SeochoArcade'
 import { graphicsFor } from './GraphicsQuality'
 
 const gtStyle = archetypeStyle('curvedFacade')
@@ -549,7 +550,11 @@ function constructBuilding(
     } else {
       geometry.panel(wall, 0, wall.length, 0.02, height, 0, style.wall, true)
     }
-    if (office || (ara && wall === main)) {
+    const westernArcade = lod === 0 && wall.length > 8 && frontage && exposure > 2 &&
+      (ara || building.name === '모람센터' || building.name === '대각빌딩')
+    if (westernArcade) {
+      seochoArcade(geometry,wall,podium,office)
+    } else if (office || (ara && wall === main)) {
       lobbyFacade(geometry, wall, style, ground, podium, wall === main, lod)
     } else {
       const featured = ara && wall.length > 14 && wall.start[1] < -8

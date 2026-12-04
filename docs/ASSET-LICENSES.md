@@ -27,3 +27,5 @@ Phase 2.4 기준 커밋 `f59be22`에서 재사용할 수 있는 자산을 조사
 
 ### 서초대로 스캔 재질
 Poly Haven CC0 1.0. Dimitrios Savva의 [Rectangular Paving](https://polyhaven.com/a/rectangular_paving), Amal Kumar의 [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), Charlotte Baglioni의 [Japanese Zelkova Bark](https://polyhaven.com/a/japanese_zelkova_bark). 색·OpenGL 노멀·AO/거칠기/금속 채널을 512 및 1024 WebP로 변환했다. 원본 해시 대조 및 재생성은 scripts/assets/seocho-surfaces.py. 각 표면은 시각 재현에 사용한 재질 견본이다. 실제 서울에서 채집한 스캔으로 확인된 자료는 없다. [이용 조건](https://polyhaven.com/license)
+
+서초대로 가로수에는 Rico Cilliers의 [tree_small_02](https://polyhaven.com/a/tree_small_02) 원본 GLTF 1K (CC0)를 사용한다. 원본 2,062,487개 삼각형의 목질부를 공간 병합하고 잎의 실측 형상과 알베도를 깊이별 16개 수관 단면으로 구웠다. 배포용 GLB는 scripts/assets/seocho-canopy.py로 재생성한다. 식재 위치 및 개체 회전은 게임용 배치이며 개별 나무의 현장 조사 위치가 아니다.

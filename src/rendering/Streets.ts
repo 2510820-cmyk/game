@@ -507,6 +507,19 @@ function populateStreets(
     && !closeToBuilding(point)
     && !roadIsCovered(point, context, undefined, 0.2)
 
+  if (lod === 0 && assetPlacements) {
+    const centerline = axis(junction,east)
+    for (const side of [-1,1]) {
+      for (const along of [-105,-92,-79,-66,-53,-40]) {
+        const [x,z] = at(centerline,along,side*(side>0?19:24))
+        if (!freeSpot([x,z],3) || inCrossingArea([x,z])) continue
+        const seed=proceduralSeed([x,z])
+        assetPlacements.push({asset:'boulevardTree',position:[x,sidewalkY,z],
+          yaw:seed%628/100,scale:1.54+(seed%29)/100})
+        placed.push([x,z])
+      }
+    }
+  }
   const plazaPlanter: Point = [-34.7, -47.4]
   if (lod === 0 && freeSpot(plazaPlanter, 2.8)) {
     const base = axis(plazaPlanter, east)
