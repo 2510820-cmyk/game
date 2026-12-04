@@ -13,3 +13,14 @@ Phase 2.4 기준 커밋 `f59be22`에서 재사용할 수 있는 자산을 조사
 모델의 기본 도장 재질은 `Satin titanium paint`이며 금속도 0.56, 거칠기 0.29의 균일한 인자값을 사용한다. `Clear laminated glazing`, `Tire and molded trim`, `Brushed wheel alloy`가 별도 재질이다. 이 인벤토리는 원본의 속성을 기록하며, 최종 차량의 재질 해상도와 실차 유사도는 후속 평가 대상이다.
 
 새 에셋을 추가하는 체크포인트는 원본 제공자·작성자·다운로드 URL·라이선스·수정·사용 위치·실제 해상도·파일 크기·삼각형 수·압축 도구를 기록한다. 유료 구매와 계정 인증은 사용자 승인이 필요하다. 배포량과 기기별 디코딩/업로드 비용을 측정한 뒤 KTX2/Basis, Meshopt, Draco의 도입을 결정한다.
+
+## 2.5.3 투어링 세단
+
+차체와 실내는 VeTi의 Mitsubishi Lancer Evo 9 모델을 사용한다. Stunt Rally 버전의 휠 및 아틀라스 가공자는 scrawl이다. 원작자, 고정 소스와 CC BY-SA 조건은 게임 시작 화면의 [차량 라이선스](../public/licenses/touring-sedan.txt)에서 확인할 수 있다. 차량의 제조사 공식 모델 또는 제조사 제공 자료로 표기하지 않는다.
+
+| 배포 모델 | GLB 크기 | 메시 정의의 삼각형 합 | 휠 아틀라스 | 계기 인쇄면 |
+| --- | ---: | ---: | --- | --- |
+| touring-high.glb | 13,875,840 B | 364,701 | 1024 × 1024 | 1024 × 512 |
+| touring-mobile.glb | 4,156,412 B | 107,281 | 512 × 512 | 512 × 256 |
+
+차체와 광학 하우징에 미터 변환, 재질 재배정과 표면 세분화를 적용했다. 기존 프로젝트 핸들, 새 계기 인쇄면, 동적 바늘을 결합했다. 새 계기 무늬는 프로젝트에서 작성했고 숫자와 단위는 DejaVu Sans로 래스터화했다. 원본과 휠 이미지 해시 확인, 계기 이미지 생성, Blender 내보내기를 순서대로 재현할 수 있다. [원본 확보](../scripts/vehicles/fetch-sedan253.py) · [계기 제작](../scripts/vehicles/draw-instruments.py) · [GLB 제작](../scripts/vehicles/prepare-sedan253.py)
