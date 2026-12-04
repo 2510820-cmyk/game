@@ -53,6 +53,13 @@ try {
       return decode.call(this,data,...rest).then(buf=>{if(path) bufferNames.set(buf,path);return buf})
     }
     for(const cls of [AudioBufferSourceNode,OscillatorNode]){
+      // A closed context may never dispatch ended. Observe explicit stop() too.
+      const stop=cls.prototype.stop
+      cls.prototype.stop=function(when=0){
+        const result=Reflect.apply(stop,this,[when])
+        if(when<=this.context.currentTime){running.delete(ids.get(this));looping.delete(ids.get(this))}
+        return result
+      }
       const start=cls.prototype.start
       cls.prototype.start=function(...args){
         const n=id(this);running.add(n)
@@ -105,6 +112,7 @@ try {
   await state('data-ready','true');await page.locator('#enter-world').click()
   await page.waitForFunction(()=>window.releaseCapture.snapshot().state==='running' && window.releaseCapture.snapshot().loops>=3,null,{timeout:60000})
   await page.evaluate(()=>window.releaseCapture.begin())
+  const sampling=await page.evaluateHandle(()=>setInterval(()=>window.releaseCapture.trace.push(window.releaseCapture.snapshot()),250))
   await mark('street-idle');await delay(2200)
   await mark('walk');await page.keyboard.down('w');await delay(2000)
   await mark('run-to-door');await page.keyboard.down('Shift')
@@ -124,6 +132,8 @@ try {
   await mark('street-after-exit');await delay(3200)
   const {encoded,...audio}=await page.evaluate(()=>window.releaseCapture.finish())
   await writeFile(join(out,'walk-drive.webm'),Buffer.from(encoded,'base64'))
+  await sampling.evaluate(id=>clearInterval(id));await sampling.dispose()
+  const trace=await page.evaluate(()=>window.releaseCapture.trace)
   const pcm=await page.evaluate(()=>window.releaseCapture.blocks)
   const marks=await page.evaluate(()=>window.releaseCapture.marks)
   const events=await page.evaluate(()=>window.releaseCapture.events)
@@ -131,7 +141,7 @@ try {
   const total=sum(pcm,b=>b.samples),peak=Math.max(...pcm.map(b=>b.peak)),rms=Math.sqrt(sum(pcm,b=>b.energy)/total)
   const report={commit,browser:browser.version(),renderer:'Chromium / ANGLE SwiftShader',viewport:[600,380],preset:'mobile',route:'normal walking session',...audio,
     pcm:{stereoChannelSamples:total,seconds:total/(2*audio.sampleRate),peak,peakDbfs:20*Math.log10(peak),rms,rmsDbfs:20*Math.log10(rms),clips:sum(pcm,b=>b.clips)},
-    marks,events:events.filter(e=>e.at>=audio.firstTime&&e.at<=audio.finishTime),soak:[],errors,failed}
+    marks,trace,events:events.filter(e=>e.at>=audio.firstTime&&e.at<=audio.finishTime),soak:[],errors,failed}
   if(soak>0){
     const start=performance.now()
     const cdp=await page.context().newCDPSession(page)
@@ -150,6 +160,6 @@ try {
   await page.waitForFunction(()=>window.releaseCapture.snapshot().state==='closed',null,{timeout:20000})
   report.afterDispose=await sample()
   await writeFile(join(out,'measurement.json'),JSON.stringify(report,null,2)+'\n')
-  if(report.pcm.clips || errors.length || report.afterDispose.connections || report.afterDispose.playingSources) throw Error('Review capture measurement assertions')
+  if(failed.length || report.pcm.clips || errors.length || report.afterDispose.connections || report.afterDispose.playingSources) throw Error('Review capture measurement assertions')
   console.log(JSON.stringify({pcm:report.pcm,soakCycles:report.soak.length,disposed:report.afterDispose.state,errors}))
 } finally {await browser.close()}
