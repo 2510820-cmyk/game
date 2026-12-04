@@ -2,32 +2,38 @@
   "phase": "2.5.3",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "3c4d936f3b9cdf62a0a4482fddb462b1c91bd0a5",
-  "implementation": "cdacd1529dc30696b1437547e81d232b4ba559f4",
-  "checkpoint": "해외 원본 세단 도입 및 재질 수정 원격 보존. 배포 검증 중.",
+  "implementation": "c791deaa1ac2617ba4fc7a6a7a46345f20fdf948",
+  "checkpoint": "배포본 시각 재검증 통과 · 전체 CI 및 사용자 승인 대기",
   "completed": [
     "원본·휠 아틀라스 고정 및 라이선스 기록",
     "PC 및 모바일 GLB와 재생성 스크립트",
     "차량 설정 기반 모델·물리·카메라·사운드·다층 도장 연결",
     "앞등 색상 및 계기 눈금 재배정",
-    "기존 브라우저 가속과 네 바퀴 접지 확인"
+    "기존 브라우저 가속과 네 바퀴 접지 확인",
+    "원본 계기 메시의 가독성 보완: 두 계기 아틀라스, 차량 신호로 바늘 회전, 하차 안내 재배치",
+    "배포본 Chromium 키보드·터치 주행과 외관·실내 비교 보존"
   ],
   "pending": [
-    "최종 배포에서 앞등과 계기 촬영",
-    "외관 및 실내 비교",
-    "취소된 Chromium 전체 회귀",
-    "사용자 시각 평가"
+    "전체 Chromium 회귀 결과 확정",
+    "실제 태블릿과 PC에서 사용자 품질 평가"
   ],
   "tests": {
     "lastFullAudioCI": 47243403061,
-    "currentCI": 47251729802,
+    "currentCI": 47262714688,
     "typecheck": "passed",
     "unit": "passed",
     "build": "passed",
-    "e2e": "cancelled"
+    "e2e": "in_progress",
+    "hosted": "keyboard + touch both passed (SwiftShader)",
+    "physicalDevices": "unverified"
   },
   "deployment": {
-    "status": "pending",
-    "site": "gangnam-touring-drive"
+    "status": "succeeded",
+    "site": "gangnam-touring-drive",
+    "audience": "owner",
+    "url": "https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial",
+    "siteSource": "8c19e13d2a3e4d72baa130c48853c3807d8921e4",
+    "deploymentId": "appgdep_6b123a0189c881919afb9726e3b67738"
   },
   "previousPhase": {
     "phase": "2.5.2",

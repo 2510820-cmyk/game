@@ -1,0 +1,36 @@
+{
+  "url": "https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial&quality=mobile",
+  "backend": "Chromium ANGLE SwiftShader",
+  "input": "CDP touch pedal",
+  "models": [
+    [
+      "/assets/models/touring-mobile.glb",
+      200
+    ]
+  ],
+  "start": {
+    "pos": "7.130,0.012,11.960",
+    "speed": 0,
+    "gear": "0",
+    "view": "chase",
+    "wheels": "0",
+    "state": "Driving"
+  },
+  "moving": {
+    "pos": "6.483,0.002,11.712",
+    "speed": 2.258,
+    "gear": "1",
+    "view": "chase",
+    "wheels": "4",
+    "state": "Driving"
+  },
+  "end": {
+    "pos": "1.311,-0.001,9.735",
+    "speed": 2.567,
+    "gear": "1",
+    "view": "cabin",
+    "wheels": "4",
+    "state": "Driving"
+  },
+  "errors": []
+}

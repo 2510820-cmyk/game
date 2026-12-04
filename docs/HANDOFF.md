@@ -1,5 +1,7 @@
 # SEOUL: GANGNAM 개발 인수
 
+2.5.3 시운전 배포본에서 새 GLB, 네 바퀴 접지, 가속, 카메라 전환, 앞등·계기 색 분리를 확인했다. 구현 c791dea, Sites 8c19e13. [체험판](https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial) · [외관·운전석 비교와 결과](ACCEPTANCE-2.5.3.md).
+
 ## Phase 2.5.3 세단 체험판 검증
 
 원격 구현 기준은 `cdacd1529dc30696b1437547e81d232b4ba559f4`다. 모델과 재현 스크립트는 96ba947, 앞등과 계기 눈금 수정은 467312e에 있다. 2.5.2 전체 CI 47243403061은 성공했다. 2.5.3 CI 47251729802는 타입 검사·단위 검사·빌드를 마치고 E2E 진행 중 취소됐다.

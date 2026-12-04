@@ -33,12 +33,15 @@ try {
     JSON.stringify({orbitDistance:4.8,viewAngle:.95,resolution:1.25})))
   const errors = [], models = []
   page.on('pageerror', e => errors.push(e.message))
+  page.on('console', msg => { if(msg.type()==='error') console.error(msg.text().slice(0,300)) })
   page.on('response', r => {
     if (r.url().endsWith('/'+file)) models.push([new URL(r.url()).pathname,r.status()])
   })
   await page.goto(trial.href,{waitUntil:'domcontentloaded',timeout:120000})
   const canvas = page.locator('#viewport')
-  await page.waitForSelector('#viewport[data-ready=true]', {timeout:150000})
+  await page.waitForFunction(() => document.querySelector('#viewport').dataset.ready === 'true' ||
+    document.querySelector('#status').dataset.state === 'error',null,{timeout:150000})
+  assert.equal(await canvas.getAttribute('data-ready'), 'true', await page.locator('#status').innerText())
   assert.deepEqual(models, [['/assets/models/'+file,200]])
   await page.locator('#enter-world').click()
   const state = () => canvas.evaluate(el => ({pos:el.dataset.carPosition,speed:Number(el.dataset.carSpeed),
