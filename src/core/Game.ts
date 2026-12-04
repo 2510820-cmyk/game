@@ -95,7 +95,7 @@ export class Game {
 
     const preferGPU = currentUrl.searchParams.get("backend") === "webgpu" ||
       (prefs.tier === "ultra" && !currentUrl.searchParams.has("backend"));
-    const backend = await openBackend(this.canvas, preferGPU);
+    const backend = await openBackend(this.canvas, preferGPU, prefs.tier === "ultra" ? 24 : 20);
     this.canvas = backend.canvas;
     const engine = this.engine = backend.engine;
     this.canvas.dataset.backend = backend.backend;

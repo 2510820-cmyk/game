@@ -1,13 +1,13 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 
-export async function openBackend(canvas: HTMLCanvasElement, preferGPU: boolean) {
+export async function openBackend(canvas: HTMLCanvasElement, preferGPU: boolean, varyingBudget = 0) {
   let reason = "";
   let engine: AbstractEngine;
   if (preferGPU) {
     try {
       const { openGPU } = await import("./gpu");
-      engine = await openGPU(canvas);
+      engine = await openGPU(canvas, varyingBudget);
       return { engine, canvas, backend: "WebGPU", reason };
     } catch (error) {
       reason = error instanceof Error ? error.message : String(error);
