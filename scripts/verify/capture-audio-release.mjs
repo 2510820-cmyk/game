@@ -1,12 +1,13 @@
 // Browser-only QA. Capture the actual game master before speaker/device processing.
-// Usage: node scripts/verify/capture-audio-release.mjs URL OUTPUT_DIRECTORY COMMIT [SOAK_SECONDS]
+// Usage: node scripts/verify/capture-audio-release.mjs URL OUTPUT_DIRECTORY COMMIT [SOAK_SECONDS] [highway-speed]
 import {readFile, mkdir, writeFile} from 'node:fs/promises'
 import {join, resolve} from 'node:path'
 import {chromium} from 'playwright'
 
 const [url, dir, commit, soakArg='0'] = process.argv.slice(2)
-if (!url || !dir || !commit) throw new Error('Expected URL OUTPUT_DIRECTORY COMMIT [SOAK_SECONDS]')
+if (!url || !dir || !commit) throw new Error('Expected URL OUTPUT_DIRECTORY COMMIT [SOAK_SECONDS] [highway-speed]')
 const out=resolve(dir), soak=Number(soakArg)
+const fast = process.argv[6] === 'highway-speed'
 const meterCode=await readFile(new URL('../../tests/e2e/master-meter.worklet.js',import.meta.url),'utf8')
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || '/usr/bin/chromium',
@@ -102,6 +103,7 @@ try {
       }}
   },meterCode)
   const game=new URL(url);game.searchParams.set('quality','mobile')
+  if (fast) game.searchParams.set('mode','vehicle-trial')
   await page.goto(game.href,{waitUntil:'domcontentloaded'})
   const viewport=page.locator('#viewport')
   const state=(attr,value)=>page.waitForFunction(([a,v])=>document.querySelector('#viewport')?.getAttribute(a)===v,[attr,value],{timeout:100000})
@@ -113,23 +115,39 @@ try {
   await page.waitForFunction(()=>window.releaseCapture.snapshot().state==='running' && window.releaseCapture.snapshot().loops>=3,null,{timeout:60000})
   await page.evaluate(()=>window.releaseCapture.begin())
   const sampling=await page.evaluateHandle(()=>setInterval(()=>window.releaseCapture.trace.push(window.releaseCapture.snapshot()),250))
-  await mark('street-idle');await delay(2200)
-  await mark('walk');await page.keyboard.down('w');await delay(2000)
-  await mark('run-to-door');await page.keyboard.down('Shift')
-  await page.waitForFunction(()=>document.querySelector('#interact-hint')?.textContent?.includes('차량 탑승'),null,{timeout:90000})
-  await page.keyboard.up('w');await page.keyboard.up('Shift')
-  await mark('board');await page.keyboard.press('f');await state('data-player-state','Driving')
-  await mark('idle-in-chase');await delay(2300)
-  await mark('accelerate');await page.keyboard.down('w')
-  await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.carGear)>=2,null,{timeout:90000})
-  await page.keyboard.up('w');await mark('D2-coast');await delay(2500)
-  await page.keyboard.press('c');await state('data-car-view','orbit');await mark('orbit');await delay(1100)
-  await page.keyboard.press('c');await state('data-car-view','cabin');await mark('cabin');await delay(1500)
-  await mark('cabin-horn');await page.keyboard.down('h');await delay(750);await page.keyboard.up('h')
-  await page.keyboard.press('c');await state('data-car-view','bonnet');await mark('bonnet');await delay(1200)
-  await mark('service-brake');await page.keyboard.down('Space');await waitSpeed(false,.16);await page.keyboard.up('Space')
-  await mark('stopped-exit');await page.keyboard.press('f');await state('data-player-state','OnFoot')
-  await mark('street-after-exit');await delay(3200)
+  if (fast) {
+    await state('data-player-state','Driving')
+    await mark('trial-idle')
+    await delay(1800)
+    await mark('full-throttle')
+    await page.keyboard.down('w')
+    try { await waitSpeed(true,18) } finally { await page.keyboard.up('w') }
+    await mark('high-speed-coast')
+    await delay(1800)
+    await mark('brake')
+    await page.keyboard.down('Space')
+    try { await waitSpeed(false,.16) } finally { await page.keyboard.up('Space') }
+    await mark('stationary')
+    await delay(700)
+  } else {
+    await mark('street-idle');await delay(2200)
+    await mark('walk');await page.keyboard.down('w');await delay(2000)
+    await mark('run-to-door');await page.keyboard.down('Shift')
+    await page.waitForFunction(()=>document.querySelector('#interact-hint')?.textContent?.includes('차량 탑승'),null,{timeout:90000})
+    await page.keyboard.up('w');await page.keyboard.up('Shift')
+    await mark('board');await page.keyboard.press('f');await state('data-player-state','Driving')
+    await mark('idle-in-chase');await delay(2300)
+    await mark('accelerate');await page.keyboard.down('w')
+    await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.carGear)>=2,null,{timeout:90000})
+    await page.keyboard.up('w');await mark('D2-coast');await delay(2500)
+    await page.keyboard.press('c');await state('data-car-view','orbit');await mark('orbit');await delay(1100)
+    await page.keyboard.press('c');await state('data-car-view','cabin');await mark('cabin');await delay(1500)
+    await mark('cabin-horn');await page.keyboard.down('h');await delay(750);await page.keyboard.up('h')
+    await page.keyboard.press('c');await state('data-car-view','bonnet');await mark('bonnet');await delay(1200)
+    await mark('service-brake');await page.keyboard.down('Space');await waitSpeed(false,.16);await page.keyboard.up('Space')
+    await mark('stopped-exit');await page.keyboard.press('f');await state('data-player-state','OnFoot')
+    await mark('street-after-exit');await delay(3200)
+  }
   const {encoded,...audio}=await page.evaluate(()=>window.releaseCapture.finish())
   await writeFile(join(out,'walk-drive.webm'),Buffer.from(encoded,'base64'))
   await sampling.evaluate(id=>clearInterval(id));await sampling.dispose()
@@ -139,7 +157,7 @@ try {
   const events=await page.evaluate(()=>window.releaseCapture.events)
   const sum=(arr,get)=>arr.reduce((a,v)=>a+get(v),0)
   const total=sum(pcm,b=>b.samples),peak=Math.max(...pcm.map(b=>b.peak)),rms=Math.sqrt(sum(pcm,b=>b.energy)/total)
-  const report={commit,browser:browser.version(),renderer:'Chromium / ANGLE SwiftShader',viewport:[600,380],preset:'mobile',route:'normal walking session',...audio,
+  const report={commit,browser:browser.version(),renderer:'Chromium / ANGLE SwiftShader',viewport:[600,380],preset:'mobile',route:fast?'high-speed vehicle trial':'normal walking session',...audio,
     pcm:{stereoChannelSamples:total,seconds:total/(2*audio.sampleRate),peak,peakDbfs:20*Math.log10(peak),rms,rmsDbfs:20*Math.log10(rms),clips:sum(pcm,b=>b.clips)},
     marks,trace,events:events.filter(e=>e.at>=audio.firstTime&&e.at<=audio.finishTime),soak:[],errors,failed}
   if(soak>0){
