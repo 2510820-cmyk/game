@@ -1,5 +1,6 @@
 import HavokPhysics from "@babylonjs/havok";
 import "@babylonjs/core/Physics/joinedPhysicsEngineComponent";
+import { Observable } from "@babylonjs/core/Misc/observable";
 import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
@@ -12,6 +13,7 @@ import type { Scene } from "@babylonjs/core/scene";
 export const PHYSICS_STEP = 1 / 60;
 
 export class PhysicsWorld {
+  readonly beforeStep = new Observable<number>();
   private readonly owned = new Set<() => void>();
   private accumulator = 0;
   private disposed = false;
@@ -57,6 +59,7 @@ export class PhysicsWorld {
   advance(dt: number, beforeStep?: () => void, afterStep?: () => void) {
     this.accumulator += Math.min(Math.max(dt, 0), PHYSICS_STEP * 6);
     while (this.accumulator + 1e-10 >= PHYSICS_STEP) {
+      this.beforeStep.notifyObservers(PHYSICS_STEP);
       beforeStep?.();
       this.plugin.executeStep(PHYSICS_STEP, this.engine.getBodies());
       afterStep?.();
@@ -68,6 +71,7 @@ export class PhysicsWorld {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.beforeStep.clear();
     for (const release of this.owned) release();
     this.scene.disablePhysicsEngine();
   }

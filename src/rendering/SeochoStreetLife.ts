@@ -67,16 +67,21 @@ export class SeochoStreetLife {
         box.body.setMotionType(PhysicsMotionType.ANIMATED)
         const target=box.node.position.clone()
         let travelled=0
-        const tick:Tick=(dt,car,walker)=>{
+        // Havok target velocity lasts until the next physics step. Submit a
+        // target on each step, including the stationary target when yielding.
+        let yielding = true
+        const tick:Tick=(_dt,car,walker)=>{
+          yielding = Vector3.DistanceSquared(car,root.position)<8**2 || Vector3.DistanceSquared(walker,root.position)<5**2
+        }
+        const observer = physics.beforeStep.add(step=>{
           const remaining=43-travelled
-          if(remaining<.01 || Vector3.DistanceSquared(car,root.position)<8**2 || Vector3.DistanceSquared(walker,root.position)<5**2)return
-          travelled+=Math.min(remaining,dt*Math.min(4.1,Math.sqrt(2.4*remaining)))
+          if (!yielding) travelled+=Math.min(remaining,step*Math.min(4.1,Math.sqrt(2.4*remaining)))
           root.position.set(-92+travelled*.933,.018,-44.5+travelled*.36)
           target.set(root.position.x,.748,root.position.z)
           box.body.setTargetTransform(target,box.node.rotationQuaternion!)
-        }
+        })
         this.actors.add(tick)
-        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);box.dispose()})
+        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);physics.beforeStep.remove(observer);box.dispose()})
       }})
     }
     return people
