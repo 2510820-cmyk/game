@@ -79,6 +79,17 @@ void main() {
   haze *= .73 + .27 * lowerAir;
   vec2 office = floor(vec2((vGround.x + vGround.y) / 4.2, vHeight / 3.55));
   float lit = step(.76, fract(sin(dot(office, vec2(17.13, 47.77))) * 3187.2));
+  // Keep facade bays legible at a distance without adding meshes or aliasing
+  // subpixel mullions. Roofs and paved surfaces keep their original colour.
+  vec2 wallNormal = abs(vec2(dFdx(vGround.y)*dFdy(vHeight)-dFdy(vGround.y)*dFdx(vHeight),
+    dFdx(vGround.x)*dFdy(vHeight)-dFdy(vGround.x)*dFdx(vHeight)));
+  float horizontal = wallNormal.x>wallNormal.y ? vGround.y : vGround.x;
+  float unit = horizontal/3.2;
+  float jamb = abs(fract(unit)-.5);
+  float bay = 1.-smoothstep(.36-clamp(fwidth(unit),.015,.3),.48,jamb);
+  float glazing = facade*bands*bay;
+  float room = fract(sin(dot(office, vec2(12.73,37.41))) * 2184.);
+  color = mix(color, color*vec3(.61,.76,.90)+vec3(.012,.026,.04)*room,glazing*daylight*.86);
   color += vec3(.36,.265,.15) * (1.0 - daylight) * facade * bands * lit;
   gl_FragColor = vec4(mix(color, hazeColor, 0.90 * haze), 1.0);
 }`

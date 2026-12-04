@@ -11,6 +11,9 @@ import { SedanVisual } from "./SedanVisual";
 export const pickup = { position: new Vector3(-33.758, .018, -25.886), yaw: 1.219245 };
 const trial = { position: new Vector3(7.13, .012, 11.96), yaw: Math.atan2(-5.57, -2.13) };
 
+// Eastbound carriageway of Seocho-daero, inside the west slice.
+const seochoTrial = { position: new Vector3(-100,.018,-45.8), yaw: Math.atan2(.933,.36) };
+
 export class DrivingVehicle {
   get id(){return this.definition.id;}
   private readonly shadow;
@@ -18,8 +21,8 @@ export class DrivingVehicle {
   private readonly previous = new Vector3();
   private readonly previousRotation = Quaternion.Identity();
 
-  static async create(world: PhysicsWorld, shadows: ShadowGenerator, testDrive: boolean, definition: VehicleDefinition=touringSedan, mobile=false) {
-    const pose = testDrive ? trial : pickup;
+  static async create(world: PhysicsWorld, shadows: ShadowGenerator, testDrive: boolean, definition: VehicleDefinition=touringSedan, mobile=false, westApproach=false) {
+    const pose = testDrive ? (westApproach ? seochoTrial : trial) : pickup;
     const car = new SedanPhysics(world, pose.position, pose.yaw,definition.physics);
     const view = new TransformNode("sedan interpolated pose", world.scene);
     view.rotationQuaternion = Quaternion.Identity();

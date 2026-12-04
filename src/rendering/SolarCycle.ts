@@ -1,6 +1,6 @@
 // Clear-sky equinox approximation for Seoul, in local solar time.
 const latitude = 37.5 * Math.PI / 180;
-export const hours = { morning: 7.5, day: 13, sunset: 17.55, night: 22 } as const;
+export const hours = { morning: 7.5, day: 13, afternoon: 15.75, sunset: 17.55, night: 22 } as const;
 export type DayPeriod = keyof typeof hours | "cycle";
 
 export function sunAt(hour: number) {

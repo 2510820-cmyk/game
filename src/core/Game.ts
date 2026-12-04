@@ -92,6 +92,8 @@ export class Game {
     const requested = currentUrl.searchParams.get("quality");
     const defaultTier=touchDisplay?"mobile":"balanced";
     const prefs=this.preferences=initialPreferences(defaultTier,requested);
+    const westApproach = driving && currentUrl.searchParams.get("route") === "seocho";
+    if (westApproach && currentUrl.searchParams.get("light") === "afternoon") prefs.period = "afternoon";
     const quality=graphicsPreset(prefs.tier);
 
     const preferGPU = currentUrl.searchParams.get("backend") === "webgpu" ||
@@ -132,7 +134,7 @@ export class Game {
       if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
     });
     const { DrivingVehicle } = await import("../vehicles/DrivingVehicle");
-    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,mobileGraphics(prefs.tier));
+    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,mobileGraphics(prefs.tier),westApproach);
     const vehicle = this.vehicle;
     lighting.mountHeadlamps(vehicle.view);
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
