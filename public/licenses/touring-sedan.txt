@@ -1,0 +1,9 @@
+Touring sedan exterior and interior derived from “Mitsubshi Lancer Evo 9”
+by VeTi (wklimas.weebly.com). Stunt Rally ES retopology, import, settings
+and textures by scrawl. Upstream identifies the work as CC BY-SA.
+https://www.blendswap.com/3D-models/vehicles/mitsubshi-lancer-evo-9/
+https://github.com/stuntrally/stuntrally/blob/9a7efa5aea7f792f88220d75a6e0d9e22c8ea6e6/data/cars/ES/about.txt
+https://github.com/stuntrally/blendfiles/tree/251bc67d5ff52ce535525e144a4a1304e3b2b5ef/cars/ES
+Adaptation for SEOUL: GANGNAM: metric conversion, new materials, wheel and steering rig,
+browser geometry budgets and GLB export. The adapted touring sedan models are available
+under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
