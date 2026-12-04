@@ -9,7 +9,7 @@ import type { VehicleView } from "../camera/VehicleCamera";
 import { sedanSound, type EngineProfile } from "./EngineProfile";
 import { approach, EngineVoice } from "./EngineVoice";
 
-export interface AudioSettings { master:number; engine:number; effects:number; ambient:number; character:number; ui:number; muted:boolean }
+export interface AudioSettings { master:number; engine:number; effects:number; road:number; collision:number; horn:number; ambient:number; character:number; ui:number; muted:boolean }
 
 
 /** The listener stays at the Web Audio origin. Transform the engine mount into camera space. */
@@ -137,6 +137,7 @@ export class GameAudio {
 
   setSettings(settings:AudioSettings) {
     this.settings=settings;
+    this.effects?.setLevels(settings);
     if (settings.muted || !settings.effects || !settings.master) this.horn(false);
     if (!this.ctx || !this.master || !this.engineBus) return;
     if (this.uiBus) approach(this.uiBus.gain,settings.ui,this.ctx.currentTime,.05);

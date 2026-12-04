@@ -46,7 +46,7 @@ export class FootstepAudio {
   private readonly cadence=new FootCadence();
   private readonly panner:PannerNode;
   private readonly playing=new Map<AudioBufferSourceNode,{gain:GainNode;filter:BiquadFilterNode}>();
-  private sequence=0;
+  private previousSole=-1;
   constructor(private readonly ctx:AudioContext,bus:AudioNode,private readonly buffers:ReadonlyMap<string,AudioBuffer>) {
     this.panner=ctx.createPanner(); this.panner.panningModel="HRTF";
     this.panner.refDistance=2; this.panner.rolloffFactor=.65;
@@ -60,13 +60,15 @@ export class FootstepAudio {
     if (dx*dx+dy*dy+dz*dz>40*40) { this.clear();return; }
     positionSource(this.panner,camera,x,y+.08,z,this.ctx.currentTime);
     if (!event || this.playing.size>=3) return;
-    const buffer=this.buffers.get(footClips[this.sequence++%footClips.length]);
+    // Alternate sole recordings without repeating the same three-step phrase.
+    this.previousSole=(this.previousSole+1+Math.floor(Math.random()*(footClips.length-1)))%footClips.length;
+    const buffer=this.buffers.get(footClips[this.previousSole]);
     if (!buffer) return;
     const source=this.ctx.createBufferSource(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
     source.buffer=buffer;
     const landing=event==="land", run=event==="run";
     source.playbackRate.value=(landing ? .76 : run ? 1.06 : .96)+.08*Math.random();
-    const strength=landing ? Math.min(.8,.40+.065*motion.landingSpeed) : run ? .54 : .38;
+    const strength=landing ? Math.min(.8,.40+.065*motion.landingSpeed) : run ? .48 + .06*Math.min(1,motion.speed/5) : .27 + .11*Math.min(1,motion.speed/2);
     gain.gain.value=strength*(.94+.06*Math.random());
     filter.type="lowpass"; filter.Q.value=.65;
     filter.frequency.value=cutoff[motion.footSurface]*(landing ? .78 : run ? 1.1 : 1);

@@ -104,7 +104,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   // Measure insulation on the same active horn in both stationary camera views.
   await page.keyboard.down('h')
   await expect.poll(async()=>(await engineFrame(page)).effects['effects/horn'] ?? 0,wait).toBeGreaterThan(.1)
-  await expect.poll(async()=>(await engineFrame(page)).effectsGain,wait).toBeCloseTo(.8*.37,1)
+  await expect.poll(async()=>(await engineFrame(page)).effectsGain,wait).toBeCloseTo(.37,1)
   await page.keyboard.up('h')
   await expect.poll(async()=>(await engineFrame(page)).cityCutoff,wait).toBeLessThan(1020)
   await shot(page,info,'cabin')
@@ -115,7 +115,7 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await expect.poll(async()=>(await engineFrame(page)).cutoff,wait).toBeGreaterThan(5000)
   await page.keyboard.down('h')
   await expect.poll(async()=>(await engineFrame(page)).effects['effects/horn'] ?? 0,wait).toBeGreaterThan(.1)
-  await expect.poll(async()=>(await engineFrame(page)).effectsGain,wait).toBeCloseTo(.8,1)
+  await expect.poll(async()=>(await engineFrame(page)).effectsGain,wait).toBeCloseTo(1,1)
   await expect.poll(async()=>(await engineFrame(page)).cityCutoff,wait).toBeGreaterThan(3500)
   await shot(page,info,'bonnet')
   expect(await numberAttr(canvas,'car-yaw')).toBeCloseTo(carHeading,2)

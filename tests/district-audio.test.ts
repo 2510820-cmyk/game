@@ -58,5 +58,5 @@ it("classifies the hit surface, including a tagged concrete fixture and an unloa
 });
 it("migrates and clamps mixer channels independently",()=>{
   expect(readAudioSettings('{"ambient":0,"character":99,"effects":0.17,"engine":0.43}')).toEqual({
-    master:.8,ambient:0,character:.8,effects:.17,engine:.43,ui:.5,muted:false});
+    master:.7,ambient:0,character:.35,effects:.17,engine:.43,road:.30,collision:.50,horn:.60,ui:.5,muted:false});
 });

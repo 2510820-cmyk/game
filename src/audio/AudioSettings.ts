@@ -1,8 +1,8 @@
 import type { AudioSettings } from "./GameAudio";
 
 const storageKey="gangnam:audio:v1";
-export const defaultAudio:AudioSettings={master:.8,engine:.8,effects:.8,ambient:.68,character:.8,ui:.5,muted:false};
-const channels=["master","engine","effects","ambient","character","ui"] as const;
+export const defaultAudio:AudioSettings={master:.70,engine:.40,effects:1,road:.30,collision:.50,horn:.60,ambient:.20,character:.35,ui:.5,muted:false};
+const channels=["master","engine","effects","road","collision","horn","ambient","character","ui"] as const;
 
 export function readAudioSettings(raw:string|null):AudioSettings {
   let record:Partial<AudioSettings>={};

@@ -35,13 +35,14 @@ test("records idle, walking, running, airborne silence, one landing and restored
   await page.locator("#tab-sound").click();
   for (const [id, target] of [["ambient", 53], ["character", 41]] as const) {
     const slider = page.locator("#audio-" + id);
-    for (let n = Number(await slider.inputValue()); n > target; n--) await slider.press("ArrowLeft");
+    const current = Number(await slider.inputValue());
+    for (let n = 0; n < Math.abs(current-target); n++) await slider.press(current<target ? "ArrowRight":"ArrowLeft");
   }
   await page.getByRole("button",{name:"닫기",exact:true}).click();
   await page.reload();await expect(canvas).toHaveAttribute("data-ready","true",{timeout:95000});
   await page.locator("#open-settings").click();
   await page.locator("#tab-sound").click();
-  for (const [id,value] of [["ambient","53"],["character","41"],["engine","80"],["effects","80"]]) {
+  for (const [id,value] of [["ambient","53"],["character","41"],["engine","40"],["effects","100"]]) {
     await expect(page.locator("#audio-"+id)).toHaveValue(value);
   }
   await page.getByRole("button",{name:"닫기",exact:true}).click();

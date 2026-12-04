@@ -60,7 +60,7 @@ export class RoadSound {
     const rolling = Math.min(speed, wheelSpeed);
     const rough = surface === "paving_stones" ? 1.4 : surface === "asphalt" ? .86 : 1;
     this.roll = .37 * rough * contact * Math.sqrt(ramp(rolling, .22, 30));
-    this.rollRate = (.65 + .75 * ramp(rolling, 0, 26)) * rough;
+    this.rollRate = (.62 + .88 * Math.sqrt(ramp(rolling, 0, 32))) * Math.sqrt(rough);
     this.wind = .32 * ramp(speed, 1.5, 34) ** 1.35;
     const lateral = ramp(t.slip, .065, .37);
     const brakingSlip = t.brake * ramp(t.deceleration, 1, 6) * ramp(t.brakeSaturation, .07, .48);

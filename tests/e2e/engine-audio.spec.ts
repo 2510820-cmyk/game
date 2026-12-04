@@ -34,14 +34,14 @@ test("keeps the sedan playable with missing recordings, restores mixer settings 
   await page.locator("#tab-sound").click();
   await page.locator("#restore-driving").click();
   await page.locator("#reset-yes").click();
-  await expect(engine).toHaveValue("80"); await expect(effects).toHaveValue("80");
+  await expect(engine).toHaveValue("40"); await expect(effects).toHaveValue("100");
   await effects.focus(); await effects.press("Home"); await effects.press("ArrowRight");
   await page.getByRole("button",{name:"닫기",exact:true}).click(); await start.click();
   await expect.poll(async()=>(await engineFrame(page)).rms,{timeout:15000}).toBeGreaterThan(.001);
   await page.keyboard.down("h");
   await expect.poll(async()=>(await engineFrame(page)).effects.fallback ?? 0).toBeGreaterThan(.1);
   await expect.poll(async()=>(await engineFrame(page)).effectsGain).toBeCloseTo(.01,2);
-  await expect.poll(async()=>(await engineFrame(page)).engineGain).toBeCloseTo(.8,2);
+  await expect.poll(async()=>(await engineFrame(page)).engineGain).toBeCloseTo(.4,2);
   await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
   await expect.poll(async()=>(await engineFrame(page)).effects).not.toHaveProperty("fallback");
   await page.keyboard.up("h");

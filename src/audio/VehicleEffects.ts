@@ -54,6 +54,12 @@ export function impactClip(impulse: number) {
 }
 
 export class VehicleEffects {
+  private levels = {road:.3, collision:.5, horn:.6};
+  private hornHeld = false;
+  setLevels(levels: {road:number; collision:number; horn:number}) {
+    this.levels = levels;
+    if (this.hornHeld) this.horn(true);
+  }
   private readonly road = new RoadSound();
   private readonly roll: EffectLoop;
   private readonly scrub: EffectLoop;
@@ -75,13 +81,13 @@ export class VehicleEffects {
 
   update(t: VehicleTelemetry, surface: Pavement, seated: boolean) {
     this.road.update(t, surface);
-    this.roll.set(this.buffers.get("road"), this.road.roll, this.road.rollRate);
-    this.scrub.set(this.buffers.get("scrub"), this.road.scrub, .88 + .35 * this.road.scrub);
-    this.brake.set(this.buffers.get("brake"), this.road.brake, .8 + this.road.roll);
+    this.roll.set(this.buffers.get("road"), this.road.roll * this.levels.road, this.road.rollRate);
+    this.scrub.set(this.buffers.get("scrub"), this.road.scrub * this.levels.road, .88 + .35 * this.road.scrub);
+    this.brake.set(this.buffers.get("brake"), this.road.brake * this.levels.road, .8 + this.road.roll);
     this.wind.set(this.buffers.get("wind"), this.road.wind, .7 + this.road.wind * 1.4);
     if (this.serial !== undefined && this.serial !== t.impactSerial) {
       const clip = impactClip(t.impactImpulse);
-      if (clip) this.play(clip, .17 + .48 * Math.min(1, t.impactImpulse / 11000));
+      if (clip) this.play(clip, this.levels.collision * (.17 + .48 * Math.min(1, t.impactImpulse / 11000)));
     }
     if (seated && this.gear?.startsWith("D") && t.gear.startsWith("D") && t.gear !== this.gear) {
       this.play("shift", .09 + .06 * t.load);
@@ -91,6 +97,7 @@ export class VehicleEffects {
   }
 
   horn(held: boolean) {
+    this.hornHeld = held;
     let buffer = this.buffers.get("horn");
     if (held && !buffer) {
       // One periodic 400/500 Hz dual-tone, available even when the recording failed.
@@ -104,7 +111,7 @@ export class VehicleEffects {
       }
       buffer = this.fallbackHorn;
     }
-    this.hornLoop.set(buffer, held ? .50 : 0, 1, .009);
+    this.hornLoop.set(buffer, held ? .50 * this.levels.horn : 0, 1, .009);
   }
 
   door() {
@@ -130,6 +137,7 @@ export class VehicleEffects {
   }
 
   clear() {
+    this.hornHeld = false;
     this.hornLoop.clear();
     this.roll.clear(); this.scrub.clear(); this.brake.clear(); this.wind.clear();
     for (const [source, gain] of this.shots) {

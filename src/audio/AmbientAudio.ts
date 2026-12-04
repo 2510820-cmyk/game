@@ -26,12 +26,17 @@ export class AmbientAudio {
         const source=this.ctx.createBufferSource(), gain=this.ctx.createGain();
         source.buffer=buffer; source.loop=true; gain.gain.value=0;
         source.connect(gain).connect(this.filter);
-        source.start();
+        source.start(0, buffer.duration * (name === "air" ? .61 : name === "distant" ? .33 : 0));
         layer={source,gain}; this.layers.set(name,layer);
       }
       const volume=name==="rooftop" ? .08+.34*exposure :
         name==="distant" ? .055+.12*exposure : .11-.045*exposure;
-      approach(layer.gain.gain,volume*insulation,now,.65);
+      // Broad, independent drift in the diffuse layers avoids a shared repeating swell.
+      const period = name === "air" ? 31 : name === "distant" ? 47 : 73;
+      const drift = Math.sin(now * 2 * Math.PI / period);
+      approach(layer.source.playbackRate, 1 + .014 * drift, now, 1.5);
+      const exterior = seated && !cabin ? .86 : 1;
+      approach(layer.gain.gain,volume*insulation*exterior*(.97+.03*drift),now,.65);
     }
   }
   dispose() {
