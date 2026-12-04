@@ -62,9 +62,9 @@ export class ChunkManager {
     }
   }
 
-  update(x: number, z: number, velocityX: number, velocityZ: number) {
+  update(x: number, z: number, velocityX: number, velocityZ: number, altitude = 0) {
     if (this.disposed) return;
-    this.select(x, z, velocityX, velocityZ);
+    this.select(x, z, velocityX, velocityZ, altitude);
     for (const [id, controller] of this.pending) {
       if (!this.wanted.has(id)) controller.abort();
     }
@@ -86,7 +86,7 @@ export class ChunkManager {
     }
   }
 
-  private select(x: number, z: number, velocityX: number, velocityZ: number) {
+  private select(x: number, z: number, velocityX: number, velocityZ: number, altitude = 0) {
     const size = this.manifest.chunkSize;
     const candidates: LoadRequest[] = [];
     for (const reference of this.manifest.chunks) {
@@ -98,7 +98,7 @@ export class ChunkManager {
       );
       const active = this.active.get(reference.id);
       if (distance > VIEW_DISTANCE + (active ? UNLOAD_MARGIN : 0)) continue;
-      const lod = distance <= this.detailDistance + (active?.lod === 0 ? DETAIL_MARGIN : 0) ? 0 : 1;
+      const lod = Math.hypot(distance,altitude * .8) <= this.detailDistance + (active?.lod === 0 ? DETAIL_MARGIN : 0) ? 0 : 1;
       const predicted = Math.hypot(
         minX + size / 2 - x - velocityX * 2.5,
         minZ + size / 2 - z - velocityZ * 2.5,

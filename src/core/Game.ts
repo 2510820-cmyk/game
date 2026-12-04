@@ -1,3 +1,5 @@
+import { SurveyDrone } from "../camera/SurveyDrone";
+import { PilotProfiler } from "../rendering/PilotProfiler";
 import { vehicleDefinition } from "../vehicles/VehicleDefinition";
 import { DistrictAcoustics } from "../audio/DistrictAcoustics";
 import { bindAudioSettings } from "../audio/AudioSettings";
@@ -60,6 +62,8 @@ export class Game {
   private graphics?:LiveGraphics;
   private scene?: Scene;
   private world?: WorldManager;
+  private drone?: SurveyDrone;
+  private profiler?: PilotProfiler;
   private explorer?: ExploreCamera;
   private feet?: ReturnType<typeof contactShadow>;
   private avatar?: PlayerAvatar;
@@ -143,7 +147,9 @@ export class Game {
     const surface = new RoadSurface(world.chunks.loadedData, manifest.chunkSize);
     this.interaction = new VehicleInteraction(vehicle, explorer, world.chunks, bounds, driving);
     const interaction = this.interaction;
+    const drone = this.drone = new SurveyDrone(explorer.camera,bounds,this.canvas,this.events.signal);
     const cycle = () => {
+      if (drone.active) return;
       this.input?.consumeLook();
       this.audio.cue();
       if (interaction.state === "Driving") interaction.camera.cycle();
@@ -239,13 +245,38 @@ export class Game {
     window.addEventListener("orientationchange",()=>this.clearInputs(),listeners);
     element("enter-car").addEventListener("click", () => this.interact(), { signal: this.events.signal });
     const input = this.input;
+    const toggleDrone = () => {
+      if (!this.playing || this.map?.sheet.open || !["OnFoot","Driving"].includes(interaction.state)) return;
+      this.clearInputs(); drone.toggle(); this.container.dataset.drone=String(drone.active);
+      this.container.dataset.photo="false";
+      element("drone-photo").textContent="사진 모드";
+      element("drone-toggle").textContent=drone.active?"시점 복귀 (G)":"드론 (G)";
+      if (drone.active) this.audio.pause(); else this.audio.resume();
+      this.updateControls(); shadows.getShadowMap()?.resetRefreshCounter();
+    };
+    element("drone-toggle").addEventListener("click",toggleDrone,listeners);
+    window.addEventListener("keydown",e=>{if(e.code==="KeyG" && !e.repeat)toggleDrone()},listeners);
+    element("drone-downview").addEventListener("click",()=>drone.overhead(),listeners);
+    element("drone-speed").addEventListener("click",e=>{(e.currentTarget as HTMLElement).textContent="속도 "+drone.cycleSpeed()+" m/s"},listeners);
+    element("drone-photo").addEventListener("click",()=>{
+      const enabled=this.container.dataset.photo!=="true";
+      this.container.dataset.photo=String(enabled);element("drone-photo").textContent=enabled?"조작 표시":"사진 모드";
+    },listeners);
+    element("drone-save").addEventListener("click",()=>scene.onAfterRenderObservable.addOnce(()=>{
+      this.canvas.toBlob(blob=>{
+        if(!blob)return;
+        const link=document.createElement("a");link.download="seoul-gangnam.png";link.href=URL.createObjectURL(blob);
+        link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      });
+    }),listeners);
+
 
     window.addEventListener("resize", () => {
       engine.resize();
       if (this.map?.sheet.open) this.updateTelemetry();
     }, { signal: this.events.signal });
     this.startButton.addEventListener("click", () => {
-      this.audio.resume();
+      if (!drone.active) this.audio.resume();
       this.playing = true;
       this.container.dataset.playing = "true";
       element("menu").hidden = true;
@@ -271,6 +302,7 @@ export class Game {
       shadowMap.onBeforeBindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowbegin")));
       shadowMap.onAfterUnbindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowend")));
     }
+    const probe = currentUrl.searchParams.has("profile") ? this.profiler = new PilotProfiler(scene, this.canvas) : undefined;
     let framesSinceShadow = 3;
     let lastShadowYaw = Infinity;
     let lastShadowPitch = Infinity;
@@ -280,9 +312,12 @@ export class Game {
       const now = performance.now();
       if (!this.playing && now - lastRenderAt < 140) return;
       lastRenderAt = now;
+      probe?.start();
       const elapsed = engine.getDeltaTime() / 1000;
       const dt = Math.min(elapsed, 0.10);
-      if (this.playing) {
+      if (this.playing && drone.active) {
+        drone.advance(input,Math.min(elapsed,.15),settings.look);
+      } else if (this.playing) {
         if (input.consumePress("KeyF")) this.interact();
         const previousState = interaction.state;
         interaction.update(dt);
@@ -296,6 +331,7 @@ export class Game {
         const ready = world.chunks.readyAt(p.x, p.z) &&
           world.chunks.readyAt(Math.max(bounds.minX+.02, Math.min(bounds.maxX-.02, p.x+v.x*.25)),
             Math.max(bounds.minZ+.02, Math.min(bounds.maxZ-.02, p.z+v.z*.25)));
+        probe?.start();
         if (ready) {
           const {forward, strafe} = movementAxes(input.keys);
           const drivingNow = interaction.state === "Driving";
@@ -307,6 +343,7 @@ export class Game {
             steering: drivingNow ? touch.steering || strafe : 0,
             brake: !drivingNow || (gas && reverse) || input.keys.has("Space") });
         }
+        probe?.section("vehiclePhysicsMs");
         if (this.seated) {
           const look = input.consumeLook();
           interaction.camera.update(explorer.camera, vehicle.view.position, vehicle.view.rotationQuaternion!,
@@ -314,12 +351,16 @@ export class Game {
         } else if (interaction.state === "OnFoot") {
           explorer.update(input, explorer.flying ? Math.min(elapsed, 0.4) : dt,settings.look);
         }
+        probe?.section("movementCameraMs");
         const walking=interaction.state==="OnFoot" && !explorer.flying;
         this.audio.updateDistrict(district,explorer.camera,walking ? explorer.player : undefined,
           this.seated,interaction.camera.mode,dt);
         this.audio.update(car.telemetry,explorer.camera,this.seated,interaction.camera.mode,surface.at(p.x,p.z));
+        probe?.section("audioMs");
         world.life.update(dt,p,explorer.anchor);
+        probe?.section("streetLifeMs");
         this.updateAvatar(dt);
+        probe?.section("avatarMs");
       }
       const { position, rotation } = explorer.camera;
       framesSinceShadow++;
@@ -337,12 +378,13 @@ export class Game {
       lighting.update(prefs.period, this.playing && !this.map?.sheet.open ? Math.min(elapsed,.25) : 0);
       this.measure("period", prefs.period);
       scene.render();
+      probe?.sample(now);
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {
         this.elapsedSinceTelemetry = 0;
-        const p = this.seated ? vehicle.car.root.position : explorer.anchor;
-        const v = this.seated ? vehicle.car.velocity : explorer.velocity;
-        world.chunks.update(p.x, p.z, v.x, v.z);
+        const p = drone.active ? explorer.camera.position : this.seated ? vehicle.car.root.position : explorer.anchor;
+        const v = drone.active ? drone.velocity : this.seated ? vehicle.car.velocity : explorer.velocity;
+        world.chunks.update(p.x, p.z, v.x, v.z, drone.active ? p.y : 0);
         this.updateTelemetry();
       }
     });
@@ -368,11 +410,12 @@ export class Game {
   private clearInputs() { this.horn?.clear(); this.input?.clear(); this.driveTouch?.clear(); }
 
   private interact() {
-    if (this.playing && this.interaction?.request()) { this.clearInputs(); this.updateControls(); }
+    if (this.playing && !this.drone?.active && this.interaction?.request()) { this.clearInputs(); this.updateControls(); }
   }
 
   private pause() {
     this.horn?.clear();
+    this.drone?.clear();
     this.audio.pause();
     this.playing = false;
     if (this.map?.sheet.open) this.map.sheet.close();
@@ -394,7 +437,10 @@ export class Game {
     const flying = this.explorer?.flying ?? false;
     const mode = hudMode(this.playing, this.map?.sheet.open ?? false, this.interaction?.state ?? "OnFoot", flying);
     const active = mode!=="menu" && mode!=="map";
-    const walking = mode==="walk" || mode==="fly";
+    const drone = !!this.drone?.active;
+    element("drone-toggle").hidden=!active;
+    element("drone-tools").hidden=!active || !drone;
+    const walking = mode==="walk" || mode==="fly" || drone;
     this.container.dataset.hud = mode;
     element("instruments").hidden = !active;
     this.dash.visible(active && this.seated && this.preferences?.dashVisible!==false);
@@ -404,10 +450,10 @@ export class Game {
     element("reticle").hidden = !walking;
     element("hud").hidden = !active;
     this.touch.hidden = !walking || !touchDisplay;
-    element("drive-controls").hidden = mode!=="drive" || !touchDisplay;
+    element("drive-controls").hidden = mode!=="drive" || !touchDisplay || drone;
     element("mode").textContent = this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
-    element("touch-altitude").hidden = !flying;
+    element("touch-altitude").hidden = !flying && !drone;
     element("touch-jump").hidden = flying;
     this.updateHint();
   }
@@ -515,6 +561,7 @@ export class Game {
     this.input?.dispose();
     this.feet?.dispose();
     this.avatar?.dispose();
+    this.profiler?.dispose();
     this.graphics?.dispose();
     this.explorer?.dispose();
     this.world?.dispose();

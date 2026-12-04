@@ -1,7 +1,7 @@
 import { WalkStick } from "./WalkStick";
 const navigationCodes = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
-  "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "Space", "KeyC", "KeyF", "Escape",
+  "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "Space", "KeyC", "KeyF", "KeyQ", "KeyE", "Escape",
 ]);
 
 export class ExploreInput {

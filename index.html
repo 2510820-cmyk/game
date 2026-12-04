@@ -73,6 +73,11 @@
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></footer>
       </div>
     </dialog>
+    <button type="button" id="drone-toggle" hidden>드론 <kbd>G</kbd></button>
+    <nav id="drone-tools" aria-label="드론 카메라" hidden>
+      <button id="drone-speed">속도 14 m/s</button><button id="drone-downview">수직 조감</button>
+      <button id="drone-photo">사진 모드</button><button id="drone-save">PNG 저장</button>
+    </nav>
     <div id="touch" hidden aria-label="터치 조작">
       <div class="dpad" role="group" aria-label="이동 조이스틱">
         <button type="button" data-key="KeyW" aria-label="앞">▲</button>

@@ -65,3 +65,10 @@ footer a { color: #f4f4f4; pointer-events: auto; }
 #interact-hint { position:absolute; left:50%; bottom:18%; transform:translateX(-50%); padding:.58em 1em; color:#fff; border-radius:5px; background:#121b22df; pointer-events:none; font-size:.88rem; }
 
 #game[data-hud="drive"] #interact-hint { left:auto; right:1rem; bottom:1rem; transform:none; }
+
+#drone-toggle,#drone-tools {position:absolute;z-index:3;right:12px;top:72px}
+#drone-tools {top:117px;display:flex;flex-direction:column;gap:4px}
+#drone-toggle,#drone-tools button {border:1px solid #ffffff66;border-radius:5px;background:#152022e8;color:white;padding:8px;min-height:36px;touch-action:manipulation}
+[data-drone=true] #instruments,[data-drone=true] #interact-hint,[data-drone=true] #reticle,[data-drone=true] .touch-actions>div:not(#touch-altitude){display:none!important}
+[data-drone=true][data-photo=true] #hud,[data-drone=true][data-photo=true] #touch,[data-drone=true][data-photo=true] #location,[data-drone=true][data-photo=true] .vignette,[data-drone=true][data-photo=true] #performance-info{visibility:hidden}
+[data-drone=true][data-photo=true] #drone-tools button:not(#drone-photo):not(#drone-save){display:none}
