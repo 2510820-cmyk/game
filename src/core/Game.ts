@@ -9,6 +9,7 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import type { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture";
 import { LiveGraphics } from "../rendering/LiveGraphics";
 import { bindPreferences, initialPreferences, type Preferences } from "../ui/Preferences";
 import { Scene } from "@babylonjs/core/scene";
@@ -335,7 +336,14 @@ export class Game {
     await scene.whenReadyAsync();
     engine.resize();
     shadows.getShadowMap()?.resetRefreshCounter();
-    this.canvas.dataset.sideMirrors = String(scene.textures.filter(t => t.name.startsWith("live side view ")).length);
+    const mirrors = scene.textures.filter(t => t instanceof RenderTargetTexture && t.name.startsWith("live side view "));
+    this.canvas.dataset.sideMirrors = String(mirrors.length);
+    let mirrorPasses = 0;
+    for (const mirror of mirrors) {
+      (mirror as RenderTargetTexture).onAfterUnbindObservable.add(() => {
+        this.canvas.dataset.mirrorPasses = String(++mirrorPasses);
+      });
+    }
     this.canvas.dataset.avatarReady = String(!!this.avatar);
     this.canvas.dataset.ready = "true";
     this.status.hidden = true;

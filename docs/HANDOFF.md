@@ -1,5 +1,7 @@
 # Phase 2.5.4 재개
 
+야간 캡처를 확인한 뒤 실제 가로등 배치에서 가장 가까운 광원 한 개를 공유하고 헤드램프 광도를 조정했다. 최종 검증은 2.5.3 동일 출발점과 카메라, WebGPU Ultra·WebGL 2 모바일에서 4시간대 및 주행·운전석을 비교한다. 현 계정 전용 배포 ID는 sites/gangnam-lighting-drive/.openai/hosting.json을 사용한다.
+
 WebGPU 실구동에서 이전 G-buffer 변환 수정 뒤에도 다음 CSM PCF1 캐스케이드의 WGSL 깊이 배열 인자가 누락된 것을 확인하고 보완했다. 검증 명령은 scripts/verify/lighting-drive.mjs, 최초 오류는 docs/visual/phase-2-5-4/diagnostics/webgpu-before.json에 있다.
 
 02de872까지 태양 주기, 대기, CSM, 습윤 코트, SSR/SSAO, 차량 프로브와 평면 미러가 원격에 있다. 이전 임시 검증 스크립트 두 개는 현재 환경에서 찾지 못해 scripts/verify/lighting-drive.mjs로 대체했다. CI 47282697040은 타입·단위 54건·빌드를 통과했고 Chromium 21/24였다. 구역 환경음, 통합 주행, 세단 검사에서 실패했다. 기록된 Sites 프로젝트는 현재 계정에서 조회되지 않았다.

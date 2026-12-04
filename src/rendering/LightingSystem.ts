@@ -159,6 +159,7 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     const { daylight, warmth, irradiance } = sunState;
     atmosphere.set(daylight, warmth, drift);
     skyShader.setVector3("atmosphere", atmosphere);
+    nightLights.update(1-daylight);
     if (Math.abs(hour - previousHour) < .008) return;
     previousHour = hour;
     direction.set(sunState.x, sunState.y, sunState.z);
@@ -166,9 +167,9 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     direction.scaleToRef(-1, sun.direction);
     sun.intensity = irradiance;
     sun.diffuse.set(1,.96-.44*warmth,.88-.66*warmth);
-    skyFill.intensity = .14 + .62*daylight;
+    skyFill.intensity = .23 + .53*daylight;
     skyFill.diffuse.set(.60+.25*daylight,.73+.18*daylight,1);
-    scene.environmentIntensity = .13 + .75*daylight;
+    scene.environmentIntensity = .22 + .66*daylight;
     scene.fogColor.set(.075+.64*daylight+.19*warmth,.10+.69*daylight-.24*warmth,.155+.695*daylight-.44*warmth);
     scene.clearColor.set(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
     scene.fogStart = 63 + daylight*147;
@@ -176,9 +177,8 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     const dusk = 1 - daylight;
     if (headlamps) {
       headlamps.setEnabled(dusk > .025);
-      headlamps.intensity = 65*dusk*dusk;
+      headlamps.intensity = 1600*dusk*dusk;
     }
-    nightLights.update(dusk);
     // Grade the luminance ranges independently so the sky and road markings retain their whites.
     const curves = imaging.colorCurves;
     if (curves) {

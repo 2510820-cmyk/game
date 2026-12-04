@@ -1,3 +1,4 @@
+import { registerStreetLamp } from './NightLights'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
@@ -100,6 +101,7 @@ export class StreetProps {
       geometry.addPipe(mat.pole, local(0, height - .67, 0), local(side * .68, height + .01, 0), .105)
       geometry.addPipe(mat.pole, local(side * .68, height + .01, 0), local(side * 1.46, height + .135, 0), .088)
       geometry.addBox(mat.lamp, local(side * 1.52, height + .14, 0), new Vector3(.67, .14, .37), angle)
+      registerStreetLamp(this.scene, this.parent, local(side * 1.57, height + .04, 0))
       geometry.addBox(mat.lens, local(side * 1.57, height + .058, 0), new Vector3(.51, .029, .295), angle)
     }
   }

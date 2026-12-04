@@ -38,7 +38,7 @@ try {
   await page.locator('#enter-world').click()
   await page.keyboard.press('Escape')
   const position=await canvas.getAttribute('data-car-position')
-  const appearance={style:'#menu,#hud,#map-shortcut,#touch,#drive-controls,#interact-hint,#hud-pause,.bearing,#dashboard,#minimap-button {visibility:hidden!important}',timeout:95000}
+  const appearance={style:'.vignette,#location,#menu,#hud,#map-shortcut,#touch,#drive-controls,#interact-hint,#hud-pause,.bearing,#dashboard,#minimap-button {visibility:hidden!important}',timeout:95000}
   for(const period of backend==='baseline'?['day']:['day','morning','sunset','night']){
     if(backend!=='baseline'){
       await page.locator('#open-settings').click()
@@ -66,6 +66,15 @@ try {
     }
     report.driving=await canvas.evaluate(el=>({speed:el.dataset.carSpeed,position:el.dataset.carPosition,mirrors:el.dataset.sideMirrors,wheels:el.dataset.carWheels,physics:el.dataset.physics}))
     await page.screenshot({path:directory+'/drive.jpg',quality:90})
+    for(const mode of ['orbit','cabin']) {
+      if(mobile) await page.locator('#drive-camera').tap()
+      else await page.keyboard.press('c')
+      await page.waitForFunction(v=>document.querySelector('#viewport').dataset.carView===v, mode)
+    }
+    await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.mirrorPasses)>0,
+      null,{timeout:90000})
+    report.mirrorPasses=Number(await canvas.getAttribute('data-mirror-passes'))
+    await page.screenshot({path:directory+'/cabin.jpg',quality:92,timeout:95000})
   }
   assert.deepEqual(report.errors,[])
 } finally {

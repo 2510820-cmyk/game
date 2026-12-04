@@ -2,7 +2,7 @@
   "phase": "2.5.4",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "02de872 동기화 · 브라우저 재검증",
+  "checkpoint": "WebGPU WGSL 및 장치 한도 수정 · 야간 도로 보강 · 최종 검증 중",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -63,9 +63,12 @@
     "chromium": "21/24"
   },
   "deployment": {
-    "status": "pending"
+    "status": "registered",
+    "project": "gangnam-lighting-drive",
+    "audience": "owner",
+    "priorManifest": "sites/gangnam-lighting-road/.openai/hosting.json"
   },
-  "implementation": "02de872e8f1e92027a3d07560d50568046a09e3c",
+  "implementation": "07a79cb",
   "pending": [
     "WebGPU Ultra 실제 화면과 검증 오류",
     "WebGL 2 모바일·동일 구도 비교",
