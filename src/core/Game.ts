@@ -3,6 +3,10 @@ import { DistrictAcoustics } from "../audio/DistrictAcoustics";
 import { bindAudioSettings } from "../audio/AudioSettings";
 import { RoadSurface } from "../audio/RoadSound";
 import { GameAudio } from "../audio/GameAudio";
+import { openBackend } from "../lab/backend";
+import { applyRoadWater } from "../rendering/WetRoad";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
+import type { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { LiveGraphics } from "../rendering/LiveGraphics";
@@ -45,12 +49,12 @@ export class Game {
   private vehicle?: DrivingVehicle;
   private interaction?: VehicleInteraction;
   private get seated() { return this.interaction?.seated ?? false; }
-  private readonly canvas = element<HTMLCanvasElement>("viewport");
+  private canvas = element<HTMLCanvasElement>("viewport");
   private readonly container = element("game");
   private readonly startButton = element<HTMLButtonElement>("enter-world");
   private readonly status = element("status");
   private readonly touch = element("touch");
-  private engine?: Engine;
+  private engine?: AbstractEngine;
   private preferences?:Preferences;
   private graphics?:LiveGraphics;
   private scene?: Scene;
@@ -89,14 +93,15 @@ export class Game {
     const prefs=this.preferences=initialPreferences(defaultTier,requested);
     const quality=graphicsPreset(prefs.tier);
 
-    this.engine = new Engine(this.canvas, true, {
-      stencil: true,
-      antialias: true,
-      powerPreference: "high-performance",
-    });
-    const engine = this.engine;
-    if (engine.webGLVersion < 2) throw new Error("WebGL 2 is required");
-    const softwareRenderer = /SwiftShader|llvmpipe|softpipe/i.test(engine.getGlInfo().renderer);
+    const preferGPU = currentUrl.searchParams.get("backend") === "webgpu" ||
+      (prefs.tier === "ultra" && !currentUrl.searchParams.has("backend"));
+    const backend = await openBackend(this.canvas, preferGPU);
+    this.canvas = backend.canvas;
+    const engine = this.engine = backend.engine;
+    this.canvas.dataset.backend = backend.backend;
+    this.canvas.dataset.backendFallback = backend.reason;
+    const renderer = engine instanceof Engine ? engine.getGlInfo().renderer : (engine as WebGPUEngine).getInfo().renderer;
+    const softwareRenderer = /SwiftShader|llvmpipe|softpipe/i.test(renderer);
     const displayScale = Math.max(quality.scale, Math.min(2, devicePixelRatio / quality.dpi));
     engine.setHardwareScalingLevel(softwareRenderer ? Math.max(displayScale, quality.softwareScale) : displayScale);
     const worldLoader = new ChunkLoader();
@@ -116,7 +121,8 @@ export class Game {
 
     this.explorer = new ExploreCamera(scene, manifest);
     const explorer = this.explorer;
-    const shadows = configureLighting(scene, quality, softwareRenderer);
+    const lighting = configureLighting(scene, quality, softwareRenderer);
+    const { shadows } = lighting;
     this.graphics=new LiveGraphics(engine,scene,explorer.camera,shadows,softwareRenderer);
     const skyline = loadSkyline(scene, quality.skylineRadius, this.events.signal).then(view => {
       if (this.events.signal.aborted) view.dispose();
@@ -160,6 +166,7 @@ export class Game {
           try{history.replaceState(null,"",currentUrl);}catch{/* Embedded sessions may restrict history. */}
         }
       }
+      if (key === "all" || key === "wet") applyRoadWater(scene, prefs.wet);
       const style=this.container.style;
       style.setProperty("--map-scale",String(prefs.hudSize*prefs.mapSize));
       style.setProperty("--map-opacity",String(prefs.hudOpacity*prefs.mapOpacity));
@@ -312,6 +319,7 @@ export class Game {
         lastShadowPitch = rotation.x;
         shadows.getShadowMap()?.resetRefreshCounter();
       }
+      lighting.update(prefs.period, this.playing && !this.map?.sheet.open ? Math.min(elapsed,.25) : 0);
       scene.render();
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {

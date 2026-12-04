@@ -12,6 +12,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { configureDistrictReflections } from "./DistrictReflections";
 import type { GraphicsPreset } from "./GraphicsQuality";
 
+import { hours, sunAt, type DayPeriod } from "./SolarCycle";
+
 const sunDirection = new Vector3(-0.42, 0.78, -0.465).normalize();
 
 const vertexSource = `
@@ -28,6 +30,7 @@ const fragmentSource = `
 precision highp float;
 varying vec3 skyDirection;
 uniform vec3 sunDirection;
+uniform vec3 atmosphere; // daylight, low-sun warmth, cloud drift
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -42,14 +45,17 @@ void main() {
   float altitude = max(d.y, 0.);
   float rayleigh = 1.0 - exp(-2.60 * altitude);
   vec3 horizon = vec3(.77, .86, .92);
-  vec3 sky = mix(horizon, vec3(.25, .52, .81), rayleigh);
+  horizon = mix(vec3(.075,.10,.155), horizon, atmosphere.x);
+  horizon = mix(horizon, vec3(.98,.49,.25), atmosphere.y);
+  vec3 sky = mix(horizon, mix(vec3(.012,.022,.066),vec3(.25,.52,.81),atmosphere.x), rayleigh);
   float sun = max(dot(d, sunDirection), 0.);
   sky = mix(sky, vec3(1., .90, .77), .18 * pow(sun, 11.));
   sky += vec3(1., .83, .62) * (.24 * pow(sun, 320.) + .7 * smoothstep(.99972, .9999, sun));
   vec2 p = d.xz / max(d.y + .17, .14) * vec2(2.2, 5.1);
+  p.x += atmosphere.z;
   float clouds = noise(p) * .64 + noise(p * 2.1) * .24 + noise(p * 4.3) * .12;
-  sky = mix(sky, vec3(.98, .96, .92), smoothstep(.60, .84, clouds) * smoothstep(.045, .41, altitude) * .40);
-  sky = mix(sky, vec3(.70, .73, .72), smoothstep(0., .37, -d.y));
+  sky = mix(sky, mix(vec3(.085,.10,.14), mix(vec3(.98,.96,.92),vec3(.94,.59,.39),atmosphere.y),atmosphere.x), smoothstep(.60, .84, clouds) * smoothstep(.045, .41, altitude) * .40);
+  sky = mix(sky, horizon * .84, smoothstep(0., .37, -d.y));
   gl_FragColor = vec4(sky, 1.);
 }`;
 
@@ -97,7 +103,7 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
 
   const skyShader = new ShaderMaterial("sky-gradient", scene, { vertexSource, fragmentSource }, {
     attributes: ["position"],
-    uniforms: ["worldViewProjection", "sunDirection"],
+    uniforms: ["worldViewProjection", "sunDirection", "atmosphere"],
   });
   skyShader.backFaceCulling = false;
   skyShader.disableDepthWrite = true;
@@ -115,5 +121,35 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
   scene.environmentIntensity = 0.88;
 
   configureDistrictReflections(scene, quality);
-  return shadows;
+  let hour = hours.day as number;
+  let previousHour = -1;
+  let drift = 0;
+  const atmosphere = new Vector3();
+  const direction = new Vector3();
+  function update(period: DayPeriod, seconds: number) {
+    drift += seconds * .008;
+    hour = period === "cycle" ? (hour + seconds / 20) % 24 : hours[period];
+    const sunState = sunAt(hour);
+    const { daylight, warmth, irradiance } = sunState;
+    atmosphere.set(daylight, warmth, drift);
+    skyShader.setVector3("atmosphere", atmosphere);
+    if (Math.abs(hour - previousHour) < .008) return;
+    previousHour = hour;
+    direction.set(sunState.x, sunState.y, sunState.z);
+    skyShader.setVector3("sunDirection", direction);
+    direction.scaleToRef(-1, sun.direction);
+    sun.intensity = irradiance;
+    sun.diffuse.set(1,.96-.44*warmth,.88-.66*warmth);
+    skyFill.intensity = .14 + .62*daylight;
+    skyFill.diffuse.set(.60+.25*daylight,.73+.18*daylight,1);
+    scene.environmentIntensity = .13 + .75*daylight;
+    scene.fogColor.set(.075+.64*daylight+.19*warmth,.10+.69*daylight-.24*warmth,.155+.695*daylight-.44*warmth);
+    scene.clearColor.set(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
+    scene.fogStart = 63 + daylight*147;
+    scene.fogEnd = 500 + daylight*530;
+    imaging.exposure = 1.24 - .13*daylight;
+    shadows.getShadowMap()?.resetRefreshCounter();
+  }
+  update("day",0);
+  return { shadows, update };
 }

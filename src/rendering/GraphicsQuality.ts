@@ -16,6 +16,11 @@ const presets = {
     shadowDistance: 220, shadowCascades: 3, maxTextureSize: 2048, reflectionSize: 128,
     reflectionRegions: 3, detailDistance: 160, skylineRadius: 980, postProcess: true,
   },
+  ultra: {
+    tier: "ultra", scale: .8, dpi: 2, softwareScale: 1.28, shadowMapSize: 2048,
+    shadowDistance: 250, shadowCascades: 4, maxTextureSize: 4096, reflectionSize: 128,
+    reflectionRegions: 3, detailDistance: 180, skylineRadius: 980, postProcess: true,
+  },
 } as const;
 
 export type GraphicsTier = keyof typeof presets;

@@ -1,4 +1,4 @@
-import type { Engine } from "@babylonjs/core/Engines/engine";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import type { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator";
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
@@ -8,7 +8,7 @@ import { configureGraphics, graphicsPreset } from "./GraphicsQuality";
 
 export class LiveGraphics {
   private fxaa?:FxaaPostProcess;
-  constructor(private engine:Engine,private scene:Scene,private camera:Camera,
+  constructor(private engine:AbstractEngine,private scene:Scene,private camera:Camera,
     private shadows:CascadedShadowGenerator,private software:boolean){}
   apply(settings:Preferences){
     const q=graphicsPreset(settings.tier);

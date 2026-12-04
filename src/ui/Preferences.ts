@@ -1,3 +1,4 @@
+import { hours, type DayPeriod } from "../rendering/SolarCycle";
 import {isGraphicsTier,type GraphicsTier} from "../rendering/GraphicsQuality";
 import {vehicleViews,type VehicleView} from "../camera/VehicleCamera";
 
@@ -6,17 +7,17 @@ const ranges={
   viewAngle:[1,.85,1.15],hudSize:[1,.8,1.2],mapSize:[1,.8,1.25],dashSize:[1,.8,1.25],
   hudOpacity:[1,.5,1],mapOpacity:[.94,.5,1],dashOpacity:[.95,.5,1],
 } as const;
-const flags={mapVisible:true,dashVisible:true,debug:false,tone:true};
+const flags={mapVisible:true,dashVisible:true,debug:false,tone:true,wet:false};
 const rangeKeys=Object.keys(ranges) as (keyof typeof ranges)[];
 const flagKeys=Object.keys(flags) as (keyof typeof flags)[];
 const storageKey="gangnam:presentation:v1";
 export type Preferences=Record<keyof typeof ranges,number> & typeof flags & {
-  tier:GraphicsTier;shadow:"auto"|"off"|"low"|"high";fxaa:"auto"|"on"|"off";defaultView:VehicleView;
+  period:DayPeriod;tier:GraphicsTier;shadow:"auto"|"off"|"low"|"high";fxaa:"auto"|"on"|"off";defaultView:VehicleView;
 };
 export function readPreferences(raw:string|null,defaultTier:GraphicsTier):Preferences {
   let data:Partial<Preferences>={};
   try {data=JSON.parse(raw??"{}")??{};} catch { /* Restore invalid fields independently. */ }
-  const values:Preferences={...flags,tier:isGraphicsTier(data.tier)?data.tier:defaultTier,
+  const values:Preferences={...flags,period:data.period==="cycle" || Object.hasOwn(hours,String(data.period)) ? data.period! : "day",tier:isGraphicsTier(data.tier)?data.tier:defaultTier,
     defaultView:vehicleViews.includes(data.defaultView!)?data.defaultView!:"chase",
     shadow:data.shadow==="off"||data.shadow==="low"||data.shadow==="high"?data.shadow:"auto",
     fxaa:data.fxaa==="on"||data.fxaa==="off"?data.fxaa:"auto",
