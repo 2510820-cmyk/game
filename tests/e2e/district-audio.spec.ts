@@ -162,7 +162,8 @@ test("a blocking test wall suppresses footfalls while the forward key stays held
   await page.route("**/world/chunks/-1_-1.json",async route=>{
     const response=await route.fetch(),chunk:ChunkData=await response.json();
     chunk.buildings.push({id:"foot-contact-test",dataSource:"authored",levels:1,height:4,heightSource:"estimated",
-      footprint:[[-50,-30],[-37,-30],[-37,-27],[-50,-27]]});
+      // Allow two real strides before contact even on slow software renderers.
+      footprint:[[-50,-31.75],[-37,-31.75],[-37,-28.75],[-50,-28.75]]});
     await route.fulfill({response,json:chunk});
   });
   const canvas=await ready(page);await play(page);
@@ -170,6 +171,8 @@ test("a blocking test wall suppresses footfalls while the forward key stays held
   await expect.poll(async()=>(await steps(page)).length,wait).toBeGreaterThan(0);
   await expect(canvas).toHaveAttribute("data-gait","idle",wait);
   const count=(await steps(page)).length, pos=await canvas.getAttribute("data-position");
+  // Check contact at the near face, not an unrelated idle state.
+  expect(Math.abs(Number(pos!.split(",")[2])-(-31.75-.34))).toBeLessThan(.06);
   await canvas.evaluate(el=>{
       const viewport=el as HTMLCanvasElement & {readonly telemetrySequence:number};
       const end=viewport.telemetrySequence+8;
