@@ -1,3 +1,4 @@
+import { IntersectionSignal } from './IntersectionSignal'
 import { registerStreetLamp } from './NightLights'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
@@ -121,7 +122,10 @@ export class StreetProps {
     const local = frame(x, z, angle)
     const mat = this.mat
     const geometry = this.batch
-    const activeGreen = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle))
+    const axis = direction==='east' || direction==='west' ? 'east' : 'north'
+    const signal = IntersectionSignal.for(this.scene)
+    const red = signal.lens(this.scene,axis,false), green = signal.lens(this.scene,axis,true)
+    const crossing = axis === 'east' ? 'north' : 'east'
     geometry.addPipe(mat.iron, local(0, 0, 0), local(0, .25, 0), .45)
     geometry.addPipe(mat.pole, local(0, .15, 0), local(0, 6.62, 0), .28)
     geometry.addPipe(mat.pole, local(0, 6.4, 0), local(5.91, 6.4, 0), .132)
@@ -131,7 +135,7 @@ export class StreetProps {
     geometry.addBox(mat.iron, local(4.58, 6.061, -.03), new Vector3(1.86, .51, .39), angle)
     geometry.addPipe(mat.pole, local(3.89, 6.35, 0), local(3.89, 6.20, 0), .072)
     geometry.addPipe(mat.pole, local(5.24, 6.35, 0), local(5.24, 6.20, 0), .072)
-    const lenses = [activeGreen ? mat.darkRed : mat.red, mat.amberLens, mat.darkGreen, activeGreen ? mat.green : mat.darkGreen]
+    const lenses = [red, mat.amberLens, mat.darkGreen, green]
     for (let i = 0; i < lenses.length; i++) {
       const lensX = 3.91 + i * .445
       geometry.addPipe(mat.iron, local(lensX, 6.061, -.208), local(lensX, 6.061, -.282), .40)
@@ -141,8 +145,8 @@ export class StreetProps {
 
     // Small pedestrian signal and the companion street-name panel.
     geometry.addBox(mat.iron, local(.23, 2.67, -.08), new Vector3(.32, .66, .31), angle)
-    geometry.addPipe(!activeGreen ? mat.green : mat.darkGreen, local(.23, 2.53, -.21), local(.23, 2.53, -.25), .16)
-    geometry.addPipe(activeGreen ? mat.red : mat.darkRed, local(.23, 2.80, -.21), local(.23, 2.80, -.25), .16)
+    geometry.addPipe(signal.lens(this.scene,crossing,true), local(.23, 2.53, -.21), local(.23, 2.53, -.25), .16)
+    geometry.addPipe(signal.lens(this.scene,crossing,false), local(.23, 2.80, -.21), local(.23, 2.80, -.25), .16)
     const wayfinding = getGangnamWayfinding(this.scene)
     geometry.addBox(mat.frame, local(1.56, 5.88, -.05), new Vector3(2.12, 1.08, .09), angle)
     geometry.addPlate(wayfinding, local(1.56, 5.88, -.098), 2.08, 1.04, angle, 0, 0, undefined, region(direction))

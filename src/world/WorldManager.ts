@@ -19,7 +19,7 @@ import type { ChunkData } from "./types";
 const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
   boulevardTree: 10,
   commuter: 2,
-  boulevardSedan: 1,
+  boulevardSedan: 2,
   parkedSedan: 1,
   retailStorefront: 2,
   streetBench: 2,
