@@ -133,6 +133,7 @@ export class Game {
     const { DrivingVehicle } = await import("../vehicles/DrivingVehicle");
     this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,prefs.tier==="mobile");
     const vehicle = this.vehicle;
+    lighting.mountHeadlamps(vehicle.view);
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
     const world = this.world;
     const district=this.district=new DistrictAcoustics(world.chunks.loadedData,manifest.chunkSize);
@@ -320,6 +321,7 @@ export class Game {
         shadows.getShadowMap()?.resetRefreshCounter();
       }
       lighting.update(prefs.period, this.playing && !this.map?.sheet.open ? Math.min(elapsed,.25) : 0);
+      this.canvas.dataset.period = prefs.period;
       scene.render();
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {
@@ -333,6 +335,7 @@ export class Game {
     await scene.whenReadyAsync();
     engine.resize();
     shadows.getShadowMap()?.resetRefreshCounter();
+    this.canvas.dataset.sideMirrors = String(scene.textures.filter(t => t.name.startsWith("live side view ")).length);
     this.canvas.dataset.avatarReady = String(!!this.avatar);
     this.canvas.dataset.ready = "true";
     this.status.hidden = true;

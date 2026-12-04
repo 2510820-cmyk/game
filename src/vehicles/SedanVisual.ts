@@ -1,3 +1,7 @@
+import { attachMirrors } from "../rendering/SideMirrors";
+import { graphicsFor } from "../rendering/GraphicsQuality";
+import { ReflectionProbe } from "@babylonjs/core/Probes/reflectionProbe";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import { districtReflectionAt } from "../rendering/DistrictReflections";
 import { applyFinish } from "./AutomotiveFinish";
 import type { VehicleDefinition } from "./VehicleDefinition";
@@ -50,6 +54,7 @@ export class SedanVisual {
     }
   }
 
+  private probe?: ReflectionProbe;
   private interior?: AssetContainer;
   private paint?: ReturnType<typeof applyFinish>;
   private constructor(
@@ -99,6 +104,15 @@ export class SedanVisual {
       // Babylon mirrors glTF's X axis to render it in the map's left-handed frame.
       const view=new SedanVisual(result, root, wheels, handwheel, scene.useRightHandedSystem ? 1 : -1, tireRadius);
       if (finish) view.paint = applyFinish(result, finish);
+      attachMirrors(view.meshes, root);
+      if (view.paint && graphicsFor(scene).tier === "ultra") {
+        const probe = view.probe = new ReflectionProbe("touring surroundings",128,scene,true,true,true);
+        probe.refreshRate = 24;
+        probe.cubeTexture.renderListPredicate = mesh => mesh.isVisible && !mesh.isDescendantOf(root);
+        view.paint.reflectionTexture = probe.cubeTexture;
+        const glass = result.materials.find(m => m.name === "Clear laminated glazing");
+        if (glass instanceof PBRMaterial) glass.reflectionTexture = probe.cubeTexture;
+      }
       if(model.interior){
         const interior=await LoadAssetContainerAsync(import.meta.env.BASE_URL+model.interior,scene);
         view.interior=interior;
@@ -113,7 +127,8 @@ export class SedanVisual {
   }
 
   updateReflection(x: number, z: number) {
-    if (this.paint) this.paint.reflectionTexture = districtReflectionAt(this.source.scene, x, z);
+    if (this.probe) this.probe.position.set(x,1.45 + this.modelRoot.getAbsolutePosition().y,z);
+    else if (this.paint) this.paint.reflectionTexture = districtReflectionAt(this.source.scene, x, z);
   }
 
   /** Heights are relative to the visual anchor, ordered front-left through rear-right. */
@@ -140,6 +155,7 @@ export class SedanVisual {
   }
 
   dispose() {
+    this.probe?.dispose();
     this.modelRoot.parent = null;
     this.interior?.dispose();
     this.source.dispose();

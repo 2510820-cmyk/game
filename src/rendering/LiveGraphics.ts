@@ -1,3 +1,5 @@
+import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline";
+import { SSRRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import type { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator";
 import type { Camera } from "@babylonjs/core/Cameras/camera";
@@ -7,6 +9,8 @@ import type { Preferences } from "../ui/Preferences";
 import { configureGraphics, graphicsPreset } from "./GraphicsQuality";
 
 export class LiveGraphics {
+  private occlusion?: SSAO2RenderingPipeline;
+  private reflections?: SSRRenderingPipeline;
   private fxaa?:FxaaPostProcess;
   constructor(private engine:AbstractEngine,private scene:Scene,private camera:Camera,
     private shadows:CascadedShadowGenerator,private software:boolean){}
@@ -29,7 +33,27 @@ export class LiveGraphics {
     const fxaa=settings.fxaa==="auto"?q.postProcess:settings.fxaa==="on";
     if(fxaa&&!this.fxaa)this.fxaa=new FxaaPostProcess("quality-fxaa",1,this.camera);
     if(!fxaa&&this.fxaa){this.fxaa.dispose(this.camera);this.fxaa=undefined;}
+    const advanced = q.tier === "ultra" && this.engine.getCaps().drawBuffersExtension;
+    if (advanced && !this.occlusion && SSAO2RenderingPipeline.IsSupported) {
+      this.occlusion = new SSAO2RenderingPipeline("street occlusion",this.scene,{ssaoRatio:.5,blurRatio:.5},[this.camera]);
+      this.occlusion.radius = .9;
+      this.occlusion.totalStrength = .65;
+    }
+    if (advanced && !this.reflections) {
+      this.reflections = new SSRRenderingPipeline("street reflections",this.scene,[this.camera]);
+      this.reflections.ssrDownsample = 1;
+      this.reflections.maxSteps = 64;
+      this.reflections.maxDistance = 75;
+      this.reflections.thickness = .25;
+    }
+    if (!advanced) this.clearAdvanced();
     return [level.toFixed(3),this.scene.shadowsEnabled?size:0,Number(!!this.fxaa),Number(this.scene.imageProcessingConfiguration.toneMappingEnabled)].join(",");
   }
-  dispose(){this.fxaa?.dispose(this.camera);}
+  private clearAdvanced() {
+    this.reflections?.dispose();
+    this.reflections = undefined;
+    this.occlusion?.dispose();
+    this.occlusion = undefined;
+  }
+  dispose(){this.clearAdvanced();this.fxaa?.dispose(this.camera);}
 }

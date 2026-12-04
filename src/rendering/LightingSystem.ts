@@ -4,6 +4,9 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
+import { SpotLight } from "@babylonjs/core/Lights/spotLight";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -55,6 +58,17 @@ void main() {
   p.x += atmosphere.z;
   float clouds = noise(p) * .64 + noise(p * 2.1) * .24 + noise(p * 4.3) * .12;
   sky = mix(sky, mix(vec3(.085,.10,.14), mix(vec3(.98,.96,.92),vec3(.94,.59,.39),atmosphere.y),atmosphere.x), smoothstep(.60, .84, clouds) * smoothstep(.045, .41, altitude) * .40);
+#ifdef CLOUD_DEPTH
+  // Four density samples along a shallow cloud slab. Forward scattering
+  // brightens the sunward edge, with transmittance limited at the horizon.
+  float depth = 0.;
+  for(int step=0; step<4; ++step) {
+    vec2 q = p + d.xz * float(step) * .095;
+    depth += max(0., noise(q)*.72 + noise(q*2.4)*.28 - .54);
+  }
+  float haze = (1.-exp(-depth)) * smoothstep(.035,.25,altitude);
+  sky = mix(sky,mix(horizon,vec3(1.,.86,.68),atmosphere.x*pow(sun,6.)),haze*.64);
+#endif
   sky = mix(sky, horizon * .84, smoothstep(0., .37, -d.y));
   gl_FragColor = vec4(sky, 1.);
 }`;
@@ -103,6 +117,7 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
 
   const skyShader = new ShaderMaterial("sky-gradient", scene, { vertexSource, fragmentSource }, {
     attributes: ["position"],
+    defines: quality.tier === "ultra" || quality.tier === "high" ? ["#define CLOUD_DEPTH"] : [],
     uniforms: ["worldViewProjection", "sunDirection", "atmosphere"],
   });
   skyShader.backFaceCulling = false;
@@ -121,6 +136,15 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
   scene.environmentIntensity = 0.88;
 
   configureDistrictReflections(scene, quality);
+  let headlamps: SpotLight | undefined;
+  function mountHeadlamps(rig: TransformNode) {
+    headlamps = new SpotLight("touring dipped beam",new Vector3(0,.67,1.97),
+      new Vector3(0,-.12,1).normalize(),1.04,3,scene);
+    headlamps.parent = rig;
+    headlamps.diffuse.set(1,.92,.79);
+    headlamps.range = 48;
+    headlamps.intensity = 0;
+  }
   let hour = hours.day as number;
   let previousHour = -1;
   let drift = 0;
@@ -147,9 +171,15 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     scene.clearColor.set(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
     scene.fogStart = 63 + daylight*147;
     scene.fogEnd = 500 + daylight*530;
+    const dusk = 1 - daylight;
+    if (headlamps) headlamps.intensity = 65*dusk*dusk;
+    for (const name of ["street-lamp-diffuser","architecture-shopWarm","architecture-sign","architecture-signBlade","Ruby optics"]) {
+      const material = scene.getMaterialByName(name);
+      if (material instanceof PBRMaterial) material.emissiveIntensity = 1 + 2.5*dusk;
+    }
     imaging.exposure = 1.24 - .13*daylight;
     shadows.getShadowMap()?.resetRefreshCounter();
   }
   update("day",0);
-  return { shadows, update };
+  return { shadows, update, mountHeadlamps };
 }
