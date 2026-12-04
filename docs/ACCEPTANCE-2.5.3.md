@@ -30,3 +30,7 @@
 ### 운전석 계기의 가속 응답
 
 최종 배포본 운전석에서 정차 시 0 m/s·830 RPM, 가속 중 8.743 m/s(31.5 km/h)·2,782 RPM을 샘플링했다. 같은 주행의 캡처에서 속도 바늘과 회전수 바늘이 각각 더 높은 눈금으로 이동했다. 화면 캡처는 텔레메트리를 읽은 직후라 프레임이 약간 다를 수 있다. [정차 화면](visual/phase-2-5-3/hosted/gauges-idle.png) · [가속 화면](visual/phase-2-5-3/hosted/gauges-accelerating.png) · [주행 데이터](visual/phase-2-5-3/hosted/gauge-run.json)
+
+## 최종 회귀
+
+최종 배포 소스 `c791deaa1ac2617ba4fc7a6a7a46345f20fdf948`의 타입 검사·Vitest 52/52·Chromium E2E 23/23·프로덕션 빌드가 모두 통과했다. [CI 47262714688](https://github.com/2510820-cmyk/game/actions/runs/47262714688). 배포 뒤의 커밋은 검증 스크립트, 캡처와 문서를 갱신했다.

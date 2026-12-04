@@ -3,7 +3,7 @@
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "3c4d936f3b9cdf62a0a4482fddb462b1c91bd0a5",
   "implementation": "c791deaa1ac2617ba4fc7a6a7a46345f20fdf948",
-  "checkpoint": "배포본 시각 재검증 통과 · 전체 CI 및 사용자 승인 대기",
+  "checkpoint": "시운전 배포·회귀·브라우저 시각 검증 완료. 사용자 품질 평가 대기.",
   "completed": [
     "원본·휠 아틀라스 고정 및 라이선스 기록",
     "PC 및 모바일 GLB와 재생성 스크립트",
@@ -14,18 +14,20 @@
     "배포본 Chromium 키보드·터치 주행과 외관·실내 비교 보존"
   ],
   "pending": [
-    "전체 Chromium 회귀 결과 확정",
-    "실제 태블릿과 PC에서 사용자 품질 평가"
+    "실제 PC·태블릿에서 외관, 계기 가독성, 프레임 성능 평가",
+    "사용자 시각 품질 승인"
   ],
   "tests": {
     "lastFullAudioCI": 47243403061,
     "currentCI": 47262714688,
     "typecheck": "passed",
-    "unit": "passed",
+    "unit": "52/52 passed",
     "build": "passed",
-    "e2e": "in_progress",
+    "e2e": "23/23 passed (28.5 min)",
     "hosted": "keyboard + touch both passed (SwiftShader)",
-    "physicalDevices": "unverified"
+    "physicalDevices": "unverified",
+    "currentCIResult": "success",
+    "ciUrl": "https://github.com/2510820-cmyk/game/actions/runs/47262714688"
   },
   "deployment": {
     "status": "succeeded",
@@ -48,5 +50,6 @@
       "siteSource": "c8ef4bef6cabf5592d135d15685de723d7354c95",
       "deploymentId": "appgdep_6b1203df77e48191a0e929bc1b9dab78"
     }
-  }
+  },
+  "lastEvidenceCommit": "dc7ba86"
 }

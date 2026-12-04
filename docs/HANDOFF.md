@@ -1,5 +1,7 @@
 # SEOUL: GANGNAM 개발 인수
 
+최종 배포 소스 `c791deaa1ac2617ba4fc7a6a7a46345f20fdf948`의 타입 검사·Vitest 52/52·Chromium E2E 23/23·프로덕션 빌드가 모두 통과했다. [CI 47262714688](https://github.com/2510820-cmyk/game/actions/runs/47262714688) · [차량 시운전 및 비교 화면](ACCEPTANCE-2.5.3.md). 다음 판정은 사용자 시각 품질 승인이다.
+
 2.5.3 시운전 배포본에서 새 GLB, 네 바퀴 접지, 가속, 카메라 전환, 앞등·계기 색 분리를 확인했다. 구현 c791dea, Sites 8c19e13. [체험판](https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial) · [외관·운전석 비교와 결과](ACCEPTANCE-2.5.3.md).
 
 ## Phase 2.5.3 세단 체험판 검증
