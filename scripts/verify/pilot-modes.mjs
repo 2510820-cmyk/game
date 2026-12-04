@@ -31,7 +31,7 @@ await page.addInitScript(()=>{
 async function load(drive) {
  url.searchParams.set('backend',gpu?'webgpu':'webgl2');url.searchParams.set('quality',quality);url.searchParams.set('profile','1')
  if(drive){url.searchParams.set('mode','vehicle-trial');url.searchParams.set('route','seocho')}
- await page.goto(url.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true')
+ await page.goto(url.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true'||document.querySelector('#status')?.dataset.state==='error');assert.equal(await canvas.getAttribute('data-ready'),'true',await page.locator('#status').textContent())
  result.backend=await canvas.getAttribute('data-backend');result.resolution=await canvas.evaluate(c=>[c.width,c.height])
 }
 async function sample(name,keys=[]) {

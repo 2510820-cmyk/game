@@ -1,3 +1,4 @@
+import { graphicsFor, mobileGraphics } from "../rendering/GraphicsQuality";
 import "@babylonjs/loaders/glTF";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
@@ -38,7 +39,8 @@ export class PlayerAvatar {
   private idlePhase = 0;
 
   static async load(scene: Scene) {
-    const url = `${import.meta.env.BASE_URL}assets/models/player-sam.glb`;
+    const file = mobileGraphics(graphicsFor(scene).tier) ? "player-mobile.glb" : "player-sam.glb";
+    const url = import.meta.env.BASE_URL+"assets/models/"+file;
     const container = await LoadAssetContainerAsync(url, scene, {
       pluginOptions: { gltf: { animationStartMode: GLTFLoaderAnimationStartMode.NONE } },
     });
@@ -75,7 +77,7 @@ export class PlayerAvatar {
     this.meshes = container.meshes.filter((mesh) => mesh.getTotalVertices() > 0);
     for (const mesh of this.meshes) {
       mesh.isPickable = false;
-      mesh.alwaysSelectAsActiveMesh = true;
+      mesh.alwaysSelectAsActiveMesh = false;
       mesh.receiveShadows = true;
     }
     for (const { animation } of [idle, walk, jog, run]) {

@@ -302,7 +302,7 @@ export class Game {
       shadowMap.onBeforeBindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowbegin")));
       shadowMap.onAfterUnbindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowend")));
     }
-    const probe = currentUrl.searchParams.has("profile") ? this.profiler = new PilotProfiler(scene, this.canvas) : undefined;
+    const probe = currentUrl.searchParams.has("profile") ? this.profiler = new PilotProfiler(scene, this.canvas, explorer.camera) : undefined;
     let framesSinceShadow = 3;
     let lastShadowYaw = Infinity;
     let lastShadowPitch = Infinity;
@@ -539,8 +539,9 @@ export class Game {
       this.feet.mesh.rotation.y = player.yaw;
       this.feet.setOpacity(0.34 / (1 + 3 * Math.max(0, player.position.y - player.groundY)));
     }
-    this.avatar.setVisible(mode === "third" && this.interaction?.state === "OnFoot");
-    this.avatar.update(player.position, player.yaw, player.speed, dt);
+    const visible = mode === "third" && this.interaction?.state === "OnFoot";
+    this.avatar.setVisible(visible);
+    if (visible) this.avatar.update(player.position, player.yaw, player.speed, dt);
   }
 
   reportError(error: unknown) {

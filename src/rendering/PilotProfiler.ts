@@ -1,3 +1,5 @@
+import '@babylonjs/core/Engines/Extensions/engine.query'
+import '@babylonjs/core/Engines/WebGPU/Extensions/engine.query'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { EngineInstrumentation } from '@babylonjs/core/Instrumentation/engineInstrumentation'
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
@@ -9,10 +11,9 @@ export class PilotProfiler {
   private readonly sceneStats
   readonly sections: Record<string, number> = {}
   private mark = 0
-  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, camera: FreeCamera) {
     // Apply a fixed photographic pose while the game is paused. Release restores the camera.
-    const camera = scene.activeCamera
-    if (camera instanceof FreeCamera) {
+    {
       let restore: (() => void) | undefined
       Object.assign(canvas, {photoPose:(pose?:number[])=>{
         restore?.()
