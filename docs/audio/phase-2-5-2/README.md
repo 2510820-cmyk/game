@@ -23,3 +23,7 @@
 ## E · 배포 경로
 
 별도 소유자 사이트에서 Chromium으로 시운전 모드를 열고 가속하여 D1, 2,230 RPM, 4.481 m/s를 관측했다. 배포된 네 엔진 루프의 SHA-256은 로컬 빌드와 일치했다. 페이지 예외와 실패 응답은 0건이었다. 사이트 소스는 c8ef4bef6cabf5592d135d15685de723d7354c95이며 게임 소스는 ee9ad55987e4deb992f005b1eb02f27163a050f0이다. [체험판](https://gangnam-audio-drive.safecarp256.chatgpt.site) · [실배포 검증](hosted.json)
+
+### 지속 가속 및 변속 확인
+
+별도 시운전에서는 가속 페달을 유지하고 실제 차속 18 m/s를 넘긴 뒤 페달을 놓고 제동했다. 관측 최고 속도는 65.7 km/h, 최고 RPM은 4,322, 전진 기어는 D1–D3이었다. 변속 중 새 엔진 루프의 시작은 0회였다. 81.39초의 마스터 PCM은 RMS −31.90 dBFS, 피크 −20.99 dBFS, 클리핑 0샘플이다. 게임 종료 후 연결·재생 소스·루프는 모두 0이었다. [고속 시운전 녹음](high-speed/walk-drive.webm) · [주행·음원 이벤트](high-speed/measurement.json)
