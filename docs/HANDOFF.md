@@ -1,5 +1,7 @@
 # Phase 2.5.4 재개
 
+WebGPU 실구동에서 이전 G-buffer 변환 수정 뒤에도 다음 CSM PCF1 캐스케이드의 WGSL 깊이 배열 인자가 누락된 것을 확인하고 보완했다. 검증 명령은 scripts/verify/lighting-drive.mjs, 최초 오류는 docs/visual/phase-2-5-4/diagnostics/webgpu-before.json에 있다.
+
 02de872까지 태양 주기, 대기, CSM, 습윤 코트, SSR/SSAO, 차량 프로브와 평면 미러가 원격에 있다. 이전 임시 검증 스크립트 두 개는 현재 환경에서 찾지 못해 scripts/verify/lighting-drive.mjs로 대체했다. CI 47282697040은 타입·단위 54건·빌드를 통과했고 Chromium 21/24였다. 구역 환경음, 통합 주행, 세단 검사에서 실패했다. 기록된 Sites 프로젝트는 현재 계정에서 조회되지 않았다.
 
 기준 be5f8f91. 원격에는 2.5.3 태블릿 승인 10/10과 2.5.4 착수 기록까지 있다. 이전 계정의 미저장 조명 작업과 gangnam-lighting-drive 관리 권한은 확인되지 않았다.

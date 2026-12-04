@@ -1,6 +1,7 @@
 import "@babylonjs/core/Engines/WebGPU/Extensions/engine.dynamicTexture";
 import "@babylonjs/core/Engines/WebGPU/Extensions/engine.multiRender";
 import { ShaderStore } from "@babylonjs/core/Engines/shaderStore";
+import { lightFragmentWGSL } from "@babylonjs/core/ShadersWGSL/ShadersInclude/lightFragment";
 import { geometryPixelShaderWGSL } from "@babylonjs/core/ShadersWGSL/geometry.fragment";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 import glslangJS from "@babylonjs/core/assets/glslang/glslang.js?url";
@@ -14,6 +15,11 @@ export async function openGPU(canvas: HTMLCanvasElement) {
   // to the vec4 sRGB helper. Keep the upstream shader and correct that call.
   ShaderStore.ShadersStoreWGSL[geometryPixelShaderWGSL.name] = geometryPixelShaderWGSL.shader
     .replace("color=toLinearSpaceVec4(color);","color=toLinearSpaceVec3(color);");
+  // The one-tap PCF branch is missing the depth-array argument when the
+  // current cascade blends into the next. It must match the first cascade call.
+  ShaderStore.IncludesShadersStoreWGSL[lightFragmentWGSL.name] = lightFragmentWGSL.shader
+    .replace("vDepthMetric{X}[index{X}],,shadowTexture{X}Sampler",
+      "vDepthMetric{X}[index{X}],shadowTexture{X},shadowTexture{X}Sampler");
   const engine = new WebGPUEngine(canvas, { antialias: true });
   try {
     await engine.initAsync({jsPath: glslangJS, wasmPath: glslangWasm}, {jsPath: twgslJS, wasmPath: twgslWasm});

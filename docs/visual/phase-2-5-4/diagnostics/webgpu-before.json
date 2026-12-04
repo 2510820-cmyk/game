@@ -1,0 +1,11 @@
+{
+  "backend": "WebGPU",
+  "adapter": [
+    "google",
+    "swiftshader",
+    "",
+    true
+  ],
+  "firstError": "BJS - [09:15:14]: [Frame 4] WebGPU uncaptured error (1): [object GPUValidationError] - Error while parsing WGSL: :1884:94 error: expected expression for function call\nnextShadow=computeShadowWithCSMPCF1(index1,vPositionFromLight1[index1],vDepthMetric1[index1],,shadowTexture1Sampler,light1.shadowsInfo.x,light1.shadowsInfo.w);\n                                                                                             ^\n\n\n - While calling [Device \"BabylonWebGPUDevice0\"].CreateShaderModule([ShaderModuleDescriptor \"\"fragment\"\"]).\n",
+  "source": "07dda06"
+}

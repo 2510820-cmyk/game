@@ -8,7 +8,7 @@ url.search = new URLSearchParams({quality:tier,backend,mode:'vehicle-trial'})
 const mobile = tier === 'mobile'
 await mkdir(directory,{recursive:true})
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-  args:['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--enable-unsafe-webgpu']})
+  args:['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--enable-unsafe-webgpu',...(backend==='webgpu'?['--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader']:[])]})
 const report = {url:url.href, chromium:browser.version(), errors:[], captures:[]}
 try {
   const page = await browser.newPage({viewport:{width:800,height:464},isMobile:mobile,hasTouch:mobile,
