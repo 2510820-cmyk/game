@@ -46,7 +46,7 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
     pane.material = surface;
     const mirror = new MirrorTexture("live side view "+side,tier==="ultra"?384:tier==="mobile"?96:192,scene,false);
     mirror.refreshRate = tier==="mobile"?8:tier==="ultra"?2:4;
-    mirror.renderListPredicate = mesh => mesh.isVisible && !mesh.isDescendantOf(root) && mesh !== pane;
+    mirror.renderListPredicate = mesh => mesh.layerMask !== 0 && mesh.isVisible && !mesh.isDescendantOf(root) && mesh !== pane;
     surface.reflectionTexture = mirror;
     const center = new Vector3(side*.8565,.997,.6403);
     const eyeDirection = new Vector3();

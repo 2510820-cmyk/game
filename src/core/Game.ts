@@ -322,7 +322,7 @@ export class Game {
         shadows.getShadowMap()?.resetRefreshCounter();
       }
       lighting.update(prefs.period, this.playing && !this.map?.sheet.open ? Math.min(elapsed,.25) : 0);
-      this.canvas.dataset.period = prefs.period;
+      this.measure("period", prefs.period);
       scene.render();
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {

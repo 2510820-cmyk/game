@@ -6,6 +6,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { AssetRegistry, type AssetId, type AssetPlacement } from "../assets/AssetRegistry";
 import type { PhysicsWorld } from "../physics/PhysicsWorld";
 import { VehicleObstacles } from "../physics/VehicleObstacles";
+import { buildingShadowShell } from "../rendering/BuildingShadowShell";
 import { buildBuildings } from "../rendering/Buildings";
 import { graphicsFor } from "../rendering/GraphicsQuality";
 import { buildStreets } from "../rendering/Streets";
@@ -74,9 +75,16 @@ export class WorldManager {
       counts.set(asset, count);
       return count <= MOBILE_MODEL_LIMITS[asset];
     }) ?? [], this.shadows);
+    const cheapShadows = useMobileLimits && lod === 0;
     for (const mesh of built) {
+      if (cheapShadows && mesh.name.startsWith("architecture-")) continue;
       const façadeDetail = /-(glass|sign|shop)/.test(mesh.name) && !mesh.checkCollisions;
       if (!façadeDetail && mesh.isVisible && mesh.getTotalVertices() > 0 && lod === 0) this.shadows.addShadowCaster(mesh);
+    }
+    if (cheapShadows && data.buildings.length) {
+      const shell = buildingShadowShell(this.scene, data);
+      this.shadows.addShadowCaster(shell, false);
+      built.push(shell);
     }
     if (data.backgroundBuildings?.length) {
       const skyline = buildBuildings(this.scene, { ...data, buildings: data.backgroundBuildings }, 2);
