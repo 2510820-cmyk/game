@@ -6,6 +6,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Point } from '../world/types'
 
+import { lanePaint } from './LanePaint'
 import { applyStreetScan } from './SeochoMaterials'
 import { asphaltMaps, pavementMaps, type Pavement } from './PavementTextures'
 
@@ -54,7 +55,7 @@ function createPalette(scene: Scene) {
   const forecourt = material(scene, 'Seocho sidewalk pavers', '#ddddda', 1)
   applyStreetScan(scene, forecourt, 'rectangular_paving', 1.35)
   return {
-    boulevard, forecourt,
+    boulevard, forecourt, lane: lanePaint(scene),
     asphalt: asphalt(scene, 'asphalt', '#e8edf4', roadMaps),
     asphaltRepair: asphalt(scene, 'asphalt repairs', '#d0d7df', roadMaps),
     sidewalk: pavement(scene, 'sidewalk pavers', 'sidewalk'),

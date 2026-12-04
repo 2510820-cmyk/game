@@ -98,15 +98,17 @@ function axis(center: Point, direction: Point): Alignment {
 // The surveyed centerlines omit the continuous asphalt between the through and turning lanes.
 const junctionDeck: Point[][] = (() => {
   const center = axis(junction, east)
-  const beveledCenter: Point[] = [
-    at(center, -34, -23), at(center, -23, -34), at(center, 23, -34), at(center, 34, -23),
-    at(center, 34, 23), at(center, 23, 34), at(center, -23, 34), at(center, -34, 23),
-  ]
-  const apron = gangnamJunction.map(({ direction }) => {
-    const arm = axis(junction, direction)
-    return [at(arm, 28, -23), at(arm, 49, -17), at(arm, 49, 17), at(arm, 28, 23)]
-  })
-  return [beveledCenter, ...apron]
+  // Mapped center nodes lie about 9 m either side of each axis. Half
+  // widths of the 3–5 lane branches are 5.18–8.43 m. Beyond their
+  // meeting point let the surveyed arm meshes and sidewalks define the curb.
+  const pavedHalfWidth = 18.2
+  const corners: Point[] = []
+  for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+    corners.push(at(center,u*pavedHalfWidth,v*pavedHalfWidth))
+  }
+  const arms = gangnamJunction.map(({direction}) =>
+    roadStrip(axis(junction,direction), pavedHalfWidth-.2, 44, -9, 9))
+  return [corners,...arms]
 })()
 
 function inJunctionDeck(point: Point) {
@@ -232,7 +234,7 @@ function makeRoad(
       } else geometry.flat(surface, strip, y)
     }
 
-    if (!pedestrian && road.width >= 5.8 && lod < 2) {
+    if (!pedestrian && road.width >= 5.8 && (lod < 2 || isBoulevard(road))) {
       const major = isBoulevard(road)
       const count = Math.max(1, Math.min(8, road.lanes))
       const laneWidth = road.width / count
@@ -284,6 +286,27 @@ function makeRoad(
         const opposing = !road.oneWay && lane === Math.ceil(count * 0.5)
         const transit = major && road.oneWay && count >= 4 &&
           lane === count - 1 && road.name === '강남대로'
+        if (!opposing && !transit) {
+          // Split at the intersection clearance circle in world space so chunk
+          // cuts change neither the dash phase nor the road's termination.
+          const startPoint = at(section,0,lateral)
+          const x=startPoint[0]-junction[0], z=startPoint[1]-junction[1]
+          const projection=x*section.dx+z*section.dz
+          const disc=projection*projection+44*44-x*x-z*z
+          const cuts=[0,section.length]
+          if(major && disc>0) for(const t of [-projection-Math.sqrt(disc),-projection+Math.sqrt(disc)])
+            if(t>0 && t<section.length)cuts.push(t)
+          cuts.sort((a,b)=>a-b)
+          for(let j=1;j<cuts.length;j++){
+            const a=cuts[j-1], b=cuts[j]
+            const midpoint=at(section,(a+b)/2,lateral)
+            if ((major && distanceToJunction(midpoint)<44) || inCrossingArea(midpoint,1.8))continue
+            const v1=(phase+a)/8,v2=(phase+b)/8
+            geometry.flat(palette.lane, roadStrip(section,a,b,lateral-.5,lateral+.5),paintY,
+              [[0,v1],[0,v2],[1,v2],[1,v1]])
+          }
+          continue
+        }
         const interval = opposing ? 2 : 8
         const dash = opposing ? 2 : 3.6
         let start = -((phase % interval + interval) % interval)
