@@ -1,8 +1,8 @@
 {
   "phase": "2.5.4",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
-  "base": "e848f026155e8c30f7840641fafcc88234b6a162",
-  "checkpoint": "조명·반사 구현 착수",
+  "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
+  "checkpoint": "조명 작업 인수",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
