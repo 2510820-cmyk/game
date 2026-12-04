@@ -40,7 +40,15 @@ seat = material('Graphite upholstery',(.065,.074,.078),.84)
 alloy = material('Brushed alloy',(.45,.48,.49),.27,.85)
 ruby = material('Ruby optics',(.52,.012,.008),.2,.30)
 amber = material('Amber optics',(.85,.22,.015),.19,.33)
+markings = material('Instrument markings', (.76,.83,.78), .64)
+ink = markings.node_tree.nodes.get('Principled BSDF')
+ink.inputs['Emission Color'].default_value = (.68,.78,.73,1)
+ink.inputs['Emission Strength'].default_value = .5
 def remap(name, part):
+    if name == 'Zegary':
+        return markings if part == 'Cube.019' else trim
+    if name == 'Szyba_bump' and part.startswith('Circle.'):
+        return amber
     if name.startswith('Lakier'): return paint
     if name=='Szyba_Final': return glass
     if name.startswith('Wnetrze'): return seat
