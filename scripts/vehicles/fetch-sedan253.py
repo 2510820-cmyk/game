@@ -11,3 +11,6 @@ data = urlopen(source, timeout=120).read()
 if hashlib.sha256(data).hexdigest() != expected:
     raise SystemExit('Unexpected upstream asset revision')
 target.write_bytes(data)
+wheel = urlopen('https://raw.githubusercontent.com/stuntrally/stuntrally/9a7efa5aea7f792f88220d75a6e0d9e22c8ea6e6/data/cars/ES/textures/ES_wheel.png', timeout=90).read()
+assert hashlib.sha256(wheel).hexdigest() == '80c06553936ea94390509affbdcdb954cabbd11d5a6d2f142c6ac904634e4a77'
+target.with_name('ES_wheel.png').write_bytes(wheel)
