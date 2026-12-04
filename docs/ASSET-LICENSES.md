@@ -24,3 +24,6 @@ Phase 2.4 기준 커밋 `f59be22`에서 재사용할 수 있는 자산을 조사
 | touring-mobile.glb | 4,156,412 B | 107,281 | 512 × 512 | 512 × 256 |
 
 차체와 광학 하우징에 미터 변환, 재질 재배정과 표면 세분화를 적용했다. 기존 프로젝트 핸들, 새 계기 인쇄면, 동적 바늘을 결합했다. 새 계기 무늬는 프로젝트에서 작성했고 숫자와 단위는 DejaVu Sans로 래스터화했다. 원본과 휠 이미지 해시 확인, 계기 이미지 생성, Blender 내보내기를 순서대로 재현할 수 있다. [원본 확보](../scripts/vehicles/fetch-sedan253.py) · [계기 제작](../scripts/vehicles/draw-instruments.py) · [GLB 제작](../scripts/vehicles/prepare-sedan253.py)
+
+### 서초대로 스캔 재질
+Poly Haven CC0 1.0. Dimitrios Savva의 [Rectangular Paving](https://polyhaven.com/a/rectangular_paving), Amal Kumar의 [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), Charlotte Baglioni의 [Japanese Zelkova Bark](https://polyhaven.com/a/japanese_zelkova_bark). 색·OpenGL 노멀·AO/거칠기/금속 채널을 512 및 1024 WebP로 변환했다. 원본 해시 대조 및 재생성은 scripts/assets/seocho-surfaces.py. 각 표면은 시각 재현에 사용한 재질 견본이다. 실제 서울에서 채집한 스캔으로 확인된 자료는 없다. [이용 조건](https://polyhaven.com/license)

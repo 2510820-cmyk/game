@@ -203,7 +203,7 @@ function makeRoad(
   const half = road.width * 0.5
   const pedestrian = isPedestrian(road)
   const y = pedestrian ? sidewalkY - 0.005 : roadY + (road.kind.endsWith('_link') ? 0.002 : 0)
-  const surface = pedestrian ? palette.sidewalk : palette.asphalt
+  const surface = pedestrian ? palette.sidewalk : road.name === '서초대로' && road.points.some(([x]) => x < -30) ? palette.boulevard : palette.asphalt
   let traveled = 0
   const first = path[0]
   const phaseOrigin = road.distanceFromStart ?? (first ? first.from[0] * first.dx + first.from[1] * first.dz : 0)
@@ -680,6 +680,13 @@ export function buildStreets(
   const ground = { minX: x, minZ: z, maxX: x + chunkSize, maxZ: z + chunkSize }
   const background = chunk.backgroundGround ?? []
   for (const area of [ground, ...background]) pavedGround(geometry, palette, area)
+  // Continuous pedestrian forecourts outside the surveyed carriageway.
+  for (const [from, to, left, right] of [[-100,-35,17,29],[-92,-40,-31,-23]]) {
+    const section = axis(junction, east)
+    const corners = roadStrip(section,from,to,left,right)
+    if (belongsToChunk(at(section,(from+to)/2,(left+right)/2),chunk,chunkSize))
+      geometry.flat(palette.forecourt,corners,plazaY+.002)
+  }
   const sectionList = segments(chunk.roads)
   const surroundings = chunk.adjacentRoads ?? []
   const surroundingIds = new Set(surroundings.map(sourceRoadId))

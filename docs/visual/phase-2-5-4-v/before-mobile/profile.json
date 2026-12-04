@@ -1,0 +1,476 @@
+{
+  "quality": "mobile",
+  "backend": "webgl2",
+  "browser": "156.0.8078.79",
+  "software": true,
+  "errors": [],
+  "actual": "WebGL 2",
+  "size": [
+    514,
+    288
+  ],
+  "pose": "7.130,0.012,11.960",
+  "stationary": [
+    {
+      "ms": 1266.5999999999985,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 2833.199999999997,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 50,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1350,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1099.9000000000015,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.4000000000015,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1266.5,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1116.5999999999985,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1233.4000000000015,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1249.9000000000015,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.2999999999956,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1233.300000000003,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1200,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1283.2000000000044,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 2933.199999999997,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1616.699999999997,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1249.8999999999942,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1333.300000000003,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1249.9000000000087,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1333.2999999999884,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.300000000003,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1133.199999999997,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.4000000000087,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1249.8999999999942,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.300000000003,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1266.6000000000058,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.2999999999884,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1100,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1116.5,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1116.7000000000116,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1283.2999999999884,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1133.2000000000116,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1250,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1216.5999999999913,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1233.300000000003,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1183.300000000003,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1266.5999999999913,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1249.9000000000087,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1200,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1350,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1433.199999999997,
+      "calls": 291,
+      "triangles": 500727
+    },
+    {
+      "ms": 1816.6000000000058,
+      "calls": 291,
+      "triangles": 500727
+    }
+  ],
+  "moving": [
+    {
+      "ms": 1283.300000000003,
+      "calls": 813,
+      "triangles": 1531599
+    },
+    {
+      "ms": 1233.199999999997,
+      "calls": 812,
+      "triangles": 1530555
+    },
+    {
+      "ms": 1316.699999999997,
+      "calls": 811,
+      "triangles": 1530457
+    },
+    {
+      "ms": 1316.6000000000058,
+      "calls": 811,
+      "triangles": 1530457
+    },
+    {
+      "ms": 1449.8999999999942,
+      "calls": 811,
+      "triangles": 1530457
+    },
+    {
+      "ms": 1200,
+      "calls": 811,
+      "triangles": 1530457
+    },
+    {
+      "ms": 1433.2000000000116,
+      "calls": 811,
+      "triangles": 1530457
+    },
+    {
+      "ms": 1300.0999999999767,
+      "calls": 811,
+      "triangles": 1530457
+    },
+    {
+      "ms": 1216.5,
+      "calls": 809,
+      "triangles": 1529941
+    },
+    {
+      "ms": 1383.3000000000175,
+      "calls": 806,
+      "triangles": 1528397
+    },
+    {
+      "ms": 1166.6000000000058,
+      "calls": 806,
+      "triangles": 1528397
+    },
+    {
+      "ms": 1133.2999999999884,
+      "calls": 802,
+      "triangles": 1527585
+    },
+    {
+      "ms": 1250,
+      "calls": 801,
+      "triangles": 1527561
+    },
+    {
+      "ms": 1216.6000000000058,
+      "calls": 798,
+      "triangles": 1524705
+    },
+    {
+      "ms": 1316.6000000000058,
+      "calls": 798,
+      "triangles": 1524705
+    },
+    {
+      "ms": 1283.2999999999884,
+      "calls": 796,
+      "triangles": 1524412
+    },
+    {
+      "ms": 1133.2000000000116,
+      "calls": 794,
+      "triangles": 1523104
+    },
+    {
+      "ms": 1200,
+      "calls": 792,
+      "triangles": 1522564
+    },
+    {
+      "ms": 1183.2999999999884,
+      "calls": 791,
+      "triangles": 1520292
+    },
+    {
+      "ms": 1133.2999999999884,
+      "calls": 791,
+      "triangles": 1520292
+    },
+    {
+      "ms": 1116.6000000000058,
+      "calls": 783,
+      "triangles": 1515541
+    },
+    {
+      "ms": 1250,
+      "calls": 780,
+      "triangles": 1511627
+    },
+    {
+      "ms": 1416.6000000000058,
+      "calls": 777,
+      "triangles": 1509499
+    },
+    {
+      "ms": 1383.2999999999884,
+      "calls": 775,
+      "triangles": 1508267
+    },
+    {
+      "ms": 1066.6000000000058,
+      "calls": 774,
+      "triangles": 1508255
+    },
+    {
+      "ms": 1116.7000000000116,
+      "calls": 772,
+      "triangles": 1508166
+    },
+    {
+      "ms": 1133.1999999999825,
+      "calls": 770,
+      "triangles": 1507378
+    },
+    {
+      "ms": 1216.6000000000058,
+      "calls": 761,
+      "triangles": 1499532
+    },
+    {
+      "ms": 1100,
+      "calls": 757,
+      "triangles": 1489094
+    },
+    {
+      "ms": 1083.3000000000175,
+      "calls": 752,
+      "triangles": 1479012
+    },
+    {
+      "ms": 1266.5999999999767,
+      "calls": 751,
+      "triangles": 1476398
+    },
+    {
+      "ms": 1199.9000000000233,
+      "calls": 745,
+      "triangles": 1420936
+    },
+    {
+      "ms": 1050,
+      "calls": 743,
+      "triangles": 1419574
+    },
+    {
+      "ms": 1100,
+      "calls": 743,
+      "triangles": 1419574
+    },
+    {
+      "ms": 1066.5999999999767,
+      "calls": 736,
+      "triangles": 1405344
+    },
+    {
+      "ms": 1000,
+      "calls": 732,
+      "triangles": 1374196
+    },
+    {
+      "ms": 999.9000000000233,
+      "calls": 726,
+      "triangles": 1372366
+    },
+    {
+      "ms": 1000,
+      "calls": 715,
+      "triangles": 1365992
+    },
+    {
+      "ms": 1033.2999999999884,
+      "calls": 709,
+      "triangles": 1354439
+    },
+    {
+      "ms": 983.2000000000116,
+      "calls": 707,
+      "triangles": 1354409
+    },
+    {
+      "ms": 1100,
+      "calls": 705,
+      "triangles": 1354381
+    },
+    {
+      "ms": 966.6999999999825,
+      "calls": 696,
+      "triangles": 1351027
+    }
+  ],
+  "end": {
+    "engine": "Babylon.js v8.56.2",
+    "backend": "WebGL 2",
+    "backendFallback": "",
+    "physics": "HavokPlugin",
+    "graphics": "1.750,512,0,1",
+    "quality": "mobile",
+    "period": "day",
+    "sideMirrors": "2",
+    "avatarReady": "true",
+    "ready": "true",
+    "carView": "chase",
+    "carCameraYaw": "-1.9360",
+    "carPosition": "-54.898,0.002,-11.760",
+    "carId": "gangnam/player-sedan",
+    "renderResources": "1,556,166,59",
+    "carBodies": "44",
+    "touchDrive": "0.000,0,0",
+    "carYaw": "-1.9360",
+    "playerState": "Driving",
+    "carSpeed": "18.151",
+    "carGear": "3",
+    "carWheels": "4",
+    "carSteering": "0.000",
+    "carRpm": "2699",
+    "carImpact": "0,0.0,other",
+    "position": "-54.90,0.00,-11.76",
+    "camera": "-47.56,3.15,-8.96",
+    "speed": "0.00",
+    "grounded": "true",
+    "gait": "idle",
+    "footSurface": "paving_stones",
+    "acousticZone": "boulevard",
+    "chunks": "4",
+    "models": "4",
+    "instances": "11",
+    "assetFailures": "0",
+    "skyline": "ready"
+  }
+}

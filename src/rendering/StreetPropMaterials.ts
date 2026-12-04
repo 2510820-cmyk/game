@@ -1,3 +1,4 @@
+import { applyStreetScan } from './SeochoMaterials'
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
@@ -12,26 +13,6 @@ export function seededRandom(seed: number) {
     value ^= value + Math.imul(value ^ value >>> 7, value | 61)
     return ((value ^ value >>> 14) >>> 0) / 4294967296
   }
-}
-
-function barkTexture(scene: Scene) {
-  const size = 128
-  const random = seededRandom(12345)
-  const texture = new DynamicTexture('bark-ridges', size, scene, true)
-  const context = texture.getContext() as CanvasRenderingContext2D
-  const data = context.createImageData(size, size)
-  for (let z = 0; z < size; z++) {
-    for (let x = 0; x < size; x++) {
-      const grain = (Math.cos(x / 5 + Math.cos(z / 30)) + 1) * 7
-      const flecks = Math.cos((x + Math.cos(z / 10) * 2) * 1.4) * 17
-      const grey = 100 + grain + flecks + (random() - .5) * 24
-      const pixel = (z * size + x) * 4
-      data.data.set([grey + 8, grey - 2, grey - 10, 255], pixel)
-    }
-  }
-  context.putImageData(data, 0, 0)
-  texture.update()
-  return texture
 }
 
 function leafTexture(scene: Scene) {
@@ -126,7 +107,7 @@ function createStreetPropMaterials(scene: Scene) {
   }
 
   const bark = pbr('bark', '#e9e4d5', .89)
-  bark.albedoTexture = barkTexture(scene)
+  applyStreetScan(scene, bark, 'japanese_zelkova_bark', 1)
 
   const leaves = pbr('leaves', '#e8e7d2', .83)
   leaves.albedoTexture = leafTexture(scene)

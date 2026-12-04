@@ -6,6 +6,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Point } from '../world/types'
 
+import { applyStreetScan } from './SeochoMaterials'
 import { asphaltMaps, pavementMaps, type Pavement } from './PavementTextures'
 
 const streetPalettes = new WeakMap<Scene, ReturnType<typeof createPalette>>()
@@ -48,7 +49,12 @@ function asphalt(scene: Scene, name: string, color: string, maps: ReturnType<typ
 
 function createPalette(scene: Scene) {
   const roadMaps = asphaltMaps(scene)
+  const boulevard = material(scene, 'Seocho worn asphalt', '#c7cbd0', 1)
+  applyStreetScan(scene, boulevard, 'worn_asphalt', .85)
+  const forecourt = material(scene, 'Seocho sidewalk pavers', '#ddddda', 1)
+  applyStreetScan(scene, forecourt, 'rectangular_paving', 1.35)
   return {
+    boulevard, forecourt,
     asphalt: asphalt(scene, 'asphalt', '#e8edf4', roadMaps),
     asphaltRepair: asphalt(scene, 'asphalt repairs', '#d0d7df', roadMaps),
     sidewalk: pavement(scene, 'sidewalk pavers', 'sidewalk'),

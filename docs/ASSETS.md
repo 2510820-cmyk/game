@@ -100,3 +100,5 @@ CC BY 4.0은 저작자·원본·라이선스·수정 표시를 조건으로 상�
 GGBotNet의 CC0 엔진 녹음에서 idle, cruise, pull의 발화 주기를 맞춰 평균하고 녹음의 스펙트럼으로 만든 순환 잡음을 섞었다. intake는 녹음의 스펙트럼으로 재합성했다. 24 kHz 모노, 각각 3/3/3/4초다. 시동과 정지는 기존 단발 녹음이다. 네 루프의 RMS·발화 주파수·경계 수치는 docs/audio/phase-2-5-2/tuned.json에 있다. scripts/audio/build_sedan_loops.py는 Git 커밋 ad93a0b의 음원으로 같은 파일을 생성한다. 청취 평가와 실차 회전계 측정은 별도로 필요하다.
 
 Phase 2.5.3 운전용 차체, 휠, 실내 모델과 계기 아틀라스의 출처·크기·재현 방법은 [에셋 라이선스 장부](ASSET-LICENSES.md#253-투어링-세단)에 있다.
+
+서초대로 시범 구역의 신규 표면은 Poly Haven CC0 스캔이다. 제작자, 파일 구성 및 재생성 방법은 [라이선스 대장](ASSET-LICENSES.md)에 기록했다.

@@ -20,14 +20,14 @@ export function applyRoadWater(scene: Scene, wet: boolean) {
     texture.name = "road water coverage and roughness";
     texture.gammaSpace = false;
     texture.uScale = texture.vScale = .22;
-    for (const material of [roads.asphalt, roads.asphaltRepair]) {
+    for (const material of [roads.asphalt, roads.asphaltRepair, roads.boulevard]) {
       material.clearCoat.texture = texture;
       material.clearCoat.useRoughnessFromMainTexture = true;
       material.clearCoat.indexOfRefraction = 1.333;
       material.clearCoat.roughness = 1;
     }
   }
-  for (const material of [roads.asphalt, roads.asphaltRepair]) {
+  for (const material of [roads.asphalt, roads.asphaltRepair, roads.boulevard]) {
     material.clearCoat.isEnabled = wet;
     material.roughness = wet ? .71 : 1;
   }
