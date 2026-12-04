@@ -73,6 +73,13 @@ for collection in collections:
                 obj.modifiers.remove(mod)
             elif mod.type=='SUBSURF':
                 mod.levels = 2 if obj.name=='Plane.000' and tier=='high' else 1 if tier=='high' or obj.name=='Plane.000' else 0
+        # Simplify each manufactured part in isolation, after mirroring and smoothing.
+        # Small lenses, mirror inserts, gauge faces and independent wheels keep their topology.
+        if tier == 'mobile' and len(obj.data.polygons) >= 500:
+            materials = {remap(slot.material.name, obj.name) for slot in obj.material_slots if slot.material}
+            if not materials.intersection({amber, ruby, markings, glass}):
+                reduction = obj.modifiers.new('Tablet body LOD', 'DECIMATE')
+                reduction.ratio = .46 if paint in materials else .36
         graph=bpy.context.evaluated_depsgraph_get()
         mesh=bpy.data.meshes.new_from_object(obj.evaluated_get(graph),depsgraph=graph)
         mlist=[remap(m.name,obj.name) if m else trim for m in mesh.materials]

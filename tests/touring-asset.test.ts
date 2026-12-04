@@ -34,7 +34,7 @@ test("both touring models preserve the physical rig, PBR slots and wheel atlas w
     expect(gltf.materials.map(m => m.name)).toContain("Instrument markings");
     expect(gltf.images.some(image => image.bufferView !== undefined)).toBe(true);
     const triangles = surfaces.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0);
-    expect(triangles).toBeLessThan(tier === "mobile" ? 110_000 : 370_000);
+    expect(triangles).toBeLessThan(tier === "mobile" ? 62_000 : 370_000);
     expect(data.length).toBeLessThan(tier === "mobile" ? 4_300_000 : 14_000_000);
   }
 });

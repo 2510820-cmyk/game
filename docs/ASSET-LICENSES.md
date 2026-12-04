@@ -31,3 +31,5 @@ Poly Haven CC0 1.0. Dimitrios Savva의 [Rectangular Paving](https://polyhaven.co
 서초대로 가로수에는 Rico Cilliers의 [tree_small_02](https://polyhaven.com/a/tree_small_02) 원본 GLTF 1K (CC0)를 사용한다. 원본 2,062,487개 삼각형의 목질부를 공간 병합하고 잎의 실측 형상과 알베도를 깊이별 16개 수관 단면으로 구웠다. 배포용 GLB는 scripts/assets/seocho-canopy.py로 재생성한다. 식재 위치 및 개체 회전은 게임용 배치이며 개별 나무의 현장 조사 위치가 아니다.
 
 서초대로 건물 입면에 ambientCG의 Facade018A 및 Facade019A를 사용한다. 제작자는 ambientCG이며 라이선스는 CC0이다. 2K JPG 원본에서 색상과 OpenGL 노멀을 추출하고 AO·거칠기·금속성을 한 장에 합쳐 WebP 512/1024/2048로 저장했다. 제작 스크립트에 원본 URL과 SHA-256을 기록했다. 창호 재질은 제작된 PBR 견본이며 건물의 현장 촬영 자료는 별도로 관리한다. [Facade018A](https://ambientcg.com/view?id=Facade018A) · [Facade019A](https://ambientcg.com/view?id=Facade019A) · [라이선스](https://docs.ambientcg.com/license/)
+
+2.5.4-V 태블릿 세단은 기존 출처·라이선스의 동일 차체와 아틀라스를 사용한다. Blender 4.3.2 재생성 스크립트에서 큰 부품만 개별 단순화했다. 모바일 GLB는 107,281 → 60,150삼각형, 4,156,412 → 2,577,436바이트. 계기판, 바퀴 피벗, 광학 부품은 기존 토폴로지를 유지한다.
