@@ -59,3 +59,5 @@ Technical Implementation Complete, Visual/Audio Quality Verified, User Accepted�
 
 ## 18–19. 저장·재개·승인
 최신 원격과 인수 문서로 재개하고 동시 수정 충돌 방지. 5~15분 규모 논리 단위마다 즉시 일반 커밋/push, 장시간 테스트 전 저장, 증거는 저장소에 보존한다. 사용량 잔여량을 알 수 없어도 중단 대비. HANDOFF·PROGRESS·NEXT-TASK(작업/완료 조건)·DEVELOPMENT-STATE.json(단계/완료/미완/테스트/배포)을 갱신하고 최신 원격 SHA 대조. A부터 실제 구현·검증·비교·배포까지 진행하고 태블릿 평가 대기. 승인 없이 2.5.2 이후 착수 금지.
+
+Phase 2.5.4-V의 사용자 재검수 및 보행·드론·시범 교차로 필수 인수 조건은 [재작업 명세](visual/phase-2-5-4-v/REWORK.md)를 따른다.

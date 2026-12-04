@@ -79,7 +79,8 @@
     "route": "seocho",
     "checkpoint": "서쪽 진입로 동일 위치 비교 시작",
     "referenceReview": "docs/visual/phase-2-5-4-v/REFERENCES.md",
-    "tabletApproval": "pending",
-    "visualApproval": "pending"
+    "tabletApproval": "rejected",
+    "visualApproval": "rejected",
+    "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   }
 }
