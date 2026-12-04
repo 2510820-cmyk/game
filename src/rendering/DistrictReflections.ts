@@ -30,12 +30,21 @@ export function configureDistrictReflections(scene: Scene, quality: GraphicsPres
   })));
 }
 
-export function districtMaterial(scene: Scene, material: PBRMaterial, x: number, z: number): PBRMaterial {
+function nearestDistrict(scene: Scene, x: number, z: number) {
   const zones = districts.get(scene);
-  if (!zones?.length || !/glass/i.test(material.name)) return material;
-  const zone = zones.reduce((a, b) =>
+  return zones?.reduce((a, b) =>
     (a.x - x) ** 2 + (a.z - z) ** 2 <= (b.x - x) ** 2 + (b.z - z) ** 2 ? a : b,
   );
+}
+
+export function districtReflectionAt(scene: Scene, x: number, z: number) {
+  return nearestDistrict(scene, x, z)?.texture ?? scene.environmentTexture;
+}
+
+export function districtMaterial(scene: Scene, material: PBRMaterial, x: number, z: number): PBRMaterial {
+  if (!/glass/i.test(material.name)) return material;
+  const zone = nearestDistrict(scene, x, z);
+  if (!zone) return material;
   const existing = zone.variants.get(material);
   if (existing) return existing;
 

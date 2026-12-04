@@ -37,6 +37,10 @@ export class VehicleCamera {
   private socketHeight?: number;
   private readonly mount = new Vector3();
 
+  constructor(private readonly settings: typeof rig = rig) {
+    this.chaseDistance = this.settings.chase.distance;
+    this.orbitDistance = this.settings.orbit.distance;
+  }
   reset() { this.mode = this.preferred; this.initial = true; this.speed = 0; this.socketHeight = undefined; }
   cycle() {
     this.mode = vehicleViews[(vehicleViews.indexOf(this.mode) + 1) % vehicleViews.length];
@@ -53,7 +57,7 @@ export class VehicleCamera {
     if (Math.hypot(this.forward.x, this.forward.z) > .35) this.heading = Math.atan2(this.forward.x, this.forward.z);
     if (this.mode === "cabin" || this.mode === "bonnet") {
       const inside = this.mode === "cabin";
-      const seat = inside ? rig.cabin : rig.bonnet;
+      const seat = inside ? this.settings.cabin : this.settings.bonnet;
       this.mount.set(seat.x,seat.y,seat.z).rotateByQuaternionToRef(rotation,this.mount);
       pos.addToRef(this.mount,camera.position);
       const height = camera.position.y;
@@ -61,8 +65,8 @@ export class VehicleCamera {
         height - .055, height + .055);
       camera.position.y = inside ? this.socketHeight : Math.max(.36, this.socketHeight);
       if(inside) {
-        this.headTurn=clamp(this.headTurn+dx*rig.sensitivity*sensitivity,-rig.cabin.yawLimit,rig.cabin.yawLimit);
-        this.headTilt=clamp(this.headTilt+dy*rig.sensitivity*sensitivity,-rig.cabin.pitchLimit,rig.cabin.pitchLimit);
+        this.headTurn=clamp(this.headTurn+dx*this.settings.sensitivity*sensitivity,-this.settings.cabin.yawLimit,this.settings.cabin.yawLimit);
+        this.headTilt=clamp(this.headTilt+dy*this.settings.sensitivity*sensitivity,-this.settings.cabin.pitchLimit,this.settings.cabin.pitchLimit);
       }
       this.yaw+=angleDelta(this.heading+(inside?this.headTurn:0),this.yaw)*blend(26);
       camera.rotation.set(inside ? .035+this.headTilt : .055,this.yaw,0);
@@ -73,11 +77,11 @@ export class VehicleCamera {
       return;
     }
     if (this.mode === "orbit") {
-      this.yaw += dx * rig.sensitivity * sensitivity;
-      this.pitch = clamp(this.pitch + dy * rig.sensitivity * sensitivity, rig.orbit.minPitch, rig.orbit.maxPitch);
-    } else this.yaw += angleDelta(this.heading, this.yaw) * blend(rig.chase.yawRate);
+      this.yaw += dx * this.settings.sensitivity * sensitivity;
+      this.pitch = clamp(this.pitch + dy * this.settings.sensitivity * sensitivity, this.settings.orbit.minPitch, this.settings.orbit.maxPitch);
+    } else this.yaw += angleDelta(this.heading, this.yaw) * blend(this.settings.chase.yawRate);
     this.speed += (Math.abs(speed) - this.speed) * blend(3.5);
-    this.followY += (pos.y - this.followY) * blend(rig.chase.positionRate);
+    this.followY += (pos.y - this.followY) * blend(this.settings.chase.positionRate);
     const fast = Math.min(1, this.speed / 22);
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.pivot.set(pos.x, Math.max(this.followY + 1.57, pos.y + 1.47), pos.z);
@@ -88,26 +92,28 @@ export class VehicleCamera {
 
     } else {
       const back = this.chaseDistance + fast * 1.65;
-      this.ray.direction.set(-s * back, rig.chase.height - 1.57 + fast * .3, -c * back);
+      this.ray.direction.set(-s * back, this.settings.chase.height - 1.57 + fast * .3, -c * back);
       desired = this.ray.direction.length();
       this.ray.direction.scaleInPlace(1 / desired);
 
     }
     const orbit = this.mode === "orbit";
-    this.lookAhead += ((orbit ? 0 : rig.chase.lookAhead + fast * 1.1) - this.lookAhead) * blend(16);
+    this.lookAhead += ((orbit ? 0 : this.settings.chase.lookAhead + fast * 1.1) - this.lookAhead) * blend(16);
     this.aimHeight += ((orbit ? 1.57 : 1.03) - this.aimHeight) * blend(16);
     this.target.set(pos.x + s * this.lookAhead, this.followY + this.aimHeight, pos.z + c * this.lookAhead);
     this.ray.origin.copyFrom(this.pivot);
-    this.ray.length = desired + rig.clearance;
+    this.ray.length = desired + this.settings.clearance;
     const hit = camera.getScene().pickWithRay(this.ray, mesh => mesh.isEnabled() && !mesh.metadata?.driveable &&
       (mesh.checkCollisions || (this.ray.direction.y < 0 && walkSurface(mesh))));
-    const limit = hit?.hit ? Math.max(.01, hit.distance - rig.clearance) : desired;
-    this.radius = snap || limit < this.radius ? limit : this.radius + (limit - this.radius) * blend(rig.recovery);
+    const limit = hit?.hit ? Math.max(.01, hit.distance - this.settings.clearance) : desired;
+    this.radius = snap || limit < this.radius ? limit : this.radius + (limit - this.radius) * blend(this.settings.recovery);
     this.ray.direction.scaleToRef(this.radius, camera.position).addInPlace(this.pivot);
     camera.position.y = Math.max(.36, camera.position.y);
     camera.minZ = .08;
-    camera.fov += ((this.mode === "orbit" ? rig.orbit.fov : rig.chase.fov)*this.fovScale - camera.fov) * blend(12);
+    camera.fov += ((this.mode === "orbit" ? this.settings.orbit.fov : this.settings.chase.fov)*this.fovScale - camera.fov) * blend(12);
     camera.setTarget(this.target);
     this.initial = false;
   }
 }
+
+

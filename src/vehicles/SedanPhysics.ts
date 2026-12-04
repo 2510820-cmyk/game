@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsRaycastResult, type IRaycastQuery } from "@babylonjs/core/Physics/physicsRaycastResult";
 import { PHYSICS_STEP, type PhysicsWorld } from "../physics/PhysicsWorld";
-import { sedanConfig as config } from "./SedanConfig";
+import { sedanConfig } from "./SedanConfig";
 
 import { dashboardSpeed, type VehicleTelemetry } from "./VehicleTelemetry";
 
@@ -29,14 +29,14 @@ export interface SedanWheelState {
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const tau = 2 * Math.PI;
 
-const wheels = [
+const wheelMounts = (config: typeof sedanConfig) => [
   [-1, 1],
   [1, 1],
   [-1, -1],
   [1, -1],
 ].map(([side, axle]) => new Vector3(side * config.halfTrack, config.mountHeight, axle * config.halfWheelbase));
 
-function torqueAt(rpm: number) {
+function torqueAt(rpm: number, config: typeof sedanConfig) {
   for (let i = 1; i < config.engineTorque.length; i++) {
     const [highRpm, highTorque] = config.engineTorque[i];
     if (rpm > highRpm) continue;
@@ -53,7 +53,7 @@ export class SedanPhysics {
   /** Signed forward velocity and unsigned horizontal velocity, in m/s. */
   speed = 0;
   horizontalSpeed = 0;
-  rpm: number = config.idleRpm;
+  rpm: number = sedanConfig.idleRpm;
   gear: "D" | "N" | "R" = "N";
   gearNumber = 0;
   braking = true;
@@ -61,14 +61,14 @@ export class SedanPhysics {
   wheelAngle = 0;
   groundedWheels = 0;
   /** Ordered front-left, front-right, rear-left, rear-right. */
-  readonly wheels: readonly SedanWheelState[] = wheels.map(() => ({
-    height: config.tireRadius,
+  readonly wheels: readonly SedanWheelState[] = [0,1,2,3].map(() => ({
+    height: sedanConfig.tireRadius,
     steering: 0,
     rotation: 0,
     grounded: false,
     compression: 0, radiansPerSecond: 0,
   }));
-  readonly wheelHeights = new Float32Array(4).fill(config.tireRadius);
+  readonly wheelHeights = new Float32Array(4).fill(sedanConfig.tireRadius);
 
   private readonly chassis: ReturnType<PhysicsWorld["box"]>;
   private readonly query: IRaycastQuery;
@@ -88,7 +88,7 @@ export class SedanPhysics {
   private shiftRemaining = 0;
   private disposed = false;
   private readonly sample = { x:0,y:0,z:0,yaw:0, horizontalSpeed:0,forwardSpeed:0,kmh:0,
-    rpm:Number(config.idleRpm),gear:"N",shifting:false,throttle:0,brake:0,steer:0,load:0,slip:0,
+    rpm:Number(sedanConfig.idleRpm),gear:"N",shifting:false,throttle:0,brake:0,steer:0,load:0,slip:0,
     deceleration:0,brakeSaturation:0,grounded:0,impactSerial:0,impactImpulse:0,impactTarget:"other" as VehicleTelemetry["impactTarget"],wheels:this.wheels };
   get telemetry(): VehicleTelemetry { return this.sample; }
   private clock = 0;
@@ -98,10 +98,17 @@ export class SedanPhysics {
   private stepTarget: VehicleTelemetry["impactTarget"] = "other";
   private readonly collisionObserver;
 
-  constructor(private readonly world: PhysicsWorld, spawn: Vector3, yaw: number) {
-    const bodyPosition = new Vector3(spawn.x, spawn.y + config.chassisOffset, spawn.z);
+  private readonly mounts: Vector3[];
+  private readonly peakTorque:number;
+  constructor(private readonly world: PhysicsWorld, spawn: Vector3, yaw: number, private readonly config=sedanConfig) {
+    this.mounts=wheelMounts(config);
+    this.peakTorque=Math.max(...config.engineTorque.map(entry=>entry[1]));
+    this.sample.rpm=this.rpm=config.idleRpm;
+    this.wheelHeights.fill(config.tireRadius);
+    for(const wheel of this.wheels) wheel.height=config.tireRadius;
+    const bodyPosition = new Vector3(spawn.x, spawn.y + this.config.chassisOffset, spawn.z);
     this.chassis = world.box("sedan chassis", bodyPosition,
-      new Vector3(config.width, config.chassisHeight, config.length), config.mass, yaw);
+      new Vector3(this.config.width, this.config.chassisHeight, this.config.length), this.config.mass, yaw);
     this.chassis.shape.material = { friction: 0.34, restitution: 0.03 };
     this.chassis.body.setLinearDamping(0.025);
     this.chassis.body.setAngularDamping(0.52);
@@ -143,15 +150,15 @@ export class SedanPhysics {
   readonly beforeStep = () => {
     if (this.disposed) return;
     const chassisSpeed = Math.abs(this.speed);
-    const opposite = this.input.throttle * this.speed < 0 && chassisSpeed > config.brakeChangeDirectionSpeed;
+    const opposite = this.input.throttle * this.speed < 0 && chassisSpeed > this.config.brakeChangeDirectionSpeed;
     const brake = Math.max(this.input.brake, opposite ? Math.abs(this.input.throttle) : 0);
     this.braking = brake > 0.04;
     const accelerator = brake > 0 ? 0 : this.input.throttle;
-    const fade = clamp(chassisSpeed / config.steeringFadeSpeed, 0, 1);
-    const steerLimit = config.maximumSteeringAngle
-      + (config.highSpeedSteeringAngle - config.maximumSteeringAngle) * fade;
+    const fade = clamp(chassisSpeed / this.config.steeringFadeSpeed, 0, 1);
+    const steerLimit = this.config.maximumSteeringAngle
+      + (this.config.highSpeedSteeringAngle - this.config.maximumSteeringAngle) * fade;
     this.steering += (this.input.steering * steerLimit - this.steering)
-      * (1 - Math.exp(-config.steeringResponse * PHYSICS_STEP));
+      * (1 - Math.exp(-this.config.steeringResponse * PHYSICS_STEP));
     const driveForce = this.drivetrain(accelerator, chassisSpeed);
     this.sample.brake = brake;
     this.sample.throttle = this.input.throttle;
@@ -161,11 +168,11 @@ export class SedanPhysics {
     this.clock += PHYSICS_STEP;
     this.chassis.body.getAngularVelocityToRef(this.angularVelocity);
     this.groundedWheels = 0;
-    for (let i = 0; i < wheels.length; i++) this.applyWheel(i, driveForce, brake);
-    this.force.set(-this.velocity.x * this.horizontalSpeed * config.drag, 0,
-      -this.velocity.z * this.horizontalSpeed * config.drag);
+    for (let i = 0; i < this.mounts.length; i++) this.applyWheel(i, driveForce, brake);
+    this.force.set(-this.velocity.x * this.horizontalSpeed * this.config.drag, 0,
+      -this.velocity.z * this.horizontalSpeed * this.config.drag);
     this.chassis.body.applyForce(this.force, this.chassis.node.position);
-    this.wheelAngle = (this.wheelAngle + this.speed / config.tireRadius * PHYSICS_STEP) % tau;
+    this.wheelAngle = (this.wheelAngle + this.speed / this.config.tireRadius * PHYSICS_STEP) % tau;
   };
 
   /** Updates the visual-only anchor after Havok synchronizes its dynamic chassis. */
@@ -183,7 +190,7 @@ export class SedanPhysics {
     Vector3.TransformNormalToRef(Vector3.LeftHandedForwardReadOnly, transform, this.forward).normalize();
     Vector3.TransformNormalToRef(Vector3.RightReadOnly, transform, this.right).normalize();
     Vector3.TransformNormalToRef(Vector3.UpReadOnly, transform, this.up).normalize();
-    this.up.scaleToRef(config.chassisOffset, this.root.position);
+    this.up.scaleToRef(this.config.chassisOffset, this.root.position);
     node.position.subtractToRef(this.root.position, this.root.position);
     this.root.rotationQuaternion!.copyFrom(node.rotationQuaternion!);
     this.root.computeWorldMatrix(true);
@@ -202,7 +209,7 @@ export class SedanPhysics {
 
   private drivetrain(accelerator: number, speed: number) {
     const pedal = Math.abs(accelerator);
-    const nextGear = this.speed < -0.32 || (accelerator < 0 && speed < config.brakeChangeDirectionSpeed)
+    const nextGear = this.speed < -0.32 || (accelerator < 0 && speed < this.config.brakeChangeDirectionSpeed)
       ? "R" : this.speed > 0.32 || accelerator > 0 ? "D" : "N";
     if (nextGear !== this.gear) {
       this.gear = nextGear;
@@ -210,53 +217,53 @@ export class SedanPhysics {
       this.shiftRemaining = 0;
     }
 
-    const wheelRpm = speed * 60 / (tau * config.tireRadius);
+    const wheelRpm = speed * 60 / (tau * this.config.tireRadius);
     this.shiftRemaining = Math.max(0, this.shiftRemaining - PHYSICS_STEP);
     if (this.gear === "D" && this.shiftRemaining === 0) {
-      const gearedRpm = wheelRpm * config.finalDrive * config.gears[this.gearNumber - 1];
-      if (gearedRpm > 2750 + 1800 * pedal && this.gearNumber < config.gears.length) {
+      const gearedRpm = wheelRpm * this.config.finalDrive * this.config.gears[this.gearNumber - 1];
+      if (gearedRpm > 2750 + 1800 * pedal && this.gearNumber < this.config.gears.length) {
         this.gearNumber++;
-        this.shiftRemaining = config.shiftDuration;
+        this.shiftRemaining = this.config.shiftDuration;
       } else if (gearedRpm < 1370 + 600 * pedal && this.gearNumber > 1) {
         this.gearNumber--;
-        this.shiftRemaining = config.shiftDuration;
+        this.shiftRemaining = this.config.shiftDuration;
       }
     }
 
-    const ratio = this.gear === "R" ? config.reverseGear : this.gear === "D" ? config.gears[this.gearNumber - 1] : 0;
-    const gearedRpm = wheelRpm * config.finalDrive * ratio;
-    const freeRpm = config.idleRpm + pedal * 1400;
-    const targetRpm = clamp(Math.max(gearedRpm, freeRpm), config.idleRpm, config.redlineRpm);
+    const ratio = this.gear === "R" ? this.config.reverseGear : this.gear === "D" ? this.config.gears[this.gearNumber - 1] : 0;
+    const gearedRpm = wheelRpm * this.config.finalDrive * ratio;
+    const freeRpm = this.config.idleRpm + pedal * 1400;
+    const targetRpm = clamp(Math.max(gearedRpm, freeRpm), this.config.idleRpm, this.config.redlineRpm);
     this.rpm += (targetRpm - this.rpm) * (1 - Math.exp(-12 * PHYSICS_STEP));
-    const maxSpeed = accelerator < 0 ? config.reverseSpeedLimit : config.forwardSpeedLimit;
+    const maxSpeed = accelerator < 0 ? this.config.reverseSpeedLimit : this.config.forwardSpeedLimit;
     const speedFade = clamp((maxSpeed - speed) / (accelerator < 0 ? 1.7 : 3.4), 0, 1);
-    const rpmFade = clamp((config.redlineRpm - this.rpm) / 450, 0, 1);
-    const shiftBlend = Math.max(0.20, 1 - this.shiftRemaining / config.shiftDuration);
-    this.sample.load = pedal * torqueAt(this.rpm) / 244 * speedFade * rpmFade * shiftBlend;
-    return accelerator * torqueAt(this.rpm) * ratio * config.finalDrive * config.driveEfficiency
-      * speedFade * rpmFade * shiftBlend / config.tireRadius;
+    const rpmFade = clamp((this.config.redlineRpm - this.rpm) / 450, 0, 1);
+    const shiftBlend = Math.max(0.20, 1 - this.shiftRemaining / this.config.shiftDuration);
+    this.sample.load = pedal * torqueAt(this.rpm,this.config) / this.peakTorque * speedFade * rpmFade * shiftBlend;
+    return accelerator * torqueAt(this.rpm,this.config) * ratio * this.config.finalDrive * this.config.driveEfficiency
+      * speedFade * rpmFade * shiftBlend / this.config.tireRadius;
   }
 
   private applyWheel(index: number, driveForce: number, brake: number) {
     const { body, node } = this.chassis;
-    const point = wheels[index];
+    const point = this.mounts[index];
     const state = this.wheels[index];
     const front = index < 2;
     const turn = Math.tan(this.steering);
-    const wheelbase = config.halfWheelbase * 2;
+    const wheelbase = this.config.halfWheelbase * 2;
     state.steering = front ? Math.atan(wheelbase * turn / (wheelbase - point.x * turn)) : 0;
     const mount = Vector3.TransformCoordinatesToRef(point, node.getWorldMatrix(), this.mount);
-    const reach = config.tireRadius + config.springLength + config.springDroop;
+    const reach = this.config.tireRadius + this.config.springLength + this.config.springDroop;
     this.up.scaleToRef(-reach, this.rayEnd).addInPlace(mount);
     this.world.engine.raycastToRef(mount, this.rayEnd, this.ray, this.query);
     const normal = this.ray.hitNormalWorld;
     state.grounded = this.ray.hasHit && normal.y > 0.36 && Vector3.Dot(normal, this.up) > 0.38;
     const travel = state.grounded
-      ? clamp(this.ray.hitDistance - config.tireRadius, 0.04, config.springLength + config.springDroop)
-      : config.springLength + config.springDroop;
-    state.height = config.chassisOffset + config.mountHeight - travel;
+      ? clamp(this.ray.hitDistance - this.config.tireRadius, 0.04, this.config.springLength + this.config.springDroop)
+      : this.config.springLength + this.config.springDroop;
+    state.height = this.config.chassisOffset + this.config.mountHeight - travel;
     this.wheelHeights[index] = state.height;
-    state.compression = Math.max(0, config.springLength - travel);
+    state.compression = Math.max(0, this.config.springLength - travel);
     state.radiansPerSecond = 0;
     if (!state.grounded) return;
     this.groundedWheels++;
@@ -264,7 +271,7 @@ export class SedanPhysics {
     mount.subtractToRef(node.position, this.lever);
     Vector3.CrossToRef(this.angularVelocity, this.lever, this.wheelVelocity).addInPlace(this.velocity);
     const rate = Vector3.Dot(this.wheelVelocity, this.up);
-    const support = clamp(state.compression * config.springRate - rate * config.damperRate, 0, config.springForceLimit);
+    const support = clamp(state.compression * this.config.springRate - rate * this.config.damperRate, 0, this.config.springForceLimit);
     if (support < 1) return;
     this.up.scaleToRef(support, this.force);
     body.applyForce(this.force, mount);
@@ -279,14 +286,14 @@ export class SedanPhysics {
     Vector3.CrossToRef(this.angularVelocity, this.lever, this.wheelVelocity).addInPlace(this.velocity);
     const long = Vector3.Dot(this.wheelVelocity, this.tireForward);
     const lateral = Vector3.Dot(this.wheelVelocity, this.tireRight);
-    state.radiansPerSecond = long / config.tireRadius;
+    state.radiansPerSecond = long / this.config.tireRadius;
     this.sample.slip = Math.max(this.sample.slip, clamp(Math.abs(lateral) / Math.max(3, Math.abs(long)), 0, 1));
-    const brakeLimit = brake * config.brakeForce * (front ? 0.31 : 0.19);
+    const brakeLimit = brake * this.config.brakeForce * (front ? 0.31 : 0.19);
     const traction = driveForce * (front ? 0.30 : 0.20)
-      - clamp(long * config.mass * 0.25 / PHYSICS_STEP, -brakeLimit, brakeLimit)
-      - config.rollingResistance * support * clamp(long / 0.80, -1, 1);
-    const cornering = -lateral * config.lateralStiffness;
-    const grip = Math.min(1, config.tireGrip * support / Math.max(1, Math.hypot(traction, cornering)));
+      - clamp(long * this.config.mass * 0.25 / PHYSICS_STEP, -brakeLimit, brakeLimit)
+      - this.config.rollingResistance * support * clamp(long / 0.80, -1, 1);
+    const cornering = -lateral * this.config.lateralStiffness;
+    const grip = Math.min(1, this.config.tireGrip * support / Math.max(1, Math.hypot(traction, cornering)));
     // Wheel roll follows the contact patch. This is a force-budget estimate, not measured wheel lock.
     if (brake > 0) {
       const longitudinalShare = Math.abs(traction) / Math.max(1, Math.hypot(traction, cornering));
@@ -295,7 +302,7 @@ export class SedanPhysics {
     this.tireForward.scaleToRef(traction * grip, this.force);
     this.tireRight.scaleAndAddToRef(cornering * grip, this.force);
     body.applyForce(this.force, hitPoint);
-    state.rotation = (state.rotation + long / config.tireRadius * PHYSICS_STEP) % tau;
+    state.rotation = (state.rotation + long / this.config.tireRadius * PHYSICS_STEP) % tau;
   }
 
   dispose() {

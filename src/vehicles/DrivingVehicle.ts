@@ -1,3 +1,4 @@
+import { touringSedan, type VehicleDefinition } from "./VehicleDefinition";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -11,21 +12,21 @@ export const pickup = { position: new Vector3(-33.758, .018, -25.886), yaw: 1.21
 const trial = { position: new Vector3(7.13, .012, 11.96), yaw: Math.atan2(-5.57, -2.13) };
 
 export class DrivingVehicle {
-  readonly id = "gangnam/player-sedan";
-  readonly asset = "assets/models/driving-sedan.glb";
+  get id(){return this.definition.id;}
   private readonly shadow;
   private readonly walkHull;
   private readonly previous = new Vector3();
   private readonly previousRotation = Quaternion.Identity();
 
-  static async create(world: PhysicsWorld, shadows: ShadowGenerator, testDrive: boolean) {
+  static async create(world: PhysicsWorld, shadows: ShadowGenerator, testDrive: boolean, definition: VehicleDefinition=touringSedan, mobile=false) {
     const pose = testDrive ? trial : pickup;
-    const car = new SedanPhysics(world, pose.position, pose.yaw);
+    const car = new SedanPhysics(world, pose.position, pose.yaw,definition.physics);
     const view = new TransformNode("sedan interpolated pose", world.scene);
     view.rotationQuaternion = Quaternion.Identity();
     try {
-      const visual = await SedanVisual.load(world.scene, view);
-      return new DrivingVehicle(world, car, visual, shadows, view);
+      const p=definition.physics;
+      const visual = await SedanVisual.load(world.scene, view,{frontAxleZ:p.halfWheelbase,rearAxleZ:-p.halfWheelbase,trackHalfWidth:p.halfTrack,tireRadius:p.tireRadius},definition.models[mobile?"mobile":"high"],definition.finish);
+      return new DrivingVehicle(world, car, visual, shadows, view,definition);
     } catch (cause) {
       car.dispose(); view.dispose();
       throw new Error("시운전 차량을 불러오지 못했습니다. 연결을 확인하고 다시 시작하세요.", { cause });
@@ -33,10 +34,10 @@ export class DrivingVehicle {
   }
 
   private constructor(readonly world: PhysicsWorld, readonly car: SedanPhysics, private readonly visual: SedanVisual,
-    private readonly shadows: ShadowGenerator, readonly view: TransformNode) {
+    private readonly shadows: ShadowGenerator, readonly view: TransformNode, readonly definition:VehicleDefinition) {
     for (const mesh of visual.meshes) shadows.addShadowCaster(mesh, false);
-    this.shadow = contactShadow(world.scene, "sedan tire contact", 2.35, 4.72);
-    this.walkHull = CreateBox("sedan walking collision", {width:1.87,height:1.32,depth:4.65},world.scene);
+    this.shadow = contactShadow(world.scene, "sedan tire contact", definition.physics.width+.47, definition.physics.length+.07);
+    this.walkHull = CreateBox("sedan walking collision", {width:definition.physics.width-.01,height:definition.hullHeight,depth:definition.physics.length},world.scene);
     this.walkHull.isVisible = false;
     this.walkHull.metadata = { driveable: true };
     this.walkHull.checkCollisions = true;
@@ -63,6 +64,7 @@ export class DrivingVehicle {
     this.view.computeWorldMatrix(true);
     this.visual.updateWheels(this.car.wheels);
     const p = this.view.position;
+    this.visual.updateReflection(p.x, p.z);
     this.shadow.mesh.position.set(p.x, .023, p.z);
     this.shadow.mesh.rotation.y = this.view.rotationQuaternion!.toEulerAngles().y;
     this.shadow.mesh.setEnabled(this.car.groundedWheels > 0);

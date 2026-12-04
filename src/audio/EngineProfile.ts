@@ -5,6 +5,8 @@ export type Clip = Layer | "start" | "stop";
 export interface EngineProfile {
   directory: string;
   cylinders: number;
+  /** Optional electric motor tone order per shaft revolution. */
+  motorOrder?: number;
   layers: readonly { name: Layer; referenceRpm: number }[];
 }
 
@@ -43,7 +45,7 @@ export class EngineMix {
   recordingLevel = 0;
 
   update(t: VehicleTelemetry, profile: EngineProfile) {
-    this.firingHz = t.rpm * profile.cylinders / 120;
+    this.firingHz = t.rpm * (profile.motorOrder ?? profile.cylinders / 2) / 60;
     const pedal = t.brake > 0 ? 0 : Math.abs(t.throttle);
     const delivered = clamp(.85 * t.load + .15 * pedal);
     // The torque interruption changes timbre. The drivetrain itself supplies the RPM drop.

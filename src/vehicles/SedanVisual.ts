@@ -1,3 +1,6 @@
+import { districtReflectionAt } from "../rendering/DistrictReflections";
+import { applyFinish } from "./AutomotiveFinish";
+import type { VehicleDefinition } from "./VehicleDefinition";
 import "@babylonjs/loaders/glTF";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
@@ -30,6 +33,8 @@ interface WheelNodes {
 export class SedanVisual {
   readonly meshes: AbstractMesh[];
 
+  private interior?: AssetContainer;
+  private paint?: ReturnType<typeof applyFinish>;
   private constructor(
     private readonly source: AssetContainer,
     private readonly modelRoot: TransformNode,
@@ -46,8 +51,8 @@ export class SedanVisual {
     }
   }
 
-  static async load(scene: Scene, anchor: TransformNode, dimensions: SedanRigDimensions = {}) {
-    const file = `${import.meta.env.BASE_URL}assets/models/driving-sedan.glb`;
+  static async load(scene: Scene, anchor: TransformNode, dimensions: SedanRigDimensions = {}, model: {exterior:string;interior?:string}={exterior:"assets/models/driving-sedan.glb"}, finish?:VehicleDefinition["finish"]) {
+    const file = `${import.meta.env.BASE_URL}${model.exterior}`;
     const result = await LoadAssetContainerAsync(file, scene);
     try {
       if (scene.isDisposed || anchor.isDisposed()) throw new Error("The sedan was disposed while loading.");
@@ -75,11 +80,23 @@ export class SedanVisual {
       root.computeWorldMatrix(true);
 
       // Babylon mirrors glTF's X axis to render it in the map's left-handed frame.
-      return new SedanVisual(result, root, wheels, handwheel, scene.useRightHandedSystem ? 1 : -1, tireRadius);
+      const view=new SedanVisual(result, root, wheels, handwheel, scene.useRightHandedSystem ? 1 : -1, tireRadius);
+      if (finish) view.paint = applyFinish(result, finish);
+      if(model.interior){
+        const interior=await LoadAssetContainerAsync(import.meta.env.BASE_URL+model.interior,scene);
+        view.interior=interior;
+        const cabin=interior.createRootMesh(); interior.addAllToScene(); cabin.parent=anchor;
+        for(const m of cabin.getChildMeshes()){m.isPickable=false; m.receiveShadows=true;view.meshes.push(m);}
+      }
+      return view;
     } catch (error) {
       result.dispose();
       throw error;
     }
+  }
+
+  updateReflection(x: number, z: number) {
+    if (this.paint) this.paint.reflectionTexture = districtReflectionAt(this.source.scene, x, z);
   }
 
   /** Heights are relative to the visual anchor, ordered front-left through rear-right. */
@@ -107,6 +124,7 @@ export class SedanVisual {
 
   dispose() {
     this.modelRoot.parent = null;
+    this.interior?.dispose();
     this.source.dispose();
   }
 }

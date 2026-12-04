@@ -1,3 +1,4 @@
+import { vehicleDefinition } from "../vehicles/VehicleDefinition";
 import { DistrictAcoustics } from "../audio/DistrictAcoustics";
 import { bindAudioSettings } from "../audio/AudioSettings";
 import { RoadSurface } from "../audio/RoadSound";
@@ -60,7 +61,8 @@ export class Game {
   private input?: ExploreInput;
   private driveTouch?: DriveTouch;
   private skyline?: Awaited<ReturnType<typeof loadSkyline>>;
-  private readonly audio = new GameAudio();
+  private readonly definition = vehicleDefinition(new URLSearchParams(location.search).get("vehicle"));
+  private readonly audio = new GameAudio(this.definition.audio);
   private map?: DistrictMap;
   private readonly dash = new Dashboard();
   private playing = false;
@@ -123,7 +125,7 @@ export class Game {
       if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
     });
     const { DrivingVehicle } = await import("../vehicles/DrivingVehicle");
-    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving);
+    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,prefs.tier==="mobile");
     const vehicle = this.vehicle;
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
     const world = this.world;

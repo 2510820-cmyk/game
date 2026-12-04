@@ -1,3 +1,4 @@
+import {touringSedan} from "../vehicles/VehicleDefinition";
 import { Ray } from "@babylonjs/core/Culling/ray";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { PhysicsShapeCapsule } from "@babylonjs/core/Physics/v2/physicsShape";
@@ -10,11 +11,10 @@ import type { WorldBounds } from "../world/types";
 import { walkSurface } from "./PlayerMovement";
 
 export type PlayerState = "OnFoot" | "EnteringVehicle" | "Driving" | "ExitingVehicle";
-const exits = [[-1.68, -.14], [1.68, -.14], [-1.68, -.9], [1.68, -.9], [0, -3.05]];
 const interactionRange = 2.3;
 
 export class VehicleInteraction {
-  readonly camera = new VehicleCamera();
+  readonly camera: VehicleCamera;
   state: PlayerState;
   hint = "";
   private notice = "";
@@ -30,12 +30,14 @@ export class VehicleInteraction {
   private readonly result = new ProximityCastResult();
   private readonly other = new ProximityCastResult();
 
-  constructor(readonly vehicle: Pick<DrivingVehicle, "world" | "car">, private readonly explorer: ExploreCamera,
+  constructor(readonly vehicle: Pick<DrivingVehicle, "world" | "car"> & Partial<Pick<DrivingVehicle,"definition">>, private readonly explorer: ExploreCamera,
     private readonly chunks: Pick<ChunkManager, "readyAt">, private readonly bounds: WorldBounds, testDrive: boolean) {
+    this.camera=new VehicleCamera(this.definition.camera);
     this.state = testDrive ? "Driving" : "OnFoot";
     this.capsule = new PhysicsShapeCapsule(new Vector3(0,.39,0),new Vector3(0,1.38,0),.34,vehicle.world.scene);
     this.query = {shape:this.capsule, position:this.point, rotation:Quaternion.Identity(),maxDistance:0.012,shouldHitTriggers:false};
   }
+  private get definition(){return this.vehicle.definition ?? touringSedan;}
   get seated() { return this.state === "Driving" || this.state === "ExitingVehicle"; }
 
   private toWorld(x: number,y: number,z: number,out: Vector3) {
@@ -52,18 +54,19 @@ export class VehicleInteraction {
   canEnter() {
     const car = this.vehicle.car, player = this.explorer.player;
     if (this.explorer.flying || !player.grounded || car.horizontalSpeed > 1/3.6 || car.groundedWheels < 3) return false;
-    this.toWorld(-1.10,.85,-.14,this.door);
+    this.toWorld(...this.definition.door,this.door);
     this.point.copyFrom(player.position); this.point.y += .85;
     if (Vector3.DistanceSquared(this.point,this.door)>interactionRange**2) return false;
     // A player on the passenger side cannot reach through the body.
-    this.toWorld(-.9,.85,-.14,this.local);
+    const [x, y, z] = this.definition.door;
+    this.toWorld(x - Math.sign(x) * .2, y, z, this.local);
     const side = (this.point.x-this.local.x)*(this.door.x-this.local.x)+(this.point.z-this.local.z)*(this.door.z-this.local.z);
     return side>0 && !this.blocked(this.point,this.door);
   }
 
   private safeExit() {
     const scene = this.vehicle.world.scene, b = this.bounds;
-    for (const [x,z] of exits) {
+    for (const [x,z] of this.definition.exits) {
       this.toWorld(x,0,z,this.point);
       if (this.point.x < b.minX+2 || this.point.x > b.maxX-2 || this.point.z<b.minZ+2 || this.point.z>b.maxZ-2 ||
         !this.chunks.readyAt(this.point.x,this.point.z)) continue;
@@ -122,7 +125,7 @@ export class VehicleInteraction {
         }
       }
     }
-    if(this.seated) this.toWorld(-.38,.32,-.12,this.explorer.player.position);
+    if (this.seated) this.toWorld(...this.definition.seat, this.explorer.player.position);
     this.hint = performance.now()<this.noticeUntil ? this.notice :
       this.state==="OnFoot" && this.canEnter() ? "차량 탑승" : this.state==="Driving" ? "차량 하차" : "";
   }

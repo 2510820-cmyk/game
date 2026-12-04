@@ -36,4 +36,4 @@ export const sedanConfig = {
   driveEfficiency: 0.87,
   forwardSpeedLimit: 25,
   reverseSpeedLimit: 6.8,
-} as const;
+};
