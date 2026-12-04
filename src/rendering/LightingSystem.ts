@@ -73,7 +73,7 @@ void main() {
   gl_FragColor = vec4(sky, 1.);
 }`;
 
-export function configureLighting(scene: Scene, quality: GraphicsPreset, softwareRenderer: boolean) {
+export function configureLighting(scene: Scene, quality: GraphicsPreset, softwareRenderer: boolean, westApproach = false) {
   const softwareShadowLimit = quality.tier === "high" ? 768 : 512;
   const shadowMapSize = softwareRenderer ? Math.min(quality.shadowMapSize, softwareShadowLimit) : quality.shadowMapSize;
   scene.clearColor = new Color4(0.77, 0.86, 0.92, 1);
@@ -135,7 +135,7 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
   scene.environmentTexture = lightingEnvironment;
   scene.environmentIntensity = 0.88;
 
-  configureDistrictReflections(scene, quality);
+  configureDistrictReflections(scene, quality, westApproach);
   const nightLights = new NightLights(scene);
   let headlamps: SpotLight | undefined;
   function mountHeadlamps(rig: TransformNode) {

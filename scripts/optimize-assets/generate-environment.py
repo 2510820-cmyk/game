@@ -49,11 +49,11 @@ def ray_crossings(corners, dx, dz, origin):
             yield distance, along, (sx, sz)
 
 
-def skyline_columns(width, origin):
+def skyline_columns(width, origin, heading_offset=0):
     entries = list(buildings())
     columns = []
     for j in range(width):
-        theta = (j + .5) * 2 * pi / width
+        theta = (j + .5) * 2 * pi / width + heading_offset
         dx, dz = cos(theta), sin(theta)
         hits = []
         for entry in entries:
@@ -74,13 +74,22 @@ def skyline_columns(width, origin):
     return columns
 
 
-def reflected_color(base, altitude, column):
+def reflected_color(base, altitude, column, eye_height, street):
     for distance, height, facade, sun, rhythm in column:
-        hit_height = VIEW_HEIGHT + distance * altitude
+        hit_height = eye_height + distance * altitude
         if not 0 <= hit_height <= height:
             continue
         floor_edge = hit_height / 3.6 - floor(hit_height / 3.6)
         mullion = .095 if rhythm < .11 or floor_edge < .12 else 0
+        if street:
+            # Glazing sees sky above the cornice; soffits and recessed storefronts
+            # interrupt the vertical streaks at driver height.
+            if hit_height < 4.8:
+                facade = (.10, .15, .17) if rhythm > .15 else (.42, .39, .34)
+                if 3.6 < hit_height < 4.05:
+                    facade = (.54, .34, .19)
+            elif rhythm > .13 and floor_edge > .2:
+                facade = tuple(.37*c + .34*s for c,s in zip(facade,base))
         haze = min(.46, distance / 400)
         return tuple((c * (.56 + .54 * sun) + mullion) * (1 - haze) + b * haze
                      for c, b in zip(facade, base))
@@ -94,7 +103,8 @@ def rgbe(rgb):
     return tuple(min(255, int(channel * gain)) for channel in rgb) + (exponent + 128,)
 
 
-def write_hdr(path, width, height, columns=None):
+def write_hdr(path, width, height, columns=None, street=False):
+    heading_offset = -pi if street else 0
     with path.open("wb") as out:
         out.write(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n".encode())
         for i in range(height):
@@ -103,10 +113,10 @@ def write_hdr(path, width, height, columns=None):
             radius = sin(phi)
             pixels = []
             for j in range(width):
-                theta = (j + .5) * 2 * pi / width
+                theta = (j + .5) * 2 * pi / width + heading_offset
                 current = sky(cos(theta) * radius, rise, sin(theta) * radius)
                 if columns is not None:
-                    current = reflected_color(current, rise / max(radius, 1e-5), columns[j])
+                    current = reflected_color(current, rise / max(radius, 1e-5), columns[j], 1.5 if street else VIEW_HEIGHT, street)
                 pixels.append(rgbe(current))
             out.write(bytes((2, 2, width >> 8, width & 255)))
             for channel in zip(*pixels):
@@ -118,3 +128,6 @@ def write_hdr(path, width, height, columns=None):
 write_hdr(OUTPUT / "gangnam-afternoon.hdr", 256, 128)
 for suffix, origin in (("", (0, 0)), ("-west", (-89, -28)), ("-east", (72, 27))):
     write_hdr(OUTPUT / f"gangnam-reflections{suffix}.hdr", 512, 256, skyline_columns(512, origin))
+
+# Babylon equirectangular zero longitude (+X) is halfway across the image.
+write_hdr(OUTPUT / 'seocho-driver.hdr', 512, 256, skyline_columns(512, (-93,-43), -pi), street=True)

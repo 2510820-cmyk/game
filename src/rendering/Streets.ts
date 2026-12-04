@@ -547,6 +547,7 @@ function populateStreets(
         const bed = axis([x,z],east)
         if (roadStrip(bed,-2.3,2.3,-.8,.8).every(p=>!roadIsCovered(p,context) && !closeToBuilding(p))) {
           props.plazaPlanter(x,z,angle,4.4)
+          props.supportTree(x,z,angle)
         }
         placed.push([x,z])
       }

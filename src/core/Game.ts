@@ -124,7 +124,7 @@ export class Game {
 
     this.explorer = new ExploreCamera(scene, manifest);
     const explorer = this.explorer;
-    const lighting = configureLighting(scene, quality, softwareRenderer);
+    const lighting = configureLighting(scene, quality, softwareRenderer, westApproach);
     const { shadows } = lighting;
     this.graphics=new LiveGraphics(engine,scene,explorer.camera,shadows,softwareRenderer);
     const skyline = loadSkyline(scene, quality.skylineRadius, this.events.signal).then(view => {

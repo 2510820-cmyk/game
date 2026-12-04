@@ -88,6 +88,17 @@ export class StreetProps {
     }
   }
 
+  supportTree(x: number, z: number, angle: number) {
+    const local = frame(x, z, angle)
+    // Three timber braces sit entirely within the planting bed.
+    for (let i = 0; i < 3; i++) {
+      const theta = i * fullTurn / 3
+      const u = Math.cos(theta), v = Math.sin(theta)
+      this.batch.addPipe(this.mat.wood, local(.7*u,.22,.7*v), local(.13*u,1.67,.13*v), .085)
+    }
+    this.batch.addPipe(this.mat.iron, local(0,1.53,0), local(0,1.62,0), .36)
+  }
+
   lamp(x: number, z: number, angle: number, double = false) {
     const local = frame(x, z, angle)
     const mat = this.mat

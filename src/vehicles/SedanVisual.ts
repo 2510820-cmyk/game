@@ -55,6 +55,7 @@ export class SedanVisual {
   }
 
   private probe?: ReflectionProbe;
+  private glazing?: PBRMaterial;
   private interior?: AssetContainer;
   private paint?: ReturnType<typeof applyFinish>;
   private constructor(
@@ -105,13 +106,14 @@ export class SedanVisual {
       const view=new SedanVisual(result, root, wheels, handwheel, scene.useRightHandedSystem ? 1 : -1, tireRadius);
       if (finish) view.paint = applyFinish(result, finish);
       attachMirrors(view.meshes, root);
+      const glass = result.materials.find(m => m.name === "Clear laminated glazing");
+      if (glass instanceof PBRMaterial) view.glazing = glass;
       if (view.paint && graphicsFor(scene).tier === "ultra") {
         const probe = view.probe = new ReflectionProbe("touring surroundings",128,scene,true,true,true);
         probe.refreshRate = 24;
         probe.cubeTexture.renderListPredicate = mesh => mesh.layerMask !== 0 && mesh.isVisible && !mesh.isDescendantOf(root);
         view.paint.reflectionTexture = probe.cubeTexture;
-        const glass = result.materials.find(m => m.name === "Clear laminated glazing");
-        if (glass instanceof PBRMaterial) glass.reflectionTexture = probe.cubeTexture;
+        if (view.glazing) view.glazing.reflectionTexture = probe.cubeTexture;
       }
       if(model.interior){
         const interior=await LoadAssetContainerAsync(import.meta.env.BASE_URL+model.interior,scene);
@@ -128,7 +130,11 @@ export class SedanVisual {
 
   updateReflection(x: number, z: number) {
     if (this.probe) this.probe.position.set(x,1.45 + this.modelRoot.getAbsolutePosition().y,z);
-    else if (this.paint) this.paint.reflectionTexture = districtReflectionAt(this.source.scene, x, z);
+    else if (this.paint) {
+      const capture = districtReflectionAt(this.source.scene, x, z);
+      this.paint.reflectionTexture = capture;
+      if (this.glazing) this.glazing.reflectionTexture = capture;
+    }
   }
 
   /** Heights are relative to the visual anchor, ordered front-left through rear-right. */

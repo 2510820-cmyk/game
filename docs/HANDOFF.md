@@ -277,3 +277,5 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 
 ### 2.5.4-V 서쪽 진입로
 비교 기준 커밋 fba91f0에서 route=seocho로 시작한다. 참고 이미지와 평가 항목은 docs/visual/phase-2-5-4-v/REFERENCES.md에 기록했다. 기존 inherited-mobile 캡처는 시작 위치가 다르다.
+
+서초대로 시범판 검증 순서. 원본 fba91f0에는 배경 차량의 충돌체가 정지 차량을 미는 오류가 있다. 그래픽 성능 비교 시 fba91f0에 82d71f2의 두 실행 파일만 적용한 대조군을 동일 경로와 해상도에서 측정한다. 원본의 실패 기록은 별도 보존한다.

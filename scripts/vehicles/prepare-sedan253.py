@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import sys
 import bpy
+import bmesh
 from mathutils import Matrix, Vector
 
 src, atlas, tier = sys.argv[sys.argv.index('--') + 1:]
@@ -100,6 +101,29 @@ bpy.context.view_layer.objects.active=parts[0]
 bpy.ops.object.join()
 body=bpy.context.object
 body.name='Touring coachwork'
+if tier == 'mobile':
+    # Keep real bonnet, roof and boot silhouettes at shadow-map resolution.
+    hull = bmesh.new()
+    for vertex in body.data.vertices:
+        hull.verts.new(vertex.co)
+    bmesh.ops.convex_hull(hull, input=list(hull.verts))
+    unused = [v for v in hull.verts if not v.link_faces]
+    bmesh.ops.delete(hull, geom=unused, context='VERTS')
+    hull.normal_update()
+    shadow_mesh = bpy.data.meshes.new('Tablet shadow envelope')
+    hull.to_mesh(shadow_mesh)
+    hull.free()
+    caster = bpy.data.objects.new('vehicle_shadow_hull', shadow_mesh)
+    caster.data.materials.append(trim)
+    scene.collection.objects.link(caster)
+    decimator = caster.modifiers.new('Shadow pixel budget', 'DECIMATE')
+    shadow_mesh.calc_loop_triangles()
+    decimator.ratio = min(1, 180 / max(1, len(shadow_mesh.loop_triangles)))
+    graph = bpy.context.evaluated_depsgraph_get()
+    simplified = bpy.data.meshes.new_from_object(caster.evaluated_get(graph), depsgraph=graph)
+    caster.modifiers.clear()
+    caster.data = simplified
+
 def pivot(name,pos,parent=None):
     o=bpy.data.objects.new(name,None)
     scene.collection.objects.link(o)

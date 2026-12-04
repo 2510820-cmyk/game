@@ -33,3 +33,5 @@ Poly Haven CC0 1.0. Dimitrios Savva의 [Rectangular Paving](https://polyhaven.co
 서초대로 건물 입면에 ambientCG의 Facade018A 및 Facade019A를 사용한다. 제작자는 ambientCG이며 라이선스는 CC0이다. 2K JPG 원본에서 색상과 OpenGL 노멀을 추출하고 AO·거칠기·금속성을 한 장에 합쳐 WebP 512/1024/2048로 저장했다. 제작 스크립트에 원본 URL과 SHA-256을 기록했다. 창호 재질은 제작된 PBR 견본이며 건물의 현장 촬영 자료는 별도로 관리한다. [Facade018A](https://ambientcg.com/view?id=Facade018A) · [Facade019A](https://ambientcg.com/view?id=Facade019A) · [라이선스](https://docs.ambientcg.com/license/)
 
 2.5.4-V 태블릿 세단은 기존 출처·라이선스의 동일 차체와 아틀라스를 사용한다. Blender 4.3.2 재생성 스크립트에서 큰 부품만 개별 단순화했다. 모바일 GLB는 107,281 → 60,150삼각형, 4,156,412 → 2,577,436바이트. 계기판, 바퀴 피벗, 광학 부품은 기존 토폴로지를 유지한다.
+
+서초 시범 구간의 seocho-driver.hdr는 기존 OSM 건물 외곽선과 높이를 운전자 눈높이 1.5m에서 투영해 구운 원본 반사 맵이다. 실제 촬영 HDR은 아니다. 원본 거리 데이터의 OSM 크레디트를 유지한다. 모바일 차체의 그림자 전용 저해상도 볼록 껍질도 동일 차량으로부터 생성한다.

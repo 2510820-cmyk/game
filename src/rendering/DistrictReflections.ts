@@ -4,6 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { GraphicsPreset } from "./GraphicsQuality";
 
 const center = { file: "gangnam-reflections", x: 0, z: 0 };
+const approach = { file: "seocho-driver", x: -93, z: -43 };
 const west = { file: "gangnam-reflections-west", x: -89, z: -28 };
 const east = { file: "gangnam-reflections-east", x: 72, z: 27 };
 
@@ -16,9 +17,10 @@ interface Region {
 
 const districts = new WeakMap<Scene, Region[]>();
 
-export function configureDistrictReflections(scene: Scene, quality: GraphicsPreset) {
-  const probes = quality.reflectionRegions === 1 ? [center]
-    : quality.reflectionRegions === 2 ? [west, east] : [center, west, east];
+export function configureDistrictReflections(scene: Scene, quality: GraphicsPreset, westApproach = false) {
+  const westProbe = westApproach ? approach : west;
+  const probes = quality.reflectionRegions === 1 ? [westApproach ? approach : center]
+    : quality.reflectionRegions === 2 ? [westProbe, east] : [center, westProbe, east];
   districts.set(scene, probes.map(probe => ({
     x: probe.x,
     z: probe.z,

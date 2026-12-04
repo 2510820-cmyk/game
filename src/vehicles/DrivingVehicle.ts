@@ -17,6 +17,7 @@ const seochoTrial = { position: new Vector3(-100,.018,-45.8), yaw: Math.atan2(.9
 export class DrivingVehicle {
   get id(){return this.definition.id;}
   private readonly shadow;
+  private readonly casters;
   private readonly walkHull;
   private readonly previous = new Vector3();
   private readonly previousRotation = Quaternion.Identity();
@@ -39,7 +40,10 @@ export class DrivingVehicle {
   private constructor(readonly world: PhysicsWorld, readonly car: SedanPhysics, private readonly visual: SedanVisual,
     private readonly shadows: ShadowGenerator, readonly view: TransformNode, readonly definition:VehicleDefinition) {
     visual.bindInstruments(definition.instruments);
-    for (const mesh of visual.meshes) shadows.addShadowCaster(mesh, false);
+    const envelope = visual.meshes.find(mesh => mesh.name === "vehicle_shadow_hull");
+    if (envelope) envelope.layerMask = 0;
+    this.casters = envelope ? [envelope] : visual.meshes;
+    for (const mesh of this.casters) shadows.addShadowCaster(mesh, false);
     this.shadow = contactShadow(world.scene, "sedan tire contact", definition.physics.width+.47, definition.physics.length+.07);
     this.walkHull = CreateBox("sedan walking collision", {width:definition.physics.width-.01,height:definition.hullHeight,depth:definition.physics.length},world.scene);
     this.walkHull.isVisible = false;
@@ -76,7 +80,7 @@ export class DrivingVehicle {
   }
 
   dispose() {
-    for (const mesh of this.visual.meshes) this.shadows.removeShadowCaster(mesh, false);
+    for (const mesh of this.casters) this.shadows.removeShadowCaster(mesh, false);
     this.shadow.dispose(); this.visual.dispose(); this.view.dispose(); this.car.dispose();
   }
 }

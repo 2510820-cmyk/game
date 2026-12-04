@@ -11,7 +11,17 @@ const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROM
 const report={quality,backend,browser:browser.version(),software:true,errors:[]}
 try {
  const mobile=quality==='mobile'
- const page=await browser.newPage({viewport:{width:900,height:504},hasTouch:mobile,isMobile:mobile})
+ const origin = new URL(address).origin
+ const site = 'https://gangnam-lighting-drive.glazeddeck64.chatgpt.site'
+ const page=await browser.newPage({viewport:{width:900,height:504},hasTouch:mobile,isMobile:mobile,
+   proxy:origin === site && process.env.HTTPS_PROXY ? {server:process.env.HTTPS_PROXY}:undefined})
+ if (process.env.LIGHTING_SITE_TOKEN) {
+   assert.equal(origin,site)
+   await page.route(u=>u.origin === site,async route=>{
+     const response=await route.fetch({headers:{...route.request().headers(),'OAI-Sites-Authorization':'Bearer '+process.env.LIGHTING_SITE_TOKEN},maxRedirects:0,timeout:120000})
+     try {await route.fulfill({response})} finally {await response.dispose()}
+   })
+ }
  page.setDefaultTimeout(150000)
  page.on('pageerror',error=>report.errors.push(error.message))
  await page.addInitScript(()=>{
@@ -33,7 +43,7 @@ try {
      calls=0;triangles=0;shadowCalls=0
      function frame(now){
        const ms=now-previous;previous=now
-       if(calls>0||!window.WebGL2RenderingContext||location.search.includes('backend=webgpu'))samples.push({ms,calls,triangles,...(location.search.includes("backend=webgpu")?{}:{shadowCalls})})
+       if(calls>0||!window.WebGL2RenderingContext||location.search.includes('backend=webgpu'))samples.push({ms,calls,triangles,speed:Number(document.querySelector("#viewport")?.dataset.carSpeed),...(location.search.includes("backend=webgpu")?{}:{shadowCalls})})
        calls=0;triangles=0;shadowCalls=0
        if(samples.length<48)requestAnimationFrame(frame)
        else resolve(samples.slice(6))
@@ -58,12 +68,21 @@ try {
  report.pose=await canvas.getAttribute('data-car-position')
  await canvas.screenshot({path:out+'/parked.jpg',quality:91,timeout:120000})
  report.stationary=await page.evaluate(()=>window.measureDrive())
- await page.keyboard.down('w')
- await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.carSpeed)>3)
+ const cdp = mobile ? await page.context().newCDPSession(page) : undefined
+ const pedal = page.locator('#drive-throttle')
+ if (cdp) {
+   const box = await pedal.boundingBox()
+   assert.ok(box)
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]})
+ } else await page.keyboard.down('w')
+ report.input = await canvas.evaluate(el=>({...el.dataset}))
  report.moving=await page.evaluate(()=>window.measureDrive())
- await page.keyboard.up('w')
+ report.accelerated=await canvas.evaluate(el=>({...el.dataset}))
+ if (cdp) await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ else await page.keyboard.up('w')
  await canvas.screenshot({path:out+'/approach.jpg',quality:91,timeout:120000})
  report.end=await canvas.evaluate(el=>({...el.dataset}))
+ assert.ok(Math.max(...report.moving.map(f=>f.speed))>3, 'west approach did not accelerate above 3 m/s')
  assert.deepEqual(report.errors,[])
 } finally {
  await writeFile(out+'/profile.json',JSON.stringify(report,null,2)+'\n')
