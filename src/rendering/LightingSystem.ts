@@ -179,6 +179,15 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
       headlamps.intensity = 65*dusk*dusk;
     }
     nightLights.update(dusk);
+    // Grade the luminance ranges independently so the sky and road markings retain their whites.
+    const curves = imaging.colorCurves;
+    if (curves) {
+      curves.shadowsHue = 217;
+      curves.shadowsDensity = 5 + 9*dusk;
+      curves.highlightsHue = 32;
+      curves.highlightsDensity = 4 + 15*warmth;
+      curves.globalSaturation = -3;
+    }
     imaging.exposure = 1.24 - .13*daylight;
     shadows.getShadowMap()?.resetRefreshCounter();
   }

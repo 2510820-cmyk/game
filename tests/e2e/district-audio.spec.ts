@@ -99,7 +99,14 @@ test("moves from the surveyed Seocho alley toward the boulevard across a chunk s
   await page.keyboard.up("Shift");
   // Two mapped carriageways occupy z=-10..-29 along this heading. Stop on the road
   // before measuring the settled classification and the resulting increase in level.
-  await expect.poll(async()=>(await position())[2],{timeout:65000,intervals:[100]}).toBeLessThan(-15);
+  // Release at the first published crossing in the page. A CDP round trip under
+  // GPU load could otherwise fly beyond both carriageways before keyup arrived.
+  await page.waitForFunction(() => {
+    const z = Number(document.querySelector('#viewport')?.getAttribute('data-position')?.split(',')[2]);
+    if (!(z < -15)) return false;
+    window.dispatchEvent(new KeyboardEvent('keyup', {code:'KeyW'}));
+    return true;
+  }, null, {timeout:65000});
   await page.keyboard.up("w");
   await expect(canvas).toHaveAttribute("data-acoustic-zone","boulevard",wait);
   await expect.poll(async()=>(await engineFrame(page)).city["city/rooftop"],wait).toBeGreaterThan(quiet+.10);

@@ -20,9 +20,9 @@ try {
       try {await route.fulfill({response})} finally {await response.dispose()}
     })
   }
-  page.on('pageerror',e=>report.errors.push(e.message))
+  page.on('pageerror',e=>{report.errors.push(e.message); console.error(e.message)})
   page.on('console',m=>{if (/validation error|error while parsing|error compiling|shader error|uncaptured error|invalid shader module/i.test(m.text()) || m.type()==='error') {
-    if(report.errors.length<15)report.errors.push(m.text().slice(0,1200))
+    if(report.errors.length<15){report.errors.push(m.text().slice(0,1200)); console.error(m.text().slice(0,180))}
   }})
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000})
   report.adapter=await page.evaluate(async()=>{
@@ -30,7 +30,9 @@ try {
     return a ? [a.info?.vendor,a.info?.architecture,a.info?.description,a.info?.isFallbackAdapter] : null
   })
   const canvas=page.locator('#viewport')
-  await page.waitForSelector('#viewport[data-ready=true]',{timeout:180000})
+  await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true' ||
+    document.querySelector('#status')?.dataset.state==='error', null,{timeout:180000})
+  assert.equal(await canvas.getAttribute('data-ready'),'true',await page.locator('#status').innerText())
   report.actual=await canvas.getAttribute('data-backend')
   if (backend!=='baseline') assert.equal(report.actual, backend==='webgpu'?'WebGPU':'WebGL 2')
   await page.locator('#enter-world').click()

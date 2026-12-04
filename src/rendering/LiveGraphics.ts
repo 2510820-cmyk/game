@@ -31,6 +31,8 @@ export class LiveGraphics {
     const shadowMap=this.shadows.getShadowMap();
     if(shadowMap){shadowMap.refreshRate=0;shadowMap.resetRefreshCounter();}
     this.scene.imageProcessingConfiguration.toneMappingEnabled=settings.tone;
+    const imaging = this.scene.imageProcessingConfiguration;
+    imaging.colorCurvesEnabled = settings.tone && (q.tier === "high" || q.tier === "ultra");
     const fxaa=settings.fxaa==="auto"?q.postProcess:settings.fxaa==="on";
     if(fxaa&&!this.fxaa)this.fxaa=new FxaaPostProcess("quality-fxaa",1,this.camera);
     if(!fxaa&&this.fxaa){this.fxaa.dispose(this.camera);this.fxaa=undefined;}

@@ -18,7 +18,7 @@ export class VehicleInteraction {
   state: PlayerState;
   hint = "";
   private notice = "";
-  private noticeUntil = 0;
+  private noticeRemaining = 0;
   private transition = 0;
   private readonly local = new Vector3();
   private readonly door = new Vector3();
@@ -104,7 +104,7 @@ export class VehicleInteraction {
     } else if(this.state==="Driving") {
       if(this.vehicle.car.horizontalSpeed>1/3.6 || this.vehicle.car.groundedWheels<3 || !this.safeExit()) {
         this.notice=this.vehicle.car.horizontalSpeed>1/3.6 ? "정차 후 하차할 수 있습니다" : "하차할 공간이 필요합니다";
-        this.noticeUntil=performance.now()+2200;
+        this.noticeRemaining=2.2;
         return false;
       }
       this.state="ExitingVehicle";
@@ -121,12 +121,13 @@ export class VehicleInteraction {
           if(this.safeExit()) {
             this.explorer.resumeAt(this.exitPoint);
             this.state="OnFoot";
-          } else { this.state="Driving"; this.notice="하차할 공간이 필요합니다"; this.noticeUntil=performance.now()+2200; }
+          } else { this.state="Driving"; this.notice="하차할 공간이 필요합니다"; this.noticeRemaining=2.2; }
         }
       }
     }
     if (this.seated) this.toWorld(...this.definition.seat, this.explorer.player.position);
-    this.hint = performance.now()<this.noticeUntil ? this.notice :
+    this.noticeRemaining = Math.max(0, this.noticeRemaining - dt);
+    this.hint = this.noticeRemaining > 0 ? this.notice :
       this.state==="OnFoot" && this.canEnter() ? "차량 탑승" : this.state==="Driving" ? "차량 하차" : "";
   }
   dispose() { this.capsule.dispose(); }
