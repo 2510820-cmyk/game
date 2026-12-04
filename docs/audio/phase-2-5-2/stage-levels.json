@@ -1,0 +1,86 @@
+{
+  "before": [
+    {
+      "stage": "Street",
+      "seconds": 1.91,
+      "decodedRmsDbfs": -32.61
+    },
+    {
+      "stage": "Pedestrian",
+      "seconds": 30.83,
+      "decodedRmsDbfs": -28.73
+    },
+    {
+      "stage": "Start and idle",
+      "seconds": 4.9,
+      "decodedRmsDbfs": -26.09
+    },
+    {
+      "stage": "Full throttle",
+      "seconds": 28.02,
+      "decodedRmsDbfs": -26.87
+    },
+    {
+      "stage": "Coast",
+      "seconds": 2.12,
+      "decodedRmsDbfs": -29.61
+    },
+    {
+      "stage": "Cabin",
+      "seconds": 1.27,
+      "decodedRmsDbfs": -29.39
+    },
+    {
+      "stage": "Braking",
+      "seconds": 10.92,
+      "decodedRmsDbfs": -23.7
+    },
+    {
+      "stage": "Exit",
+      "seconds": 4.16,
+      "decodedRmsDbfs": -24.34
+    }
+  ],
+  "after": [
+    {
+      "stage": "Street",
+      "seconds": 1.79,
+      "decodedRmsDbfs": -40.0
+    },
+    {
+      "stage": "Pedestrian",
+      "seconds": 24.73,
+      "decodedRmsDbfs": -36.49
+    },
+    {
+      "stage": "Start and idle",
+      "seconds": 3.52,
+      "decodedRmsDbfs": -32.53
+    },
+    {
+      "stage": "Full throttle",
+      "seconds": 25.45,
+      "decodedRmsDbfs": -31.3
+    },
+    {
+      "stage": "Coast",
+      "seconds": 1.94,
+      "decodedRmsDbfs": -31.78
+    },
+    {
+      "stage": "Cabin",
+      "seconds": 1.15,
+      "decodedRmsDbfs": -32.61
+    },
+    {
+      "stage": "Braking",
+      "seconds": 9.35,
+      "decodedRmsDbfs": -28.44
+    },
+    {
+      "stage": "Exit",
+      "seconds": 3.76,
+      "decodedRmsDbfs": -30.2
+    }
+  ]
+}
