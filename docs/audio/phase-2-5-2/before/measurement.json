@@ -1,0 +1,419 @@
+{
+  "commit": "ad93a0b",
+  "browser": "156.0.8078.79",
+  "renderer": "Chromium / ANGLE SwiftShader",
+  "viewport": [
+    600,
+    380
+  ],
+  "preset": "mobile",
+  "route": "normal walking session",
+  "sampleRate": 44100,
+  "firstTime": 1.811156462585034,
+  "finishTime": 88.57251700680273,
+  "pcm": {
+    "stereoChannelSamples": 7652352,
+    "seconds": 86.76136054421768,
+    "peak": 0.3549443185329437,
+    "peakDbfs": -8.996795420619861,
+    "rms": 0.04562559777666502,
+    "rmsDbfs": -26.815828649325777,
+    "clips": 0
+  },
+  "marks": [
+    {
+      "name": "street-idle",
+      "t": 1.8140589569160999,
+      "state": "running",
+      "graphs": 1,
+      "connections": 28,
+      "playingSources": 8,
+      "loops": 7,
+      "player": "OnFoot",
+      "speed": 0,
+      "rpm": 830,
+      "gear": "0",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "paving_stones",
+      "position": "-43.30,1.85,-33.86"
+    },
+    {
+      "name": "walk",
+      "t": 3.7209977324263037,
+      "state": "running",
+      "graphs": 1,
+      "connections": 28,
+      "playingSources": 8,
+      "loops": 7,
+      "player": "OnFoot",
+      "speed": 0,
+      "rpm": 830,
+      "gear": "0",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "paving_stones",
+      "position": "-43.30,1.85,-33.86"
+    },
+    {
+      "name": "run-to-door",
+      "t": 5.500226757369615,
+      "state": "running",
+      "graphs": 1,
+      "connections": 28,
+      "playingSources": 8,
+      "loops": 7,
+      "player": "OnFoot",
+      "speed": 0,
+      "rpm": 830,
+      "gear": "0",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "paving_stones",
+      "position": "-43.23,1.85,-33.78"
+    },
+    {
+      "name": "board",
+      "t": 34.5512925170068,
+      "state": "running",
+      "graphs": 1,
+      "connections": 28,
+      "playingSources": 8,
+      "loops": 7,
+      "player": "OnFoot",
+      "speed": 0,
+      "rpm": 830,
+      "gear": "0",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "asphalt",
+      "position": "-36.01,1.71,-24.58"
+    },
+    {
+      "name": "idle-in-chase",
+      "t": 37.5524716553288,
+      "state": "running",
+      "graphs": 1,
+      "connections": 33,
+      "playingSources": 11,
+      "loops": 7,
+      "player": "Driving",
+      "speed": 0,
+      "rpm": 830,
+      "gear": "0",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "asphalt",
+      "position": "-33.76,-0.00,-25.89"
+    },
+    {
+      "name": "accelerate",
+      "t": 39.450702947845805,
+      "state": "running",
+      "graphs": 1,
+      "connections": 28,
+      "playingSources": 8,
+      "loops": 7,
+      "player": "Driving",
+      "speed": 0,
+      "rpm": 830,
+      "gear": "0",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "asphalt",
+      "position": "-33.76,-0.00,-25.89"
+    },
+    {
+      "name": "D2-coast",
+      "t": 67.47138321995465,
+      "state": "running",
+      "graphs": 1,
+      "connections": 34,
+      "playingSources": 11,
+      "loops": 9,
+      "player": "Driving",
+      "speed": 13.738,
+      "rpm": 4162,
+      "gear": "2",
+      "view": "chase",
+      "zone": "boulevard",
+      "surface": "asphalt",
+      "position": "-11.56,0.03,-17.75"
+    },
+    {
+      "name": "orbit",
+      "t": 69.59600907029478,
+      "state": "running",
+      "graphs": 1,
+      "connections": 35,
+      "playingSources": 12,
+      "loops": 9,
+      "player": "Driving",
+      "speed": 13.544,
+      "rpm": 2523,
+      "gear": "3",
+      "view": "orbit",
+      "zone": "boulevard",
+      "surface": "asphalt",
+      "position": "-7.73,0.01,-16.34"
+    },
+    {
+      "name": "cabin",
+      "t": 70.54222222222222,
+      "state": "running",
+      "graphs": 1,
+      "connections": 33,
+      "playingSources": 11,
+      "loops": 9,
+      "player": "Driving",
+      "speed": 13.485,
+      "rpm": 2155,
+      "gear": "3",
+      "view": "cabin",
+      "zone": "boulevard",
+      "surface": "asphalt",
+      "position": "-6.46,0.00,-15.87"
+    },
+    {
+      "name": "cabin-horn",
+      "t": 71.81061224489795,
+      "state": "running",
+      "graphs": 1,
+      "connections": 32,
+      "playingSources": 10,
+      "loops": 9,
+      "player": "Driving",
+      "speed": 13.369,
+      "rpm": 1997,
+      "gear": "3",
+      "view": "cabin",
+      "zone": "intersection",
+      "surface": "asphalt",
+      "position": "-3.94,-0.00,-14.95"
+    },
+    {
+      "name": "bonnet",
+      "t": 72.5101133786848,
+      "state": "running",
+      "graphs": 1,
+      "connections": 35,
+      "playingSources": 12,
+      "loops": 10,
+      "player": "Driving",
+      "speed": 13.312,
+      "rpm": 1978,
+      "gear": "3",
+      "view": "bonnet",
+      "zone": "intersection",
+      "surface": "asphalt",
+      "position": "-2.69,-0.00,-14.49"
+    },
+    {
+      "name": "service-brake",
+      "t": 73.49115646258504,
+      "state": "running",
+      "graphs": 1,
+      "connections": 32,
+      "playingSources": 10,
+      "loops": 9,
+      "player": "Driving",
+      "speed": 13.255,
+      "rpm": 1967,
+      "gear": "3",
+      "view": "bonnet",
+      "zone": "intersection",
+      "surface": "asphalt",
+      "position": "-1.44,-0.00,-14.03"
+    },
+    {
+      "name": "stopped-exit",
+      "t": 84.41034013605442,
+      "state": "running",
+      "graphs": 1,
+      "connections": 32,
+      "playingSources": 10,
+      "loops": 9,
+      "player": "Driving",
+      "speed": 0.091,
+      "rpm": 842,
+      "gear": "0",
+      "view": "bonnet",
+      "zone": "intersection",
+      "surface": "asphalt",
+      "position": "7.16,-0.01,-10.88"
+    },
+    {
+      "name": "street-after-exit",
+      "t": 85.80063492063492,
+      "state": "running",
+      "graphs": 1,
+      "connections": 32,
+      "playingSources": 10,
+      "loops": 7,
+      "player": "OnFoot",
+      "speed": -0.067,
+      "rpm": 831,
+      "gear": "0",
+      "view": "bonnet",
+      "zone": "intersection",
+      "surface": "asphalt",
+      "position": "6.45,1.71,-9.35"
+    }
+  ],
+  "events": [
+    {
+      "at": 6.582857142857143,
+      "sound": "steps/sole-000.ogg",
+      "loop": false
+    },
+    {
+      "at": 8.951292517006802,
+      "sound": "steps/sole-001.ogg",
+      "loop": false
+    },
+    {
+      "at": 13.400816326530613,
+      "sound": "steps/sole-002.ogg",
+      "loop": false
+    },
+    {
+      "at": 16.320725623582767,
+      "sound": "steps/sole-000.ogg",
+      "loop": false
+    },
+    {
+      "at": 18.860408163265305,
+      "sound": "steps/sole-001.ogg",
+      "loop": false
+    },
+    {
+      "at": 22.38113378684807,
+      "sound": "steps/sole-002.ogg",
+      "loop": false
+    },
+    {
+      "at": 25.01079365079365,
+      "sound": "steps/sole-000.ogg",
+      "loop": false
+    },
+    {
+      "at": 27.85233560090703,
+      "sound": "steps/sole-001.ogg",
+      "loop": false
+    },
+    {
+      "at": 32.57179138321995,
+      "sound": "steps/sole-002.ogg",
+      "loop": false
+    },
+    {
+      "at": 37.51183673469388,
+      "sound": "effects/door-open.wav",
+      "loop": false
+    },
+    {
+      "at": 37.51183673469388,
+      "sound": "effects/door-close.wav",
+      "loop": false
+    },
+    {
+      "at": 37.51183673469388,
+      "sound": "sedan/start.wav",
+      "loop": false
+    },
+    {
+      "at": 40.362086167800456,
+      "sound": "effects/road.wav",
+      "loop": true
+    },
+    {
+      "at": 45.052517006802724,
+      "sound": "effects/wind.wav",
+      "loop": true
+    },
+    {
+      "at": 67.44235827664399,
+      "sound": "effects/shift.wav",
+      "loop": false
+    },
+    {
+      "at": 69.53215419501134,
+      "sound": "effects/shift.wav",
+      "loop": false
+    },
+    {
+      "at": 69.59020408163265,
+      "sound": "generated",
+      "loop": false
+    },
+    {
+      "at": 70.53061224489795,
+      "sound": "generated",
+      "loop": false
+    },
+    {
+      "at": 71.82222222222222,
+      "sound": "effects/horn.wav",
+      "loop": true
+    },
+    {
+      "at": 72.49269841269842,
+      "sound": "generated",
+      "loop": false
+    },
+    {
+      "at": 73.92072562358277,
+      "sound": "effects/scrub.wav",
+      "loop": true
+    },
+    {
+      "at": 73.92072562358277,
+      "sound": "effects/brake.wav",
+      "loop": true
+    },
+    {
+      "at": 77.18022675736961,
+      "sound": "effects/shift.wav",
+      "loop": false
+    },
+    {
+      "at": 79.55156462585035,
+      "sound": "effects/shift.wav",
+      "loop": false
+    },
+    {
+      "at": 85.77160997732426,
+      "sound": "effects/door-open.wav",
+      "loop": false
+    },
+    {
+      "at": 85.77160997732426,
+      "sound": "effects/door-close.wav",
+      "loop": false
+    },
+    {
+      "at": 88.1922902494331,
+      "sound": "sedan/stop.wav",
+      "loop": false
+    }
+  ],
+  "soak": [],
+  "errors": [],
+  "failed": [],
+  "afterDispose": {
+    "t": 88.79020408163265,
+    "state": "closed",
+    "graphs": 1,
+    "connections": 0,
+    "playingSources": 9,
+    "loops": 7,
+    "player": "OnFoot",
+    "speed": -0.013,
+    "rpm": 830,
+    "gear": "0",
+    "view": "bonnet",
+    "zone": "boulevard",
+    "surface": "asphalt",
+    "position": "6.45,1.71,-9.35"
+  }
+}
