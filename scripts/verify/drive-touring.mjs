@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [url, tier, output, model = 'touring'] = process.argv.slice(2)
+const [url, tier, output, model = 'touring', scenario = 'review'] = process.argv.slice(2)
 const trial = new URL(url)
 const mobile = tier === 'mobile'
 const hosted = trial.origin === 'https://gangnam-touring-drive.glazeddeck64.chatgpt.site'
@@ -55,28 +55,45 @@ try {
     await cdp.send('Input.dispatchTouchEvent',{type:down?'touchStart':'touchEnd',
       touchPoints:down?[{x:box.x+box.width/2,y:box.y+box.height/2,id:1}]:[]})
   }
-  await pedal(true)
-  await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.carSpeed)>2,null,{timeout:90000})
-  const moving = await state()
-  await pedal(false)
-  assert.notEqual(moving.pos,start.pos)
-  await page.screenshot({path:output+'/'+tier+'-drive.jpg',type:'jpeg',quality:90,timeout:60000})
   async function switchView(view) {
     if(mobile) await page.locator('#drive-camera').tap()
     else await page.keyboard.press('c')
     await page.waitForFunction(v=>document.querySelector('#viewport').dataset.carView===v,view,{timeout:30000})
   }
-  await switchView('orbit')
-  if(!mobile) {
-    await page.mouse.move(500,290)
-    await page.mouse.down()
-    await page.mouse.move(855,291,{steps:7})
-    await page.mouse.up()
+  if (scenario === 'instruments') {
+    await switchView('orbit')
+    await switchView('cabin')
+    await page.waitForFunction(() => document.querySelector('#viewport').dataset.carWheels === '4')
+    const dialState = async () => ({...await state(), rpm:Number(await canvas.getAttribute('data-car-rpm'))})
+    const idle = await dialState()
+    await page.screenshot({path:output+'/gauges-idle.png',timeout:60000})
+    await pedal(true)
+    await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.carSpeed)>8,null,{timeout:95000})
+    const accelerating = await dialState()
+    await page.screenshot({path:output+'/gauges-accelerating.png',timeout:60000})
+    await pedal(false)
+    assert(accelerating.rpm > idle.rpm)
+    assert.deepEqual(errors,[])
+    await writeFile(output+'/gauge-run.json',JSON.stringify({url:trial.href,idle,accelerating},null,2)+'\n')
+  } else {
+    await pedal(true)
+    await page.waitForFunction(()=>Number(document.querySelector('#viewport').dataset.carSpeed)>2,null,{timeout:90000})
+    const moving = await state()
+    await pedal(false)
+    assert.notEqual(moving.pos,start.pos)
+    await page.screenshot({path:output+'/'+tier+'-drive.jpg',type:'jpeg',quality:90,timeout:60000})
+    await switchView('orbit')
+    if(!mobile) {
+      await page.mouse.move(500,290)
+      await page.mouse.down()
+      await page.mouse.move(855,291,{steps:7})
+      await page.mouse.up()
+    }
+    await page.screenshot({path:output+'/'+tier+'-orbit.jpg',type:'jpeg',quality:90,timeout:60000})
+    await switchView('cabin')
+    await page.screenshot({path:output+'/'+tier+'-cabin.jpg',type:'jpeg',quality:90,timeout:60000})
+    assert.deepEqual(errors,[])
+    await writeFile(output+'/'+tier+'.json', JSON.stringify({url:trial.href,backend:'Chromium ANGLE SwiftShader',
+      input:mobile?'CDP touch pedal':'keyboard',models,start,moving,end:await state(),errors},null,2)+'\n')
   }
-  await page.screenshot({path:output+'/'+tier+'-orbit.jpg',type:'jpeg',quality:90,timeout:60000})
-  await switchView('cabin')
-  await page.screenshot({path:output+'/'+tier+'-cabin.jpg',type:'jpeg',quality:90,timeout:60000})
-  assert.deepEqual(errors,[])
-  await writeFile(output+'/'+tier+'.json', JSON.stringify({url:trial.href,backend:'Chromium ANGLE SwiftShader',
-    input:mobile?'CDP touch pedal':'keyboard',models,start,moving,end:await state(),errors},null,2)+'\n')
 } finally { await browser.close() }

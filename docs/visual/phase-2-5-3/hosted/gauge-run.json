@@ -1,0 +1,21 @@
+{
+  "url": "https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial&quality=high",
+  "idle": {
+    "pos": "7.130,0.010,11.960",
+    "speed": 0,
+    "gear": "0",
+    "view": "cabin",
+    "wheels": "4",
+    "state": "Driving",
+    "rpm": 830
+  },
+  "accelerating": {
+    "pos": "-2.279,0.016,8.362",
+    "speed": 8.743,
+    "gear": "1",
+    "view": "cabin",
+    "wheels": "4",
+    "state": "Driving",
+    "rpm": 2782
+  }
+}

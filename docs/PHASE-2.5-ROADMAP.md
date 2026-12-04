@@ -11,4 +11,4 @@
 | 2.5.7 Platform Optimization | PC Ultra·모바일·GPU/메모리·스트리밍·장시간 안정성과 회귀 |
 | 2.5.8 Final Quality Acceptance & Deployment | 통합, 실화면 비교, 플레이 영상, 음향 청취, 성능, 사용자 평가, 최종 배포 |
 
-현재 승인 범위는 2.5.1이다. [전체 기준](PHASE-2.5-SPEC.md)
+현재 승인 범위는 2.5.3 차량 개편까지다. 신규 시운전 차량의 사용자 시각 평가를 기다린다. [전체 기준](PHASE-2.5-SPEC.md)
