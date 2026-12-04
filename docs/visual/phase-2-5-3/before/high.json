@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:4193/?mode=vehicle-trial&quality=high",
+  "backend": "Chromium ANGLE SwiftShader",
+  "input": "keyboard",
+  "models": [
+    [
+      "/assets/models/driving-sedan.glb",
+      200
+    ]
+  ],
+  "start": {
+    "pos": "7.130,0.012,11.960",
+    "speed": 0,
+    "gear": "0",
+    "view": "chase",
+    "wheels": "0",
+    "state": "Driving"
+  },
+  "moving": {
+    "pos": "6.251,0.003,11.624",
+    "speed": 2.641,
+    "gear": "1",
+    "view": "chase",
+    "wheels": "4",
+    "state": "Driving"
+  },
+  "end": {
+    "pos": "2.763,-0.001,10.290",
+    "speed": 2.263,
+    "gear": "1",
+    "view": "cabin",
+    "wheels": "4",
+    "state": "Driving"
+  },
+  "errors": []
+}

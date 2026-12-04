@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
-const [url, tier, output] = process.argv.slice(2)
+const [url, tier, output, model = 'touring'] = process.argv.slice(2)
 const trial = new URL(url)
 const mobile = tier === 'mobile'
 const hosted = trial.origin === 'https://gangnam-touring-drive.glazeddeck64.chatgpt.site'
@@ -27,15 +27,19 @@ try {
       try {await route.fulfill({response})} finally {await response.dispose()}
     })
   }
+  const file = model === 'legacy' ? 'driving-sedan.glb' : 'touring-'+tier+'.glb'
+  // Use the same supported viewing preferences in both builds.
+  await page.addInitScript(() => localStorage.setItem('gangnam:presentation:v1',
+    JSON.stringify({orbitDistance:4.8,viewAngle:.95,resolution:1.25})))
   const errors = [], models = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('response', r => {
-    if (/touring-(high|mobile)\.glb$/.test(r.url())) models.push([new URL(r.url()).pathname,r.status()])
+    if (r.url().endsWith('/'+file)) models.push([new URL(r.url()).pathname,r.status()])
   })
   await page.goto(trial.href,{waitUntil:'domcontentloaded',timeout:120000})
   const canvas = page.locator('#viewport')
   await page.waitForSelector('#viewport[data-ready=true]', {timeout:150000})
-  assert.deepEqual(models, [['/assets/models/touring-'+tier+'.glb',200]])
+  assert.deepEqual(models, [['/assets/models/'+file,200]])
   await page.locator('#enter-world').click()
   const state = () => canvas.evaluate(el => ({pos:el.dataset.carPosition,speed:Number(el.dataset.carSpeed),
     gear:el.dataset.carGear,view:el.dataset.carView,wheels:el.dataset.carWheels,state:el.dataset.playerState}))

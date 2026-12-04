@@ -35,6 +35,7 @@ export class DrivingVehicle {
 
   private constructor(readonly world: PhysicsWorld, readonly car: SedanPhysics, private readonly visual: SedanVisual,
     private readonly shadows: ShadowGenerator, readonly view: TransformNode, readonly definition:VehicleDefinition) {
+    visual.bindInstruments(definition.instruments);
     for (const mesh of visual.meshes) shadows.addShadowCaster(mesh, false);
     this.shadow = contactShadow(world.scene, "sedan tire contact", definition.physics.width+.47, definition.physics.length+.07);
     this.walkHull = CreateBox("sedan walking collision", {width:definition.physics.width-.01,height:definition.hullHeight,depth:definition.physics.length},world.scene);
@@ -62,6 +63,7 @@ export class DrivingVehicle {
     Vector3.LerpToRef(this.previous, this.car.root.position, alpha, this.view.position);
     Quaternion.SlerpToRef(this.previousRotation, this.car.root.rotationQuaternion!, alpha, this.view.rotationQuaternion!);
     this.view.computeWorldMatrix(true);
+    this.visual.updateInstruments(Math.abs(this.car.speed) * 3.6, this.car.rpm);
     this.visual.updateWheels(this.car.wheels);
     const p = this.view.position;
     this.visual.updateReflection(p.x, p.z);

@@ -22,6 +22,11 @@ test("both touring models preserve the physical rig, PBR slots and wheel atlas w
       expect(gltf.nodes[roll].children?.some(i => gltf.nodes[i].mesh !== undefined)).toBe(true);
     }
     expect(gltf.nodes.some(node => node.name === "driver_steer")).toBe(true);
+    for (const gauge of touringSedan.instruments ?? []) {
+      const dial = gltf.nodes.find(node => node.name === gauge.node);
+      expect(dial?.children?.some(i => gltf.nodes[i].mesh !== undefined)).toBe(true);
+    }
+    expect(gltf.materials.some(m => m.name === "Backlit instrument print")).toBe(true);
     const paint = gltf.materials.findIndex(m => m.name === touringSedan.finish.slot);
     expect(gltf.materials[paint].extensions).toHaveProperty("KHR_materials_clearcoat");
     const surfaces = gltf.meshes.flatMap(m => m.primitives);

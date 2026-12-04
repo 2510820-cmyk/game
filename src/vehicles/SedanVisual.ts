@@ -33,6 +33,23 @@ interface WheelNodes {
 export class SedanVisual {
   readonly meshes: AbstractMesh[];
 
+  private instruments: { pivot: TransformNode; signal: "kmh" | "rpm"; maximum: number; sweep: number }[] = [];
+  bindInstruments(layout: VehicleDefinition["instruments"] = []) {
+    this.instruments = layout.map(entry => {
+      const pivot = this.modelRoot.getChildTransformNodes().find(n => n.name === entry.node)
+        ?? this.interior?.transformNodes.find(n => n.name === entry.node);
+      if (!pivot) throw new Error("Missing instrument pivot: " + entry.node);
+      pivot.rotationQuaternion = null;
+      return { pivot, signal: entry.signal, maximum: entry.maximum, sweep: entry.sweepDegrees * Math.PI / 180 };
+    });
+  }
+  updateInstruments(kmh: number, rpm: number) {
+    for (const dial of this.instruments) {
+      const value = dial.signal === "rpm" ? rpm : kmh;
+      dial.pivot.rotation.z = (Math.max(0, Math.min(1, value / dial.maximum)) - .5) * dial.sweep;
+    }
+  }
+
   private interior?: AssetContainer;
   private paint?: ReturnType<typeof applyFinish>;
   private constructor(

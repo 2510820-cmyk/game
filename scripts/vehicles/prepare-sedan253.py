@@ -121,6 +121,47 @@ for side,sx in [('l',1),('r',-1)]:
         o.parent=roll
         o.rotation_euler.z=0 if sx<0 else math.pi
 
+# Build the two flush instrument faces in the dashboard recess. Driver right is -X.
+atlas_mat = material('Backlit instrument print', (1,1,1), .82)
+printed = bpy.data.images.load(str(Path(__file__).with_name('touring-instruments.png')))
+if tier == 'mobile': printed.scale(512, 256)
+printed.pack()
+nodes = atlas_mat.node_tree.nodes
+ink_map = nodes.new('ShaderNodeTexImage')
+ink_map.image = printed
+shader = nodes.get('Principled BSDF')
+for channel in ['Base Color', 'Emission Color']:
+    atlas_mat.node_tree.links.new(ink_map.outputs['Color'], shader.inputs[channel])
+shader.inputs['Emission Strength'].default_value = .85
+needle_mat = material('Vermilion gauge needles', (.85,.09,.018), .6)
+needle_bs = needle_mat.node_tree.nodes.get('Principled BSDF')
+needle_bs.inputs['Emission Color'].default_value = (1,.07,.01,1)
+needle_bs.inputs['Emission Strength'].default_value = .8
+
+for index, instrument in enumerate(['speed', 'rpm']):
+    radius = .071
+    cx, cy, cz = .456 - index * .150, -.605, .952
+    verts = [(cx,cy,cz)]
+    uv = [((index+.5)/2,.5)]
+    for j in range(48):
+        theta = 2*math.pi*j/48
+        x,z = math.cos(theta), math.sin(theta)
+        verts.append((cx-radius*x,cy,cz+radius*z))
+        uv.append(((index+.5+.5*x)/2,.5+.5*z))
+    disk = bpy.data.meshes.new(instrument+' face')
+    disk.from_pydata(verts,[],[(0,1+j,1+(j+1)%48) for j in range(48)])
+    disk.materials.append(atlas_mat)
+    layer = disk.uv_layers.new()
+    for loop in disk.loops: layer.data[loop.index].uv=uv[loop.vertex_index]
+    scene.collection.objects.link(bpy.data.objects.new(instrument+' scale',disk))
+    joint=pivot('instrument_'+instrument,(cx,cy+.003,cz))
+    hand=bpy.data.meshes.new(instrument+' pointer')
+    hand.from_pydata([(-.003,0,-.009),(.003,0,-.009),(0,0,.057)],[],[(0,2,1)])
+    hand.materials.append(needle_mat)
+    arrow=bpy.data.objects.new(instrument+' needle',hand)
+    scene.collection.objects.link(arrow)
+    arrow.parent=joint
+
 # Transfer just the established animated handwheel assembly, including its local axes.
 prior=set(scene.objects)
 bpy.ops.import_scene.gltf(filepath=str(root/'public/assets/models/driving-sedan.glb'))

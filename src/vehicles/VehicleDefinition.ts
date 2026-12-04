@@ -18,6 +18,7 @@ export interface VehicleDefinition {
   door: readonly [number, number, number];
   seat: readonly [number, number, number];
   exits: readonly (readonly [number, number])[];
+  instruments?: readonly { node: string; signal: "kmh" | "rpm"; maximum: number; sweepDegrees: number }[];
   hullHeight: number;
 }
 
@@ -34,6 +35,10 @@ export const touringSedan: VehicleDefinition = {
   door: [-1.10, .85, -.14],
   seat: [-.38, .32, -.12],
   exits: [[-1.68, -.14], [1.68, -.14], [-1.68, -.9], [1.68, -.9], [0, -3.05]],
+  instruments: [
+    { node: "instrument_speed", signal: "kmh", maximum: 200, sweepDegrees: 250 },
+    { node: "instrument_rpm", signal: "rpm", maximum: 8000, sweepDegrees: 250 },
+  ],
   hullHeight: 1.32,
 };
 
