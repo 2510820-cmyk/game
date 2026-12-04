@@ -137,6 +137,23 @@ export class StreetProps {
     geometry.addPlate(wayfinding, local(1.56, 5.88, -.098), 2.08, 1.04, angle, 0, 0, undefined, region(direction))
   }
 
+  /** Cantilever facing approaching traffic. Dimensions leave 5.2 m of clearance. */
+  approachSign(x: number, z: number, yaw: number) {
+    const local = frame(x, z, yaw)
+    const steel = this.mat.lightSteel
+    const pipe = (x1: number, y1: number, x2: number, y2: number, diameter: number) =>
+      this.batch.addPipe(steel, local(x1, y1, 0), local(x2, y2, 0), diameter)
+    this.batch.addBox(this.mat.granite, local(0, .18, 0), new Vector3(.74, .36, .74), yaw)
+    pipe(0, .28, 0, 7.55, .28)
+    for (const height of [6.85, 7.45]) pipe(0, height, -8.5, height, .14)
+    for (let i = 0; i < 8; i++) pipe(-i, 6.85, -i - 1, 7.45, .075)
+    const sign = getGangnamWayfinding(this.scene)
+    for (const [offset, direction] of [[-2.7, 'north'], [-6.55, 'east']] as const) {
+      this.batch.addBox(this.mat.frame, local(offset, 6.38, -.12), new Vector3(3.72, 1.89, .13), yaw)
+      this.batch.addPlate(sign, local(offset, 6.38, -.192), 3.65, 1.82, yaw, 0, 0, undefined, region(direction))
+    }
+  }
+
   busPrioritySign(x: number, z: number, angle: number) {
     const local = frame(x, z, angle)
     const mat = this.mat

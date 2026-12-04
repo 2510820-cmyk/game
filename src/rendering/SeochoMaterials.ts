@@ -12,7 +12,7 @@ export function applyStreetScan(scene:Scene, material:PBRMaterial, scan:Scan, re
     texture.anisotropicFilteringLevel=8
     return texture
   }
-  material.albedoTexture=load('Diffuse',true)
+  material.albedoTexture=load(scan === 'worn_asphalt' ? 'neutral' : 'Diffuse',true)
   material.bumpTexture=load('nor_gl',false)
   material.bumpTexture.level=.7
   material.metallicTexture=load('arm',false)

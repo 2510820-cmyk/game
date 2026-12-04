@@ -2,7 +2,7 @@ import {BuildingGeometry, FacadeEdge} from './BuildingGeometry'
 
 // Retail bays are authored for the wide setbacks on the west approach. Their
 // tenant graphics are fictional. Reuse the district's stone, shop and glass atlas.
-export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number, office:boolean) {
+export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number, office:boolean, terrace:boolean) {
   const length=wall.length
   const bays=Math.max(2,Math.round(length/4.4))
   const step=length/bays
@@ -36,6 +36,26 @@ export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number,
     const signTop=Math.min(canopy+.96,height-.08)
     g.box(wall,left,right,canopy+.10,signTop,.02,.40,i%2?'charcoal':'araGranite')
     g.panel(wall,left+.28,right-.28,canopy+.15,signTop-.04,.415,'sign',false,{sign:[22,16,4,27,12][i%5]})
+  }
+  if (terrace) {
+    // A deep two-storey street gallery. The glass returns and railings sit behind
+    // the masonry piers so that the recess is visible along the boulevard.
+    const floor = height + .22
+    const lintel = floor + 6.4
+    g.box(wall, 0, length, floor - .22, floor, .08, 1.95, 'limestone')
+    g.box(wall, 0, length, lintel, lintel + .48, .08, 2.03, 'limestone')
+    for (let i = 0; i < bays; i++) {
+      const left = i * step, right = left + step
+      g.panel(wall, left, right, floor, lintel, .14, 'glassGreen')
+      g.box(wall, left, left + .4, floor, lintel, .15, 1.95, 'limestone')
+      g.box(wall, left + .4, right, floor + 1, floor + 1.07, 1.5, 1.57, 'aluminum')
+      g.box(wall, left + .4, right, floor, floor + .32, 1.4, 1.66, 'araGranite')
+      for (let j = 1; j <= 3; j++) {
+        const x = left + step * j / 4
+        g.box(wall, x, x + .055, floor + .32, floor + 1, 1.50, 1.56, 'aluminum')
+      }
+    }
+    return
   }
   for(let level=0;level<2;level++){
     const y=height+level*3.4+.32

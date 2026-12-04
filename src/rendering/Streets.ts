@@ -214,7 +214,22 @@ function makeRoad(
     const rightEnd = i === path.length - 1 ? at(section, section.length, half) : bendOffset(section.to, section, path[i + 1], half)
     const strip = [leftStart, leftEnd, rightEnd, rightStart]
     if (!pedestrian || !inJunctionDeck(at(section, section.length * 0.5, 0))) {
-      geometry.flat(surface, strip, y)
+      if (road.name === '서초대로' && isBoulevard(road) && lod < 2) {
+        // Interpolate between the mitered edges. Both tracks therefore meet
+        // across bends and chunk cuts without a separate decal or depth bias.
+        const lanes = Math.max(1, Math.min(8, road.lanes))
+        const mix = (a: Point, b: Point, u: number): Point =>
+          [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+        const wear = [[0,.89],[.17,.93],[.26,.73],[.34,.81],[.5,1],[.67,.83],[.75,.74],[.86,.92],[1,.89]]
+        for (let lane = 0; lane < lanes; lane++) {
+          for (let j = 1; j < wear.length; j++) {
+            const [a, ta] = wear[j - 1], [b, tb] = wear[j]
+            const u = (lane + a) / lanes, v = (lane + b) / lanes
+            geometry.flat(surface, [mix(leftStart,rightStart,u), mix(leftEnd,rightEnd,u),
+              mix(leftEnd,rightEnd,v), mix(leftStart,rightStart,v)], y, undefined, [ta,ta,tb,tb])
+          }
+        }
+      } else geometry.flat(surface, strip, y)
     }
 
     if (!pedestrian && road.width >= 5.8 && lod < 2) {
@@ -353,7 +368,8 @@ function sidewalks(
         const startUV = (section.from[0] * section.dx + section.from[1] * section.dz + start) / 3.52
         const endUV = startUV + (t - start) / 3.52
         const widthUV = width / 3.52
-        geometry.flat(palette.sidewalk, order(top), sidewalkY, order<Point>([[startUV, 0], [endUV, 0], [endUV, widthUV], [startUV, widthUV]]))
+        const west = section.road.name === '서초대로'
+        geometry.flat(west ? palette.forecourt : palette.sidewalk, order(top), sidewalkY, order<Point>([[startUV, 0], [endUV, 0], [endUV, widthUV], [startUV, widthUV]]))
         geometry.face(palette.curb, order([
           [facing[0][0], roadY, facing[0][1]], [facing[1][0], roadY, facing[1][1]],
           [facing[1][0], sidewalkY - 0.03, facing[1][1]], [facing[0][0], sidewalkY - 0.03, facing[0][1]],
@@ -363,6 +379,12 @@ function sidewalks(
           [top[side === 1 ? 1 : 2][0], sidewalkY, top[side === 1 ? 1 : 2][1]],
           [top[side === 1 ? 0 : 3][0], sidewalkY, top[side === 1 ? 0 : 3][1]],
         ]))
+        if (west) {
+          // Edge courses run along usable sidewalk segments, breaking at crossings and driveways.
+          geometry.flat(palette.curb, order(roadStrip(section, start, t, chamfer, chamfer + side * .38)), sidewalkY + .003)
+          for (let joint = start + 1.15; joint < t - .02; joint += 1.15)
+            geometry.flat(palette.iron, order(roadStrip(section, joint, joint + .015, chamfer, chamfer + side * .38)), sidewalkY + .005)
+        }
         if (highDetail && t - start > 9) {
           const middle = (start + t) * 0.5
           gutterGrate(geometry, palette, section, middle, inside - side * 0.22)
@@ -509,6 +531,11 @@ function populateStreets(
 
   if (lod === 0 && assetPlacements) {
     const centerline = axis(junction,east)
+    const signPoint = at(centerline, -72, -21.5)
+    if (freeSpot(signPoint, 2)) {
+      props.approachSign(...signPoint, Math.atan2(east[0], east[1]))
+      placed.push(signPoint)
+    }
     for (const side of [-1,1]) {
       for (const along of [-105,-92,-79,-66,-53,-40]) {
         const [x,z] = at(centerline,along,side*(side>0?19:24))

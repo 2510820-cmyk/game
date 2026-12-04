@@ -561,7 +561,10 @@ function constructBuilding(
     const westernArcade = lod === 0 && wall.length > 8 && frontage && exposure > 2 &&
       (ara || building.name === '모람센터' || building.name === '대각빌딩')
     if (westernArcade) {
-      seochoArcade(geometry,wall,podium,office)
+      seochoArcade(geometry, wall, podium, office, ara || office)
+      if (wall.length >= 12) {
+        bladeSign(geometry, wall, wall.length * .33, podium + .7, podium + 3.8, seed % 32)
+      }
     } else if (office || (ara && wall === main)) {
       lobbyFacade(geometry, wall, style, ground, podium, wall === main, lod)
     } else {

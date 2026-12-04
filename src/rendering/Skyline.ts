@@ -138,19 +138,40 @@ function emitBuilding(batch: SkylineBatch, building: SkylineTile['buildings'][nu
   const seed = stableColor(building.id)
   const tints = building.height > 42 && seed % 4 !== 0 ? glassTints : concreteTints
   const tint = tints[seed % tints.length]
+  // Keep the mapped height. Set back the mechanical floor inside convex quadrilateral roofs.
+  const corners = ring.map(([x, z], i) => {
+    const b = ring[(i + 1) % ring.length], c = ring[(i + 2) % ring.length]
+    return (b[0] - x) * (c[1] - b[1]) - (b[1] - z) * (c[0] - b[0])
+  })
+  const crown = building.height > 34 && ring.length === 4 && seed % 3 !== 0 &&
+    (corners.every(v => v > 0) || corners.every(v => v < 0))
+  const parapet = building.height - (crown ? Math.min(8, building.height * .09) : 0)
   for (let i = 0; i < ring.length; i++) {
     const edge = new FacadeEdge(ring[i], ring[(i + 1) % ring.length])
     const sun = Math.max(0, -0.63 * edge.dz + 0.40 * edge.dx)
     const shade = 0.78 + 0.27 * sun
     batch.add([
       edge.at(0, groundLevel, 0), edge.at(edge.length, groundLevel, 0),
-      edge.at(edge.length, building.height, 0), edge.at(0, building.height, 0),
+      edge.at(edge.length, parapet, 0), edge.at(0, parapet, 0),
     ], quad, [tint[0] * shade, tint[1] * shade, tint[2] * shade + 0.015 * (1 - sun)])
   }
   const roof = capTriangles(ring)
   if (roof.length > 0) {
-    batch.add(ring.map(([x, z]) => [x, building.height, z]), roof,
-      [tint[0] * 0.90 + 0.07, tint[1] * 0.89 + 0.07, tint[2] * 0.87 + 0.07])
+    batch.add(ring.map(([x, z]) => [x, parapet, z]), roof,
+      [tint[0] * 0.90 + 0.07, tint[1] * 0.89 + 0.07, tint[2] * 0.87 + 0.07], true)
+    if (crown) {
+      const cx = ring.reduce((sum, p) => sum + p[0], 0) / 4
+      const cz = ring.reduce((sum, p) => sum + p[1], 0) / 4
+      const penthouse = ring.map(([x, z]): Point => [cx + (x - cx) * .63, cz + (z - cz) * .63])
+      for (let i = 0; i < 4; i++) {
+        const edge = new FacadeEdge(penthouse[i], penthouse[(i + 1) % 4])
+        const shade = .65 + .2 * Math.abs(edge.dx)
+        batch.add([edge.at(0, parapet, 0), edge.at(edge.length, parapet, 0),
+          edge.at(edge.length, building.height, 0), edge.at(0, building.height, 0)], quad,
+          [tint[0] * shade, tint[1] * shade, tint[2] * shade], true)
+      }
+      batch.add(penthouse.map(([x, z]) => [x, building.height, z]), roof, tint, true)
+    }
   }
 }
 

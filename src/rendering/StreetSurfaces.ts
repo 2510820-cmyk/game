@@ -49,7 +49,7 @@ function asphalt(scene: Scene, name: string, color: string, maps: ReturnType<typ
 
 function createPalette(scene: Scene) {
   const roadMaps = asphaltMaps(scene)
-  const boulevard = material(scene, 'Seocho worn asphalt', '#c7cbd0', 1)
+  const boulevard = material(scene, 'Seocho worn asphalt', '#eef0f2', 1)
   applyStreetScan(scene, boulevard, 'worn_asphalt', .85)
   const forecourt = material(scene, 'Seocho sidewalk pavers', '#ddddda', 1)
   applyStreetScan(scene, forecourt, 'rectangular_paving', 1.35)
@@ -81,29 +81,32 @@ export function streetPalette(scene: Scene) {
 }
 
 type Vertex = [x: number, y: number, z: number]
-type Buffers = { positions: number[]; indices: number[]; uvs: number[] }
+type Buffers = { positions: number[]; indices: number[]; uvs: number[]; colors?: number[] }
 
 export class StreetSurfaces {
   private readonly batches = new Map<PBRMaterial, Buffers>()
 
-  face(surface: PBRMaterial, vertices: Vertex[], uvs?: Point[]) {
+  face(surface: PBRMaterial, vertices: Vertex[], uvs?: Point[], tones?: number[]) {
     let batch = this.batches.get(surface)
     if (!batch) {
       batch = { positions: [], indices: [], uvs: [] }
       this.batches.set(surface, batch)
     }
     const start = batch.positions.length / 3
+    if (tones && !batch.colors) batch.colors = new Array(start * 4).fill(1)
     for (let index = 0; index < vertices.length; index++) {
       const [x, y, z] = vertices[index]
       const uv = uvs?.[index] ?? [x / 4, z / 4]
       batch.positions.push(x, y, z)
       batch.uvs.push(...uv)
+      const tone = tones?.[index] ?? 1
+      batch.colors?.push(tone, tone, tone, 1)
       if (index >= 2) batch.indices.push(start, start + index - 1, start + index)
     }
   }
 
-  flat(surface: PBRMaterial, points: Point[], y: number, uvs?: Point[]) {
-    this.face(surface, points.map(([x, z]) => [x, y, z]), uvs)
+  flat(surface: PBRMaterial, points: Point[], y: number, uvs?: Point[], tones?: number[]) {
+    this.face(surface, points.map(([x, z]) => [x, y, z]), uvs, tones)
   }
 
   finish(scene: Scene, parent: TransformNode) {
@@ -112,6 +115,7 @@ export class StreetSurfaces {
       data.positions = batch.positions
       data.indices = batch.indices
       data.uvs = batch.uvs
+      if (batch.colors) data.colors = batch.colors
       data.normals = []
       VertexData.ComputeNormals(batch.positions, batch.indices, data.normals, {
         useRightHandedSystem: scene.useRightHandedSystem,
