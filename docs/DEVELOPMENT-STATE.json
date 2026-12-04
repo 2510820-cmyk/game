@@ -1,5 +1,5 @@
 {
-  "phase": "2.5.4",
+  "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
   "checkpoint": "WebGPU WGSL 및 장치 한도 수정 · 야간 도로 보강 · 최종 검증 중",
@@ -73,5 +73,13 @@
     "WebGPU Ultra 실제 화면과 검증 오류",
     "WebGL 2 모바일·동일 구도 비교",
     "회귀 CI 및 사용자 계정 체험판"
-  ]
+  ],
+  "pilot": {
+    "baseline": "fba91f08180d78bb2aabf7895e0914cbd5afe0f5",
+    "route": "seocho",
+    "checkpoint": "서쪽 진입로 동일 위치 비교 시작",
+    "referenceReview": "docs/visual/phase-2-5-4-v/REFERENCES.md",
+    "tabletApproval": "pending",
+    "visualApproval": "pending"
+  }
 }

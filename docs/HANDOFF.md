@@ -274,3 +274,6 @@ Vite·TypeScript·Babylon.js 8.56.2, Havok 1.3.10, 정적 OSM 청크, PBR과 GLB
 ## Phase 2.4 작업 중
 
 기준은 `5327063`, 개발 브랜치는 `phase-2-vehicle-gameplay`다. 계기판, OSM 지도, 차량·도시 음향, 설정 및 통합 검증 순서로 진행한다. 이전 체험판은 기존 주소에 보존한다. 단계별 결과는 PROGRESS.md에서 확인한다.
+
+### 2.5.4-V 서쪽 진입로
+비교 기준 커밋 fba91f0에서 route=seocho로 시작한다. 참고 이미지와 평가 항목은 docs/visual/phase-2-5-4-v/REFERENCES.md에 기록했다. 기존 inherited-mobile 캡처는 시작 위치가 다르다.
