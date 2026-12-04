@@ -1,5 +1,9 @@
 # SEOUL: GANGNAM 개발 인수
 
+## 2.5.3 사용자 최종 승인 · 2.5.4 착수
+
+사용자가 실제 태블릿 Chrome 가로 화면에서 10/10 통과, 추가 개선 의견 없음으로 2.5.3을 승인했다. 외관, 실내, 가속·제동·조향, 바퀴 회전·조향, 실내 핸들, 속도계·RPM, 승하차·시점, 반사·도장, 엔진음·환경음, 심각한 프레임 저하 없이 주행을 확인했다. 실제 PC GPU 성능, 태블릿 FPS, 장시간 발열 및 최종 실사 수준은 미검증이다. [검증 CI](https://github.com/2510820-cmyk/game/actions/runs/47262714688)
+
 최종 배포 소스 `c791deaa1ac2617ba4fc7a6a7a46345f20fdf948`의 타입 검사·Vitest 52/52·Chromium E2E 23/23·프로덕션 빌드가 모두 통과했다. [CI 47262714688](https://github.com/2510820-cmyk/game/actions/runs/47262714688) · [차량 시운전 및 비교 화면](ACCEPTANCE-2.5.3.md). 다음 판정은 사용자 시각 품질 승인이다.
 
 2.5.3 시운전 배포본에서 새 GLB, 네 바퀴 접지, 가속, 카메라 전환, 앞등·계기 색 분리를 확인했다. 구현 c791dea, Sites 8c19e13. [체험판](https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial) · [외관·운전석 비교와 결과](ACCEPTANCE-2.5.3.md).

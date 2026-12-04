@@ -1,5 +1,9 @@
 # Phase 2.5.3 투어링 세단 검증
 
+## 2.5.3 사용자 최종 승인 · 2.5.4 착수
+
+사용자가 실제 태블릿 Chrome 가로 화면에서 10/10 통과, 추가 개선 의견 없음으로 2.5.3을 승인했다. 외관, 실내, 가속·제동·조향, 바퀴 회전·조향, 실내 핸들, 속도계·RPM, 승하차·시점, 반사·도장, 엔진음·환경음, 심각한 프레임 저하 없이 주행을 확인했다. 실제 PC GPU 성능, 태블릿 FPS, 장시간 발열 및 최종 실사 수준은 미검증이다. [검증 CI](https://github.com/2510820-cmyk/game/actions/runs/47262714688)
+
 [신규 차량 시운전](https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial) · [PC 고품질](https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial&quality=high). 소유자 계정으로 접속한다.
 
 ## 외관과 운전석

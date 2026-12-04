@@ -1,55 +1,64 @@
 {
-  "phase": "2.5.3",
+  "phase": "2.5.4",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
-  "base": "3c4d936f3b9cdf62a0a4482fddb462b1c91bd0a5",
-  "implementation": "c791deaa1ac2617ba4fc7a6a7a46345f20fdf948",
-  "checkpoint": "시운전 배포·회귀·브라우저 시각 검증 완료. 사용자 품질 평가 대기.",
-  "completed": [
-    "원본·휠 아틀라스 고정 및 라이선스 기록",
-    "PC 및 모바일 GLB와 재생성 스크립트",
-    "차량 설정 기반 모델·물리·카메라·사운드·다층 도장 연결",
-    "앞등 색상 및 계기 눈금 재배정",
-    "기존 브라우저 가속과 네 바퀴 접지 확인",
-    "원본 계기 메시의 가독성 보완: 두 계기 아틀라스, 차량 신호로 바늘 회전, 하차 안내 재배치",
-    "배포본 Chromium 키보드·터치 주행과 외관·실내 비교 보존"
-  ],
-  "pending": [
-    "실제 PC·태블릿에서 외관, 계기 가독성, 프레임 성능 평가",
-    "사용자 시각 품질 승인"
-  ],
-  "tests": {
-    "lastFullAudioCI": 47243403061,
-    "currentCI": 47262714688,
-    "typecheck": "passed",
-    "unit": "52/52 passed",
-    "build": "passed",
-    "e2e": "23/23 passed (28.5 min)",
-    "hosted": "keyboard + touch both passed (SwiftShader)",
-    "physicalDevices": "unverified",
-    "currentCIResult": "success",
-    "ciUrl": "https://github.com/2510820-cmyk/game/actions/runs/47262714688"
-  },
-  "deployment": {
-    "status": "succeeded",
-    "site": "gangnam-touring-drive",
-    "audience": "owner",
-    "url": "https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial",
-    "siteSource": "8c19e13d2a3e4d72baa130c48853c3807d8921e4",
-    "deploymentId": "appgdep_6b123a0189c881919afb9726e3b67738"
-  },
+  "base": "e848f026155e8c30f7840641fafcc88234b6a162",
+  "checkpoint": "조명·반사 구현 착수",
   "previousPhase": {
-    "phase": "2.5.2",
+    "phase": "2.5.3",
+    "branch": "phase-2-5-nextgen-visual-audio-overhaul",
+    "base": "3c4d936f3b9cdf62a0a4482fddb462b1c91bd0a5",
+    "implementation": "c791deaa1ac2617ba4fc7a6a7a46345f20fdf948",
+    "checkpoint": "사용자 단계 승인",
+    "completed": [
+      "원본·휠 아틀라스 고정 및 라이선스 기록",
+      "PC 및 모바일 GLB와 재생성 스크립트",
+      "차량 설정 기반 모델·물리·카메라·사운드·다층 도장 연결",
+      "앞등 색상 및 계기 눈금 재배정",
+      "기존 브라우저 가속과 네 바퀴 접지 확인",
+      "원본 계기 메시의 가독성 보완: 두 계기 아틀라스, 차량 신호로 바늘 회전, 하차 안내 재배치",
+      "배포본 Chromium 키보드·터치 주행과 외관·실내 비교 보존"
+    ],
+    "pending": [
+      "정량 PC·태블릿 GPU 성능 및 장시간 발열"
+    ],
     "tests": {
-      "userTabletListening": "8/8"
+      "lastFullAudioCI": 47243403061,
+      "currentCI": 47262714688,
+      "typecheck": "passed",
+      "unit": "52/52 passed",
+      "build": "passed",
+      "e2e": "23/23 passed (28.5 min)",
+      "hosted": "keyboard + touch both passed (SwiftShader)",
+      "physicalDevices": "실제 태블릿 Chrome 가로 10/10, 정량 측정 없음",
+      "currentCIResult": "success",
+      "ciUrl": "https://github.com/2510820-cmyk/game/actions/runs/47262714688"
     },
     "deployment": {
       "status": "succeeded",
-      "url": "https://gangnam-audio-drive.safecarp256.chatgpt.site",
+      "site": "gangnam-touring-drive",
       "audience": "owner",
-      "gameSource": "ee9ad55987e4deb992f005b1eb02f27163a050f0",
-      "siteSource": "c8ef4bef6cabf5592d135d15685de723d7354c95",
-      "deploymentId": "appgdep_6b1203df77e48191a0e929bc1b9dab78"
-    }
+      "url": "https://gangnam-touring-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial",
+      "siteSource": "8c19e13d2a3e4d72baa130c48853c3807d8921e4",
+      "deploymentId": "appgdep_6b123a0189c881919afb9726e3b67738"
+    },
+    "previousPhase": {
+      "phase": "2.5.2",
+      "tests": {
+        "userTabletListening": "8/8"
+      },
+      "deployment": {
+        "status": "succeeded",
+        "url": "https://gangnam-audio-drive.safecarp256.chatgpt.site",
+        "audience": "owner",
+        "gameSource": "ee9ad55987e4deb992f005b1eb02f27163a050f0",
+        "siteSource": "c8ef4bef6cabf5592d135d15685de723d7354c95",
+        "deploymentId": "appgdep_6b1203df77e48191a0e929bc1b9dab78"
+      }
+    },
+    "lastEvidenceCommit": "dc7ba86"
   },
-  "lastEvidenceCommit": "dc7ba86"
+  "tests": {},
+  "deployment": {
+    "status": "pending"
+  }
 }
