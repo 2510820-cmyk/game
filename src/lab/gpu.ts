@@ -1,3 +1,4 @@
+import "@babylonjs/core/Engines/WebGPU/Extensions/engine.multiRender";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 import glslangJS from "@babylonjs/core/assets/glslang/glslang.js?url";
 import glslangWasm from "@babylonjs/core/assets/glslang/glslang.wasm?url";

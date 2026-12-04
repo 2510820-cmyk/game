@@ -1,3 +1,4 @@
+import "@babylonjs/core/Engines/Extensions/engine.multiRender";
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline";
 import { SSRRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
