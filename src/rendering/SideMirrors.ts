@@ -49,16 +49,24 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
     mirror.renderListPredicate = mesh => mesh.isVisible && !mesh.isDescendantOf(root) && mesh !== pane;
     surface.reflectionTexture = mirror;
     const center = new Vector3(side*.8565,.997,.6403);
+    const eyeDirection = new Vector3();
     const worldCenter = new Vector3(), worldNormal = new Vector3();
     const observer = scene.onBeforeRenderObservable.add(() => {
       const matrix = alloy.computeWorldMatrix();
       Vector3.TransformCoordinatesToRef(center,matrix,worldCenter);
-      // At a distance the original alloy insert covers only a few pixels.
-      // Omit its second scene render until the glass can resolve nearby detail.
-      const eye = scene.activeCamera?.globalPosition;
-      pane.setEnabled(!!eye && Vector3.DistanceSquared(eye,worldCenter) < (tier === "mobile" ? 25 : 100));
+      const camera = scene.activeCamera;
+      if (!camera) { pane.setEnabled(false); return; }
       Vector3.TransformNormalToRef(normal,matrix,worldNormal);
-      worldNormal.normalize().scaleInPlace(-1);
+      worldNormal.normalize();
+      camera.globalPosition.subtractToRef(worldCenter, eyeDirection);
+      const distance = Math.max(.01, eyeDirection.length());
+      const facing = Vector3.Dot(eyeDirection,worldNormal) / distance;
+      const pixels = .13 * scene.getEngine().getRenderHeight() * Math.max(0,facing)
+        / (2 * distance * Math.tan(camera.fov / 2));
+      const active = pixels > (tier === "mobile" ? 7 : tier === "ultra" ? 3 : 6);
+      pane.setEnabled(active);
+      if (!active) return;
+      worldNormal.scaleInPlace(-1);
       Plane.FromPositionAndNormalToRef(worldCenter,worldNormal,mirror.mirrorPlane);
     });
     root.onDisposeObservable.addOnce(() => {

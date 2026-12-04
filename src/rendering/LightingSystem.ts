@@ -4,7 +4,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
-import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
+import { NightLights } from "./NightLights";
 import { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture";
@@ -136,6 +136,7 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
   scene.environmentIntensity = 0.88;
 
   configureDistrictReflections(scene, quality);
+  const nightLights = new NightLights(scene);
   let headlamps: SpotLight | undefined;
   function mountHeadlamps(rig: TransformNode) {
     headlamps = new SpotLight("touring dipped beam",new Vector3(0,.67,1.97),
@@ -144,6 +145,7 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     headlamps.diffuse.set(1,.92,.79);
     headlamps.range = 48;
     headlamps.intensity = 0;
+    headlamps.setEnabled(false);
   }
   let hour = hours.day as number;
   let previousHour = -1;
@@ -172,11 +174,11 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     scene.fogStart = 63 + daylight*147;
     scene.fogEnd = 500 + daylight*530;
     const dusk = 1 - daylight;
-    if (headlamps) headlamps.intensity = 65*dusk*dusk;
-    for (const name of ["street-lamp-diffuser","architecture-shopWarm","architecture-sign","architecture-signBlade","Ruby optics"]) {
-      const material = scene.getMaterialByName(name);
-      if (material instanceof PBRMaterial) material.emissiveIntensity = 1 + 2.5*dusk;
+    if (headlamps) {
+      headlamps.setEnabled(dusk > .025);
+      headlamps.intensity = 65*dusk*dusk;
     }
+    nightLights.update(dusk);
     imaging.exposure = 1.24 - .13*daylight;
     shadows.getShadowMap()?.resetRefreshCounter();
   }

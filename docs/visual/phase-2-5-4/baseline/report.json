@@ -1,0 +1,19 @@
+{
+  "url": "http://127.0.0.1:4194/?quality=mobile&backend=baseline&mode=vehicle-trial",
+  "chromium": "156.0.8078.79",
+  "errors": [],
+  "captures": [
+    {
+      "period": "day",
+      "position": "7.130,0.010,11.960",
+      "camera": "13.01,2.91,14.21"
+    }
+  ],
+  "adapter": [
+    "google",
+    "swiftshader",
+    "",
+    true
+  ],
+  "actual": null
+}

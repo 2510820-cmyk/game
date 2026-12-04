@@ -74,6 +74,12 @@ void main() {
   float facade = (1.0 - vColor.a) * smoothstep(2.0, 6.0, vHeight) * (1.0 - haze);
   float daylight = clamp((hazeColor.b - .155) / .695, 0., 1.);
   vec3 color = mix(vec3(.13,.17,.24),vec3(1.),daylight) * vColor.rgb * (1.0 - 0.13 * facade * bands) + vec3(vColor.a * blocks * 0.012);
+  // Street-level aerosols thin out above the roofs. Preserve nearby facade contrast.
+  float lowerAir = exp(-max(vHeight, 0.0) / 62.0);
+  haze *= .73 + .27 * lowerAir;
+  vec2 office = floor(vec2((vGround.x + vGround.y) / 4.2, vHeight / 3.55));
+  float lit = step(.76, fract(sin(dot(office, vec2(17.13, 47.77))) * 3187.2));
+  color += vec3(.36,.265,.15) * (1.0 - daylight) * facade * bands * lit;
   gl_FragColor = vec4(mix(color, hazeColor, 0.90 * haze), 1.0);
 }`
 
