@@ -53,6 +53,10 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
     const observer = scene.onBeforeRenderObservable.add(() => {
       const matrix = alloy.computeWorldMatrix();
       Vector3.TransformCoordinatesToRef(center,matrix,worldCenter);
+      // At a distance the original alloy insert covers only a few pixels.
+      // Omit its second scene render until the glass can resolve nearby detail.
+      const eye = scene.activeCamera?.globalPosition;
+      pane.setEnabled(!!eye && Vector3.DistanceSquared(eye,worldCenter) < (tier === "mobile" ? 25 : 100));
       Vector3.TransformNormalToRef(normal,matrix,worldNormal);
       worldNormal.normalize().scaleInPlace(-1);
       Plane.FromPositionAndNormalToRef(worldCenter,worldNormal,mirror.mirrorPlane);
