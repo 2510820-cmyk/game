@@ -35,12 +35,12 @@ export class LiveGraphics {
     if(!fxaa&&this.fxaa){this.fxaa.dispose(this.camera);this.fxaa=undefined;}
     const advanced = q.tier === "ultra" && this.engine.getCaps().drawBuffersExtension;
     if (advanced && !this.occlusion && SSAO2RenderingPipeline.IsSupported) {
-      this.occlusion = new SSAO2RenderingPipeline("street occlusion",this.scene,{ssaoRatio:.5,blurRatio:.5},[this.camera]);
+      this.occlusion = new SSAO2RenderingPipeline("street occlusion",this.scene,{ssaoRatio:.5,blurRatio:.5},[this.camera],true);
       this.occlusion.radius = .9;
       this.occlusion.totalStrength = .65;
     }
     if (advanced && !this.reflections) {
-      this.reflections = new SSRRenderingPipeline("street reflections",this.scene,[this.camera]);
+      this.reflections = new SSRRenderingPipeline("street reflections",this.scene,[this.camera],true);
       this.reflections.ssrDownsample = 1;
       this.reflections.maxSteps = 64;
       this.reflections.maxDistance = 75;

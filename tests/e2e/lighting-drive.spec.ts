@@ -13,7 +13,7 @@ test("changes the light over a fixed parked car and drives on the WebGL fallback
   await expect(canvas).toHaveAttribute("data-backend","WebGL 2");
   await expect(canvas).toHaveAttribute("data-side-mirrors","2");
   await page.locator("#enter-world").click();
-  await page.locator("#drive-pause").click();
+  await page.keyboard.press("Escape");
   const position = await canvas.getAttribute("data-car-position");
   const captures: Buffer[] = [];
   for(const period of ["day","sunset","night"]){

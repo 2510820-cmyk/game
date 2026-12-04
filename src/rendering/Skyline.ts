@@ -72,7 +72,8 @@ void main() {
   float aa = clamp(fwidth(vHeight) / 3.55, 0.025, 0.44);
   float bands = 1.0 - smoothstep(0.24 - aa, 0.24 + aa, storey);
   float facade = (1.0 - vColor.a) * smoothstep(2.0, 6.0, vHeight) * (1.0 - haze);
-  vec3 color = vColor.rgb * (1.0 - 0.13 * facade * bands) + vec3(vColor.a * blocks * 0.012);
+  float daylight = clamp((hazeColor.b - .155) / .695, 0., 1.);
+  vec3 color = mix(vec3(.13,.17,.24),vec3(1.),daylight) * vColor.rgb * (1.0 - 0.13 * facade * bands) + vec3(vColor.a * blocks * 0.012);
   gl_FragColor = vec4(mix(color, hazeColor, 0.90 * haze), 1.0);
 }`
 
