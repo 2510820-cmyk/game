@@ -203,7 +203,7 @@ function makeRoad(
   const half = road.width * 0.5
   const pedestrian = isPedestrian(road)
   const y = pedestrian ? sidewalkY - 0.005 : roadY + (road.kind.endsWith('_link') ? 0.002 : 0)
-  const surface = pedestrian ? palette.sidewalk : road.name === '서초대로' && road.points.some(([x]) => x < -30) ? palette.boulevard : palette.asphalt
+  const surface = pedestrian ? palette.sidewalk : isBoulevard(road) ? palette.boulevard : palette.asphalt
   let traveled = 0
   const first = path[0]
   const phaseOrigin = road.distanceFromStart ?? (first ? first.from[0] * first.dx + first.from[1] * first.dz : 0)
@@ -516,6 +516,11 @@ function populateStreets(
         const seed=proceduralSeed([x,z])
         assetPlacements.push({asset:'boulevardTree',position:[x,sidewalkY,z],
           yaw:seed%628/100,scale:1.54+(seed%29)/100})
+        const angle = Math.atan2(-east[1],east[0])
+        const bed = axis([x,z],east)
+        if (roadStrip(bed,-2.3,2.3,-.8,.8).every(p=>!roadIsCovered(p,context) && !closeToBuilding(p))) {
+          props.plazaPlanter(x,z,angle,4.4)
+        }
         placed.push([x,z])
       }
     }
@@ -706,22 +711,22 @@ export function buildStreets(
   const contextRoads = [...surroundings, ...chunk.roads.filter(road => !surroundingIds.has(sourceRoadId(road)))]
   const context = segments(contextRoads)
   for (const { center, outline } of roadConnections(contextRoads.filter(road => !isPedestrian(road)))) {
-    if (belongsToChunk(center, chunk, chunkSize)) geometry.flat(palette.asphalt, outline, roadY - 0.006)
+    if (belongsToChunk(center, chunk, chunkSize)) geometry.flat(palette.boulevard, outline, roadY - 0.006)
   }
   for (const road of chunk.roads) makeRoad(geometry, palette, road, lod)
   for (const road of chunk.backgroundRoads ?? []) {
     if (!isPedestrian(road)) makeRoad(geometry, palette, road, Math.max(lod, 1))
   }
   if (belongsToChunk(junction, chunk, chunkSize)) {
-    for (const ring of junctionDeck) geometry.flat(palette.asphalt, ring, roadY - 0.003)
+    for (const ring of junctionDeck) geometry.flat(palette.boulevard, ring, roadY - 0.003)
     // Infill the unmapped asphalt between divided approaches, leaving their outer surveyed edges intact.
     for (const direction of [east, north]) {
       const alignment = axis(junction, direction)
-      geometry.flat(palette.asphalt, roadStrip(alignment, -56, 56, -10.5, 10.5), roadY - 0.003)
+      geometry.flat(palette.boulevard, roadStrip(alignment, -56, 56, -10.5, 10.5), roadY - 0.003)
       for (const side of [-1, 1]) {
         const ring = [at(alignment, side * 56, -10.5), at(alignment, side * 76, -4.6),
           at(alignment, side * 76, 4.6), at(alignment, side * 56, 10.5)]
-        geometry.flat(palette.asphalt, side > 0 ? ring : ring.reverse(), roadY - 0.003)
+        geometry.flat(palette.boulevard, side > 0 ? ring : ring.reverse(), roadY - 0.003)
       }
     }
     if (lod < 2) turnGuides(geometry, palette, context)

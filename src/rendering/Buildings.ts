@@ -473,9 +473,14 @@ function araFacade(
   const stoneEnd = frontage ? glassStart : wall.length
   const glassBase = podium + (height - podium) * (frontage ? 0.21 : 0.31)
   geometry.panel(wall, stoneStart, stoneEnd, podium, glassBase, 0.042, 'glassBlue')
-  for (let course = 0; course < levels; course++) {
-    const sill = glassBase + (height - glassBase) * course / levels
-    geometry.panel(wall, stoneStart, stoneEnd, sill, sill + 0.048, 0.039, 'araGranite')
+  // Six floors and six bays per sheet. Keep the stone piers, spandrels,
+  // glass roughness and recess normals visible from across the junction.
+  geometry.panel(wall,stoneStart,stoneEnd,glassBase,height,.055,'westStoneBays',false,{
+    tiles:[Math.max(1,Math.round((stoneEnd-stoneStart)/2.9))/6,(height-glassBase)/22.5],
+  })
+  for (let level=3; level<levels; level+=3) {
+    const y=glassBase+(height-glassBase)*level/levels
+    geometry.box(wall,stoneStart,stoneEnd,y,y+.13,.06,.32,'araGranite')
   }
   if (lod === 0) {
     geometry.box(wall, glassStart - 0.065, glassStart + 0.086, podium, height, 0.014, 0.24, 'araGranite')
@@ -531,9 +536,11 @@ function constructBuilding(
     const exposure = frontageScores.get(wall)!
     const frontage = wall === main || exposure < 13
     if (lod >= 2 && !curved && !ara) {
-      const material = style.glazed ? 'distantCurtain' : seed % 2 ? 'distantLimestone' : 'distantConcrete'
+      const west = wall.start[0] < -25
+      const material = west && !style.glazed ? 'westBrickBays' : style.glazed ? 'distantCurtain' : seed % 2 ? 'distantLimestone' : 'distantConcrete'
       const tiles: Point = [Math.max(1, Math.round(wall.length / style.rhythm)), Math.max(1, levels)]
       geometry.panel(wall, 0, wall.length, 0.02, podium, 0, style.podium)
+      if (material === 'westBrickBays') { tiles[0] /= 6; tiles[1] /= 6 }
       geometry.panel(wall, 0, wall.length, podium, height, 0, material, false, { tiles })
       continue
     }
@@ -542,7 +549,8 @@ function constructBuilding(
       for (let floor = 0; floor < levels; floor++) {
         const bottom = podium + floor * (height - podium) / levels
         const top = podium + (floor + 1) * (height - podium) / levels
-        geometry.panel(wall, 0, wall.length, bottom, top, 0, style.wall, true)
+        geometry.panel(wall, 0, wall.length, bottom, top, 0, lod>=2?'distantCurtain':style.wall, true,
+          {tiles:[Math.max(1,Math.round(wall.length/1.65)),1]})
       }
     } else if (recessed) {
       geometry.collisionWall(wall, 0.02, height)
@@ -563,6 +571,7 @@ function constructBuilding(
         useModule ? assets : undefined, featured)
       if (commercial && frontage && lod < 2) commercialGallery(geometry, wall, podium, lod, high)
     }
+    if (ara && lod >= 2) araFacade(geometry,wall,podium,height,levels,seed,wall===main,lod)
     if (lod < 2) {
       geometry.box(wall, 0, wall.length, podium - 0.077, podium + 0.085, 0, 0.16, style.frame)
       const start = podium + .079
@@ -586,13 +595,13 @@ export function buildBuildings(scene: Scene, chunk: ChunkData, lod: number, asse
   const roads = [...chunk.roads, ...(chunk.adjacentRoads ?? [])]
   const tier = graphicsFor(scene).tier
   const assets = lod === 0 && assetPlacements
-    ? { scene, chunkId: chunk.id, limit: assetPlacements.length + (tier === 'high' ? 3 : 1),
+    ? { scene, chunkId: chunk.id, limit: assetPlacements.length + ((tier === 'high' || tier === 'ultra') ? 3 : 1),
       placements: assetPlacements, fallbacks: [] as Mesh[] }
     : undefined
   const featured = assets && chunk.buildings.find(building => building.name === '아라타워')
-  if (featured) constructBuilding(geometry, featured, roads, lod, tier === 'high', assets)
+  if (featured) constructBuilding(geometry, featured, roads, lod, tier === 'high' || tier === 'ultra', assets)
   for (const building of chunk.buildings) {
-    if (building !== featured) constructBuilding(geometry, building, roads, lod, tier === 'high', assets)
+    if (building !== featured) constructBuilding(geometry, building, roads, lod, tier === 'high' || tier === 'ultra', assets)
   }
   return [...geometry.finish(scene, chunk.id, lod === 0), ...(assets?.fallbacks ?? [])]
 }

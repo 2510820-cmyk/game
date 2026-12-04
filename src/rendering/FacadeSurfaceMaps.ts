@@ -14,7 +14,7 @@ const surfaces = [
 const BASE_UV_PER_METRE = 0.39;
 
 export function applyScannedFacades(scene: Scene, materials: Record<string, PBRMaterial>) {
-  const { maxTextureSize } = graphicsFor(scene);
+  const maxTextureSize = Math.min(2048,graphicsFor(scene).maxTextureSize);
   for (const surface of surfaces) {
     const targets = surface.keys.map(key => materials[key]).filter((entry): entry is PBRMaterial => !!entry);
     if (!targets.length) continue;
