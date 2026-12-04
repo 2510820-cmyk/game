@@ -108,7 +108,7 @@ export class SedanVisual {
       if (view.paint && graphicsFor(scene).tier === "ultra") {
         const probe = view.probe = new ReflectionProbe("touring surroundings",128,scene,true,true,true);
         probe.refreshRate = 24;
-        probe.cubeTexture.renderListPredicate = mesh => mesh.isVisible && !mesh.isDescendantOf(root);
+        probe.cubeTexture.renderListPredicate = mesh => mesh.layerMask !== 0 && mesh.isVisible && !mesh.isDescendantOf(root);
         view.paint.reflectionTexture = probe.cubeTexture;
         const glass = result.materials.find(m => m.name === "Clear laminated glazing");
         if (glass instanceof PBRMaterial) glass.reflectionTexture = probe.cubeTexture;

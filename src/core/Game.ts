@@ -26,7 +26,7 @@ import { contactShadow } from "../rendering/ContactShadow";
 import { PlayerAvatar } from "../player/PlayerAvatar";
 import { EYE_HEIGHT } from "../player/PlayerMovement";
 import { configureLighting } from "../rendering/LightingSystem";
-import { configureGraphics, graphicsPreset } from "../rendering/GraphicsQuality";
+import { configureGraphics, graphicsPreset, mobileGraphics } from "../rendering/GraphicsQuality";
 import { loadSkyline } from "../rendering/Skyline";
 import { ChunkLoader } from "../world/ChunkLoader";
 import { WorldManager } from "../world/WorldManager";
@@ -132,7 +132,7 @@ export class Game {
       if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
     });
     const { DrivingVehicle } = await import("../vehicles/DrivingVehicle");
-    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,prefs.tier==="mobile");
+    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,mobileGraphics(prefs.tier));
     const vehicle = this.vehicle;
     lighting.mountHeadlamps(vehicle.view);
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
@@ -310,6 +310,7 @@ export class Game {
         this.audio.updateDistrict(district,explorer.camera,walking ? explorer.player : undefined,
           this.seated,interaction.camera.mode,dt);
         this.audio.update(car.telemetry,explorer.camera,this.seated,interaction.camera.mode,surface.at(p.x,p.z));
+        world.life.update(dt,p,explorer.anchor);
         this.updateAvatar(dt);
       }
       const { position, rotation } = explorer.camera;

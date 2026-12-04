@@ -6,6 +6,16 @@ const presets = {
     shadowDistance: 82, shadowCascades: 2, maxTextureSize: 512, reflectionSize: 32,
     reflectionRegions: 1, detailDistance: 56, skylineRadius: 530, postProcess: false,
   },
+  'mobile-medium': {
+    tier: "mobile-medium", scale: 1.35, dpi: 1.25, softwareScale: 1.65, shadowMapSize: 768,
+    shadowDistance: 94, shadowCascades: 2, maxTextureSize: 1024, reflectionSize: 32,
+    reflectionRegions: 1, detailDistance: 67, skylineRadius: 590, postProcess: false,
+  },
+  'mobile-high': {
+    tier: "mobile-high", scale: 1.10, dpi: 1.45, softwareScale: 1.55, shadowMapSize: 1024,
+    shadowDistance: 116, shadowCascades: 2, maxTextureSize: 1024, reflectionSize: 64,
+    reflectionRegions: 2, detailDistance: 86, skylineRadius: 680, postProcess: true,
+  },
   balanced: {
     tier: "balanced", scale: 1, dpi: 1.4, softwareScale: 1.55, shadowMapSize: 1024,
     shadowDistance: 145, shadowCascades: 2, maxTextureSize: 1024, reflectionSize: 64,
@@ -42,4 +52,8 @@ export function configureGraphics(scene: Scene, quality: GraphicsPreset) {
 
 export function graphicsFor(scene: Scene): GraphicsPreset {
   return perScene.get(scene) ?? presets.balanced;
+}
+
+export function mobileGraphics(tier:GraphicsTier) {
+  return tier === "mobile" || tier === "mobile-medium" || tier === "mobile-high";
 }

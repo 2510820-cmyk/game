@@ -7,7 +7,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { graphicsFor } from "./GraphicsQuality";
+import { graphicsFor, mobileGraphics } from "./GraphicsQuality";
 
 /** The two planar inserts are part of the alloy primitive in both Touring LODs. */
 export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
@@ -44,8 +44,8 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
     surface.diffuseColor = Color3.Black();
     surface.specularColor = Color3.Black();
     pane.material = surface;
-    const mirror = new MirrorTexture("live side view "+side,tier==="ultra"?384:tier==="mobile"?96:192,scene,false);
-    mirror.refreshRate = tier==="mobile"?8:tier==="ultra"?2:4;
+    const mirror = new MirrorTexture("live side view "+side,tier==="ultra"?384:mobileGraphics(tier)?96:192,scene,false);
+    mirror.refreshRate = mobileGraphics(tier)?8:tier==="ultra"?2:4;
     mirror.renderListPredicate = mesh => mesh.layerMask !== 0 && mesh.isVisible && !mesh.isDescendantOf(root) && mesh !== pane;
     surface.reflectionTexture = mirror;
     const center = new Vector3(side*.8565,.997,.6403);
@@ -63,7 +63,7 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
       const facing = Vector3.Dot(eyeDirection,worldNormal) / distance;
       const pixels = .13 * scene.getEngine().getRenderHeight() * Math.max(0,facing)
         / (2 * distance * Math.tan(camera.fov / 2));
-      const active = pixels > (tier === "mobile" ? 7 : tier === "ultra" ? 3 : 6);
+      const active = pixels > (mobileGraphics(tier) ? 7 : tier === "ultra" ? 3 : 6);
       pane.setEnabled(active);
       if (!active) return;
       worldNormal.scaleInPlace(-1);

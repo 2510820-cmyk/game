@@ -7,6 +7,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
 const models = {
+  commuter: "seocho-commuter.glb",
+  boulevardSedan: "parked-sedan.glb",
   boulevardTree: "seocho-canopy.glb",
   parkedSedan: "parked-sedan.glb",
   retailStorefront: "retail-storefront.glb",
@@ -21,7 +23,7 @@ export interface AssetPlacement {
   position: readonly [number, number, number];
   yaw: number;
   scale?: number | readonly [number, number, number];
-  onReady?: () => void;
+  onReady?: (root: TransformNode, entries: InstantiatedEntries) => void;
 }
 
 interface AssetInstance {
@@ -31,7 +33,7 @@ interface AssetInstance {
 
 /** Shares detached glTF templates between the live chunks of one scene. */
 export class AssetRegistry {
-  private readonly requests = new Map<AssetId, Promise<AssetContainer | undefined>>();
+  private readonly requests = new Map<string, Promise<AssetContainer | undefined>>();
   private readonly templates = new Map<AssetId, AssetContainer>();
   private readonly pending = new Set<Promise<void>>();
   private readonly attachments = new Set<() => void>();
@@ -87,7 +89,7 @@ export class AssetRegistry {
           mesh.receiveShadows = true;
           if (mesh.getTotalVertices() > 0) shadows?.addShadowCaster(mesh, false);
         }
-        placement.onReady?.();
+        placement.onReady?.(root, entries);
         shadows?.getShadowMap()?.resetRefreshCounter();
       }).catch(error => {
         console.warn(`Unable to place ${placement.asset} in ${chunkId}`, error);
@@ -104,7 +106,7 @@ export class AssetRegistry {
   }
 
   private load(id: AssetId) {
-    const existing = this.requests.get(id);
+    const existing = this.requests.get(models[id]);
     if (existing) return existing;
 
     const url = `${import.meta.env.BASE_URL}assets/models/${models[id]}`;
@@ -129,7 +131,7 @@ export class AssetRegistry {
         }
         return undefined;
       });
-    this.requests.set(id, request);
+    this.requests.set(models[id], request);
     return request;
   }
 

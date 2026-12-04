@@ -1,3 +1,4 @@
+import { graphicsFor, mobileGraphics } from './GraphicsQuality'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import type { Material } from '@babylonjs/core/Materials/material'
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
@@ -85,7 +86,11 @@ export class StreetPropBatch {
       mesh.receiveShadows = true
       mesh.isPickable = false
       mesh.checkCollisions = collisionMaterials.includes(material)
-      if (material.alpha >= 1) shadows?.addShadowCaster(mesh, false)
+      // Sub-centimetre gratings, sign glyphs and lamp lenses cannot resolve
+      // into a tablet cascade. Keep their colour geometry and receiving shadows.
+      const fineHardware = /tactile|bolt|lens|diffuser|number|sticker|grille|letter|wayfinding/.test(material.name)
+      if (material.alpha >= 1 && !(mobileGraphics(graphicsFor(scene).tier) && fineHardware))
+        shadows?.addShadowCaster(mesh, false)
     }
     this.buckets.clear()
   }

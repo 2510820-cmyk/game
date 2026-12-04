@@ -6,9 +6,10 @@ import type { Scene } from "@babylonjs/core/scene";
 import { AssetRegistry, type AssetId, type AssetPlacement } from "../assets/AssetRegistry";
 import type { PhysicsWorld } from "../physics/PhysicsWorld";
 import { VehicleObstacles } from "../physics/VehicleObstacles";
+import { SeochoStreetLife } from "../rendering/SeochoStreetLife";
 import { buildingShadowShell } from "../rendering/BuildingShadowShell";
 import { buildBuildings } from "../rendering/Buildings";
-import { graphicsFor } from "../rendering/GraphicsQuality";
+import { graphicsFor, mobileGraphics } from "../rendering/GraphicsQuality";
 import { buildStreets } from "../rendering/Streets";
 import { buildTrafficProps } from "../rendering/TrafficProps";
 import { ChunkLoader } from "./ChunkLoader";
@@ -17,6 +18,8 @@ import type { ChunkData } from "./types";
 
 const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
   boulevardTree: 10,
+  commuter: 2,
+  boulevardSedan: 1,
   parkedSedan: 1,
   retailStorefront: 2,
   streetBench: 2,
@@ -24,6 +27,7 @@ const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
 };
 
 export class WorldManager {
+  readonly life: SeochoStreetLife;
   readonly chunks: ChunkManager;
   private readonly assets: AssetRegistry;
   private readonly vehicleObstacles?: VehicleObstacles;
@@ -35,6 +39,7 @@ export class WorldManager {
     private readonly shadows: ShadowGenerator,
     physics?: PhysicsWorld,
   ) {
+    this.life = new SeochoStreetLife(physics);
     this.assets = new AssetRegistry(scene);
     const bounds = manifest.bounds;
     const ground = CreateGround("ground-beyond-slice", {
@@ -68,15 +73,16 @@ export class WorldManager {
     const street = buildStreets(this.scene, data, lod, this.shadows, this.manifest.chunkSize, placements);
     const built = buildBuildings(this.scene, data, lod, placements);
     built.push(...buildTrafficProps(this.scene, data, lod, placements));
+    if (placements) placements.push(...this.life.placements(data.id));
     const counts = new Map<AssetId, number>();
-    const useMobileLimits = graphicsFor(this.scene).tier === "mobile";
+    const useMobileLimits = mobileGraphics(graphicsFor(this.scene).tier);
     const assets = this.assets.attach(data.id, placements?.filter(({ asset }) => {
       if (!useMobileLimits) return true;
       const count = (counts.get(asset) ?? 0) + 1;
       counts.set(asset, count);
       return count <= MOBILE_MODEL_LIMITS[asset];
     }) ?? [], this.shadows);
-    const cheapShadows = useMobileLimits && lod === 0;
+    const cheapShadows = (useMobileLimits || graphicsFor(this.scene).tier === "balanced") && lod === 0;
     for (const mesh of built) {
       if (cheapShadows && mesh.name.startsWith("architecture-")) continue;
       const façadeDetail = /-(glass|sign|shop)/.test(mesh.name) && !mesh.checkCollisions;
