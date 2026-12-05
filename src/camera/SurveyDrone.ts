@@ -53,7 +53,19 @@ export class SurveyDrone {
   }
   zoom(ratio:number){this.lens=clamp(this.lens*ratio,.23,1.38)}
   cycleSpeed(){this.level=(this.level+1)%speeds.length;return speeds[this.level]}
-  overhead(){this.pitch=Math.PI/2-.001}
+  overhead() {
+    if (!this.active) return
+    const {minX, maxX, minZ, maxZ} = this.bounds
+    const aspect = this.camera.getEngine().getAspectRatio(this.camera)
+    const span = Math.max(maxZ - minZ, (maxX - minX) / aspect)
+    // Frame the playable district regardless of the previous zoom and altitude.
+    const height = 265
+    this.lens = clamp(2 * Math.atan(span * .54 / height), .23, 1.38)
+    this.velocity.setAll(0)
+    this.camera.position.set((minX + maxX) / 2, height, (minZ + maxZ) / 2)
+    this.yaw = 0
+    this.pitch = Math.PI / 2 - .001
+  }
   advance(input: ExploreInput, dt:number, sensitivity:number){
     const c=this.camera,look=input.consumeLook(),axes=movementAxes(input.keys,input.stick)
     if(this.fingers.size<2){this.yaw+=look.x*.0026*sensitivity;this.pitch=clamp(this.pitch+look.y*.0026*sensitivity,-1.569,1.569)}

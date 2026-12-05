@@ -7,7 +7,7 @@ import type { BuildingMaterial } from './BuildingMaterials'
 import { archetypeStyle, classifyBuilding, type FacadeStyle } from './BuildingArchetypes'
 import { commercialGallery, curtainWallFacade, recessedFacade } from './OfficeFacades'
 import { seochoArcade } from './SeochoArcade'
-import { graphicsFor } from './GraphicsQuality'
+import { graphicsFor, mobileGraphics } from './GraphicsQuality'
 
 const gtStyle = archetypeStyle('curvedFacade')
 const meritzGlassStyle: FacadeStyle = {
@@ -489,7 +489,7 @@ function araFacade(
 }
 
 function constructBuilding(
-  geometry: BuildingGeometry, building: Building, roads: Road[], lod: number, high: boolean,
+  geometry: BuildingGeometry, building: Building, roads: Road[], lod: number, high: boolean, mobile: boolean,
   assets?: StorefrontAssets,
 ) {
   const footprint = cleanFootprint(building.footprint)
@@ -578,10 +578,21 @@ function constructBuilding(
     if (lod < 2) {
       geometry.box(wall, 0, wall.length, podium - 0.077, podium + 0.085, 0, 0.16, style.frame)
       const start = podium + .079
-      if (ara) araFacade(geometry, wall, start, height, levels, seed, wall === main, lod)
-      else if (recessed) recessedFacade(geometry, wall, style, kind, start, height, levels, seed, lod, high)
-      else if (curved || samsung) upperFacade(geometry, wall, style, start, height, levels, seed, lod)
-      else curtainWallFacade(geometry, wall, style, start, height, levels, seed, lod, high)
+      // Keep the first four storeys modelled at pedestrian viewing distance.
+      // Upper repetitive bays share a mipmapped facade sheet on touch presets.
+      const nearLevels = mobile && !curved && !ara ? Math.min(levels, 4) : levels
+      const modelTop = start + (height - start) * nearLevels / levels
+      if (nearLevels < levels) {
+        const atlas = style.glazed ? 'distantCurtain' : 'westStoneBays'
+        const cells = style.glazed ? 1 : 6
+        geometry.panel(wall, 0, wall.length, modelTop, height, .09, atlas, false, {
+          tiles: [Math.max(1, Math.round(wall.length / style.rhythm)) / cells, (levels - nearLevels) / cells],
+        })
+      }
+      if (ara) araFacade(geometry, wall, start, modelTop, nearLevels, seed, wall === main, lod)
+      else if (recessed) recessedFacade(geometry, wall, style, kind, start, modelTop, nearLevels, seed, lod, high)
+      else if (curved || samsung) upperFacade(geometry, wall, style, start, modelTop, nearLevels, seed, lod)
+      else curtainWallFacade(geometry, wall, style, start, modelTop, nearLevels, seed, lod, high)
     }
 
     if (!office && !ara && !curved && podium > 3 && (wall === main || (exposure < 6 && height < 32))) {
@@ -602,9 +613,9 @@ export function buildBuildings(scene: Scene, chunk: ChunkData, lod: number, asse
       placements: assetPlacements, fallbacks: [] as Mesh[] }
     : undefined
   const featured = assets && chunk.buildings.find(building => building.name === '아라타워')
-  if (featured) constructBuilding(geometry, featured, roads, lod, tier === 'high' || tier === 'ultra', assets)
+  if (featured) constructBuilding(geometry, featured, roads, lod, tier === 'high' || tier === 'ultra', mobileGraphics(tier), assets)
   for (const building of chunk.buildings) {
-    if (building !== featured) constructBuilding(geometry, building, roads, lod, tier === 'high' || tier === 'ultra', assets)
+    if (building !== featured) constructBuilding(geometry, building, roads, lod, tier === 'high' || tier === 'ultra', mobileGraphics(tier), assets)
   }
   return [...geometry.finish(scene, chunk.id, lod === 0), ...(assets?.fallbacks ?? [])]
 }

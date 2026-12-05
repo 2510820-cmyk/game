@@ -41,13 +41,16 @@ const vertexSource = `
 precision highp float;
 attribute vec3 position;
 attribute vec4 color;
+attribute vec2 uv;
 uniform mat4 worldViewProjection;
 uniform mat4 view;
 varying vec4 vColor;
 varying vec3 vViewPosition;
 varying vec2 vGround;
 varying float vHeight;
+varying vec2 vRoad;
 void main() {
+  vRoad = uv;
   vColor = color;
   vGround = position.xz;
   vHeight = position.y;
@@ -63,6 +66,7 @@ varying vec4 vColor;
 varying vec3 vViewPosition;
 varying vec2 vGround;
 varying float vHeight;
+varying vec2 vRoad;
 void main() {
   float distanceFromEye = length(vViewPosition);
   float haze = smoothstep(250.0, hazeFar, distanceFromEye);
@@ -74,6 +78,16 @@ void main() {
   float facade = (1.0 - vColor.a) * smoothstep(2.0, 6.0, vHeight) * (1.0 - haze);
   float daylight = clamp((hazeColor.b - .155) / .695, 0., 1.);
   vec3 color = mix(vec3(.13,.17,.24),vec3(1.),daylight) * vColor.rgb * (1.0 - 0.13 * facade * bands) + vec3(vColor.a * blocks * 0.012);
+  // Interpolated lane units, with footprint filtering on both axes.
+  // A negative longitudinal coordinate marks non-arterial geometry.
+  if (vRoad.y >= 0.0) {
+    float w = clamp(fwidth(vRoad.x), .014, .48);
+    float stripe = 1.0 - smoothstep(.022, .022 + w, abs(fract(vRoad.x+.5)-.5));
+    stripe *= .044 / (.044 + w);
+    float dash = .5 + .5*cos(vRoad.y * .7854);
+    float fade = clamp(1.0-fwidth(vRoad.y)/8.0, 0.0, 1.0);
+    color += vec3(.44,.43,.39) * stripe * mix(.5, smoothstep(.42,.62,dash),fade) * daylight;
+  }
   // Street-level aerosols thin out above the roofs. Preserve nearby facade contrast.
   float lowerAir = exp(-max(vHeight, 0.0) / 62.0);
   haze *= .73 + .27 * lowerAir;
@@ -108,10 +122,12 @@ class SkylineBatch {
   private readonly positions: number[] = []
   private readonly indices: number[] = []
   private readonly colors: number[] = []
+  private readonly roadUv: number[] = []
 
-  add(vertices: Vertex[], indices: number[], tint: Tint, ground = false) {
+  add(vertices: Vertex[], indices: number[], tint: Tint, ground = false, markings?: Point[]) {
     const first = this.positions.length / 3
-    for (const corner of vertices) {
+    for (const [i,corner] of vertices.entries()) {
+      this.roadUv.push(...(markings?.[i] ?? [0,-1]))
       this.positions.push(...corner)
       this.colors.push(...tint, ground ? 1 : 0)
     }
@@ -123,6 +139,7 @@ class SkylineBatch {
     geometry.positions = this.positions
     geometry.indices = this.indices
     geometry.colors = this.colors
+    geometry.uvs = this.roadUv
     const mesh = new Mesh(`skyline-${id}`, scene)
     geometry.applyToMesh(mesh)
     mesh.material = material
@@ -191,8 +208,14 @@ function emitRoad(batch: SkylineBatch, road: SkylineTile['roads'][number]) {
   const edge = (i: number, side: number): Vertex => [
     road.points[i][0] + offsets[i][0] * side, streetsLevel, road.points[i][1] + offsets[i][1] * side,
   ]
+  const lanes = road.width >= 13 ? Math.round(road.width / 3.4) : 0
+  let run = 0
   for (let i = 1; i < road.points.length; i++) {
-    batch.add([edge(i - 1, -1), edge(i, -1), edge(i, 1), edge(i - 1, 1)], quad, tint)
+    const a = road.points[i-1], b = road.points[i]
+    const next = run + Math.hypot(b[0]-a[0], b[1]-a[1])
+    const uv: Point[] | undefined = lanes ? [[0,run],[0,next],[lanes,next],[lanes,run]] : undefined
+    batch.add([edge(i - 1, -1), edge(i, -1), edge(i, 1), edge(i - 1, 1)], quad, tint, true, uv)
+    run = next
   }
 }
 
@@ -221,7 +244,7 @@ export async function loadSkyline(scene: Scene, radius: number, signal?: AbortSi
   signal?.throwIfAborted()
 
   const material = new ShaderMaterial('distant-district', scene, { vertexSource, fragmentSource }, {
-    attributes: ['position', 'color'],
+    attributes: ['position', 'color', 'uv'],
     uniforms: ['worldViewProjection', 'view', 'hazeColor', 'hazeFar'],
   })
   material.setColor3('hazeColor', scene.fogColor)
