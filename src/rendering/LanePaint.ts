@@ -17,6 +17,7 @@ export function lanePaint(scene: Scene) {
   const map=RawTexture.CreateRGBATexture(pixels,width,height,scene,true,false,Texture.TRILINEAR_SAMPLINGMODE)
   map.hasAlpha=true;map.anisotropicFilteringLevel=Math.min(8,scene.getEngine().getCaps().maxAnisotropy)
   map.wrapU=Texture.CLAMP_ADDRESSMODE
+  map.wrapV=Texture.WRAP_ADDRESSMODE
   const paint=new PBRMaterial('coverage-filtered lane paint',scene)
   paint.albedoColor=Color3.FromHexString('#e9e7da').toLinearSpace()
   paint.roughness=.85;paint.metallic=0;paint.albedoTexture=map;paint.useAlphaFromAlbedoTexture=true

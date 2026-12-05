@@ -440,7 +440,7 @@ export class Game {
     const drone = !!this.drone?.active;
     element("drone-toggle").hidden=!active;
     element("drone-tools").hidden=!active || !drone;
-    const walking = mode==="walk" || mode==="fly" || drone;
+    const walking = active && (mode==="walk" || mode==="fly" || drone);
     this.container.dataset.hud = mode;
     element("instruments").hidden = !active;
     this.dash.visible(active && this.seated && this.preferences?.dashVisible!==false);
@@ -454,7 +454,7 @@ export class Game {
     element("mode").textContent = this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying && !drone;
-    element("touch-jump").hidden = flying;
+    element("touch-jump").hidden = flying || drone;
     this.updateHint();
   }
 

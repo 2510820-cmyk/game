@@ -2,6 +2,7 @@ import { IntersectionSignal } from './IntersectionSignal'
 import {Color3} from '@babylonjs/core/Maths/math.color'
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import {PhysicsMotionType} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin'
+import {PhysicsRaycastResult} from '@babylonjs/core/Physics/physicsRaycastResult'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import type {AssetPlacement} from '../assets/AssetRegistry'
 import type {PhysicsWorld} from '../physics/PhysicsWorld'
@@ -10,6 +11,8 @@ type Tick=(dt:number, car:Vector3, walker:Vector3)=>void
 // Chunk-local set pieces advance on the same pause-aware clock as the player.
 export class SeochoStreetLife {
   private readonly actors=new Set<Tick>()
+  private readonly crossingWalkers = new Set<Vector3>()
+  private readonly queuePositions = new Set<Vector3>()
   constructor(private readonly physics?:PhysicsWorld){}
   update(dt:number, car:Vector3, walker:Vector3){
     if(this.physics)IntersectionSignal.for(this.physics.scene).advance(dt)
@@ -26,6 +29,8 @@ export class SeochoStreetLife {
         const obstacle=physics.box('vehicle-obstacle/traffic/east-'+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
         obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
         const target=obstacle.node.position.clone(), rayStart=target.clone(), rayEnd=target.clone()
+        const hit = new PhysicsRaycastResult()
+        this.queuePositions.add(root.position)
         let progress=0, speed=0, blocked=false
         const tick:Tick=(_dt,car,walker)=>{
           const ahead=(p:Vector3)=>{
@@ -33,6 +38,7 @@ export class SeochoStreetLife {
             return a*dx+b*dz>0 && a*dx+b*dz<10 && Math.abs(a*dz-b*dx)<2.4
           }
           blocked=ahead(car)||ahead(walker)
+          for (const person of this.crossingWalkers) if (ahead(person)) blocked=true
         }
         this.actors.add(tick)
         const observer=physics.beforeStep.add(dt=>{
@@ -41,7 +47,7 @@ export class SeochoStreetLife {
           if(progress<stop && !signal.green('east'))clearance=Math.min(clearance,stop-progress)
           rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
           rayEnd.set(rayStart.x+dx*13,.8,rayStart.z+dz*13)
-          const hit=physics.engine.raycast(rayStart,rayEnd)
+          physics.engine.raycastToRef(rayStart,rayEnd,hit)
           if(hit.hasHit)clearance=Math.min(clearance,Math.max(0,hit.hitDistance-1.4))
           const desired=blocked?0:Math.min(6.2,Math.sqrt(4*clearance))
           speed+=Math.max(-4*dt,Math.min(1.7*dt,desired-speed))
@@ -50,7 +56,7 @@ export class SeochoStreetLife {
           target.set(root.position.x,.718,root.position.z)
           obstacle.body.setTargetTransform(target,obstacle.node.rotationQuaternion!)
         })
-        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);physics.beforeStep.remove(observer);obstacle.dispose()})
+        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.queuePositions.delete(root.position);physics.beforeStep.remove(observer);obstacle.dispose()})
       }}
     })
   }
@@ -80,16 +86,52 @@ export class SeochoStreetLife {
           }
           mesh.material=variant
         }
+        const crossing = index === 0 && this.physics ? IntersectionSignal.for(this.physics.scene) : undefined
+        const half = 21.3, crossSpeed = 1.55
+        let side = chunk === '-1_0' ? 1 : -1
+        const sideOfStripe = side * .65
+        let distanceAcross = 0, crossingNow = false
+        const placeAtCrossing = () => {
+          const offset = side * (half - distanceAcross)
+          root.position.set(-41 - offset * .357 + sideOfStripe * .934, crossingNow ? .035 : .15, -13.8 + offset * .934 + sideOfStripe * .357)
+          root.rotation.y = Math.atan2(side * .357, -side * .934)
+        }
+        if (crossing) placeAtCrossing()
         let time=index*8, poseTime=0
         const tick:Tick=(dt,car,walker)=>{
-          if(Vector3.DistanceSquared(root.position,walker)>110**2 && Vector3.DistanceSquared(root.position,car)>110**2)return
-          const leg=12/speed, period=2*(leg+3)
-          time=(time+dt)%period
-          const reverse=time>=leg+3, local=time%(leg+3)
-          const distance=(reverse?leg-Math.min(leg,local):Math.min(leg,local))*speed
-          root.position.set(x+distance*.933,.15,z+distance*.36)
-          root.rotation.y=1.203+(reverse?Math.PI:0)+Math.PI*Math.max(0,Math.min(1,(local-leg-2)/1))
-          const walking=local<leg
+          if(!crossing && Vector3.DistanceSquared(root.position,walker)>110**2 && Vector3.DistanceSquared(root.position,car)>110**2)return
+          let walking: boolean, local: number
+          if (crossing) {
+            if (!crossingNow && crossing.mayStartWestCrossing(2*half/crossSpeed)) {
+              const approaching = (p: Vector3) => {
+                const x = p.x + 41, z = p.z + 13.8
+                return Math.abs(x * .934 + z * .357) < 10 && Math.abs(-x * .357 + z * .934) < 17
+              }
+              let clear = !approaching(car)
+              for (const p of this.queuePositions) if (approaching(p)) clear=false
+              if (clear) {
+                crossingNow=true
+                this.crossingWalkers.add(root.position)
+              }
+            }
+            if (crossingNow) {
+              distanceAcross += dt*crossSpeed
+              if (distanceAcross >= 2*half) {
+                side *= -1; distanceAcross = 0; crossingNow = false
+                this.crossingWalkers.delete(root.position)
+              }
+              placeAtCrossing()
+            }
+            time += dt; walking = crossingNow; local = time
+          } else {
+            const leg=12/speed, period=2*(leg+3)
+            time=(time+dt)%period
+            const reverse=time>=leg+3; local=time%(leg+3)
+            const distance=(reverse?leg-Math.min(leg,local):Math.min(leg,local))*speed
+            root.position.set(x+distance*.933,.15,z+distance*.36)
+            root.rotation.y=1.203+(reverse?Math.PI:0)+Math.PI*Math.max(0,Math.min(1,(local-leg-2)/1))
+            walking=local<leg
+          }
           stride.weight=Number(walking);idle.weight=Number(!walking)
           poseTime+=dt
           const range = Math.min(Vector3.DistanceSquared(root.position,walker),Vector3.DistanceSquared(root.position,car))
@@ -100,7 +142,7 @@ export class SeochoStreetLife {
           clip.goToFrame(clip.from+(local*fps*(walking?speed/1.6:1))%(clip.to-clip.from),true)
         }
         this.actors.add(tick);tick(0,root.position,root.position)
-        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);for(const m of owned.values())m.dispose()})
+        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.crossingWalkers.delete(root.position);for(const m of owned.values())m.dispose()})
       }
     }))
     if(chunk==='-1_-1' && this.physics){

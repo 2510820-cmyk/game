@@ -94,7 +94,7 @@ export class StreetPropBatch {
       // into a tablet cascade. Keep their colour geometry and receiving shadows.
       const fineHardware = /tactile|bolt|lens|diffuser|number|sticker|grille|letter|wayfinding/.test(material.name)
       if (material.alpha < 1 || !shadows) continue
-      if (!batchDepth) shadows.addShadowCaster(mesh, false)
+      if (!batchDepth || material.needAlphaTestingForMesh(mesh)) shadows.addShadowCaster(mesh, false)
       else if (!fineHardware) {
         const offset = depthPositions.length / 3
         for (const n of bucket.positions) depthPositions.push(n)

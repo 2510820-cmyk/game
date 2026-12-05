@@ -13,9 +13,13 @@ export class IntersectionSignal {
     if(!signal){signal=new IntersectionSignal();phases.set(scene,signal)}
     return signal
   }
-  green(axis:Axis){return axis==='east'?this.elapsed<17:this.elapsed>=21&&this.elapsed<38}
+  green(axis:Axis){return axis==='east'?this.elapsed<17:this.elapsed>=21&&this.elapsed<59}
+  // The west-arm crossing runs parallel to north–south traffic.
+  mayStartWestCrossing(seconds: number) {
+    return this.green('north') && this.elapsed + seconds + 2 <= 59
+  }
   advance(dt:number){
-    this.elapsed=(this.elapsed+dt)%42
+    this.elapsed=(this.elapsed+dt)%63
     const phase=this.green('east')?0:this.green('north')?1:2
     if(this.phase===phase)return
     this.phase=phase
