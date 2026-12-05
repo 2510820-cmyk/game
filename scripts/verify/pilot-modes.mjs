@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const [address,out,quality='mobile-high',countArg='32']=process.argv.slice(2)
 const count=Number(countArg), mobile=quality.startsWith('mobile'), gpu=quality==='ultra'
 await mkdir(out,{recursive:true})
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--enable-unsafe-webgpu',...(gpu?['--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader']:[])]})
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--enable-unsafe-webgpu',...(process.env.PILOT_PROXY_SPKI ? [`--ignore-certificate-errors-spki-list=${process.env.PILOT_PROXY_SPKI}`] : []),...(gpu?['--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader']:[])]})
 const result={quality,browser:browser.version(),software:true,stages:{},photos:{},errors:[],failedAssets:[]}
 const url=new URL(address)
 const page=await browser.newPage({viewport:{width:900,height:504},hasTouch:mobile,isMobile:mobile,proxy:url.protocol==='https:' && process.env.HTTPS_PROXY ? {server:process.env.HTTPS_PROXY}:undefined})
