@@ -192,7 +192,7 @@ try{
    await canvas.screenshot({path:out+'/cabin.jpg',quality:91})
    if(process.env.PILOT_CHECK_HUD) {
     // Activate the same stored option as the interface panel.
-    await page.locator('#debug').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}))})
+    await page.locator('#debug').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}))})
     await page.waitForFunction(()=>document.querySelector('#perf-readings')?.textContent.includes('1% Low'))
     result.hud=await page.locator('#performance-info').innerText()
     assert.match(result.hud,/CPU/);assert.match(result.hud,/활성 삼각형/)

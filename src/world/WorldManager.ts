@@ -71,11 +71,11 @@ export class WorldManager {
 
   // ChunkManager constructs the replacement view before releasing its predecessor.
   // A graphics LOD swap must not reset a queue, re-skin its walkers or recreate Havok bodies.
-  private retainDistrictActors(id: string, detailed: boolean) {
+  private retainDistrictActors(id: string) {
     const entry = this.districtActors.get(id) ?? { views: 0 };
     this.districtActors.set(id, entry);
     entry.views++;
-    if (detailed && !entry.attachment) {
+    if (!entry.attachment) {
       entry.attachment = this.assets.attach(id, this.life.placements(id), this.shadows);
     }
     return () => {
@@ -116,7 +116,7 @@ export class WorldManager {
       built.push(...skyline);
     }
     this.shadows.getShadowMap()?.resetRefreshCounter();
-    const releaseActors = this.retainDistrictActors(data.id, lod === 0);
+    const releaseActors = this.retainDistrictActors(data.id);
     const disposeVisuals = () => {
       releaseActors();
       assets.dispose();

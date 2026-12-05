@@ -19,17 +19,23 @@ export class SeochoStreetLife {
     for(const tick of this.actors)tick(dt,car,walker)
   }
   // Through lanes follow the mapped westbound and northbound carriageways.
-  private approachQueue(physics:PhysicsWorld, axis:'east'|'north'):AssetPlacement[] {
+  private approachQueue(physics:PhysicsWorld, axis:'east'|'north', southbound=false):AssetPlacement[] {
     const signal=IntersectionSignal.for(physics.scene)
-    const northbound = axis === 'north'
+    const vertical = axis === 'north'
+    const dx = southbound ? .351 : vertical ? -.36 : -.934
+    const dz = southbound ? -.936 : vertical ? .933 : -.357
+    // Northern arm of Gangnam-daero follows the five-lane OSM segment
+    // (-57.37,128) → (-11.27,4.92); the inbound stop bar is above the crossing.
+    const startX = southbound ? -39.1 : vertical ? 33.8 : 62
+    const startZ = southbound ? 79.2 : vertical ? -64 : 36.26
     // Adjacent through lane is staggered behind the lead at the same signal.
-    return [[0,0],[13,0],[6,3.25]].map(([spacing,lateral],index)=>{
-      const dx = northbound ? -.36 : -.934, dz = northbound ? .933 : -.357
-      const x = (northbound ? 33.8 : 62) - spacing*dx - lateral*dz
-      const z = (northbound ? -64 : 36.26) - spacing*dz + lateral*dx
+    const laneSlots = southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
+    return laneSlots.map(([spacing,lateral],index)=>{
+      const x = startX - spacing*dx - lateral*dz
+      const z = startZ - spacing*dz + lateral*dx
       return {asset:'boulevardSedan',position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
         const yaw=Math.atan2(dx,dz)
-        const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+'-'+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
+        const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+(southbound?'-south-':'-')+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
         obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
         const target=obstacle.node.position.clone(), rayStart=target.clone(), rayEnd=target.clone()
         const hit = new PhysicsRaycastResult()
@@ -45,8 +51,8 @@ export class SeochoStreetLife {
         }
         this.actors.add(tick)
         const observer=physics.beforeStep.add(dt=>{
-          const limit=(northbound ? 184 : 178) + spacing
-          const stop=(northbound ? 21 : 18.2) + spacing
+          const limit=(southbound ? 191 : vertical ? 184 : 178) + spacing
+          const stop=(southbound ? 35 : vertical ? 21 : 18.2) + spacing
           let clearance=limit-progress
           if(progress<=stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
           rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
@@ -150,6 +156,7 @@ export class SeochoStreetLife {
         root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.crossingWalkers.delete(root.position);for(const m of owned.values())m.dispose()})
       }
     }))
+    if(chunk==='-1_0' && this.physics) people.push(...this.approachQueue(this.physics,'north',true))
     if(chunk==='-1_-1' && this.physics){
       const physics=this.physics
       people.push({asset:'boulevardSedan',position:[-92,.018,-44.5],yaw:1.202,onReady:root=>{
