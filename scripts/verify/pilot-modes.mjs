@@ -5,10 +5,19 @@ const [address,out,quality='mobile-high',countArg='32']=process.argv.slice(2)
 const count=Number(countArg), mobile=quality.startsWith('mobile'), gpu=quality==='ultra'
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--enable-unsafe-webgpu',...(gpu?['--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader']:[])]})
-const result={quality,browser:browser.version(),software:true,stages:{},photos:{},errors:[]}
+const result={quality,browser:browser.version(),software:true,stages:{},photos:{},errors:[],failedAssets:[]}
 const url=new URL(address)
 const page=await browser.newPage({viewport:{width:900,height:504},hasTouch:mobile,isMobile:mobile,proxy:url.protocol==='https:' && process.env.HTTPS_PROXY ? {server:process.env.HTTPS_PROXY}:undefined})
 page.setDefaultTimeout(180000)
+const gameResource = value => {
+ const resource = new URL(value)
+ return resource.origin === url.origin && /\/(?:assets|world|audio)\//.test(resource.pathname)
+}
+page.on('response', response => {
+ if (gameResource(response.url()) && response.status() >= 400) {
+  result.failedAssets.push({path:new URL(response.url()).pathname,status:response.status()})
+ }
+})
 page.on('pageerror',e=>result.errors.push(e.message))
 page.on('console',m=>{if(/error compiling|error while parsing|invalid shader module|GPUValidationError/i.test(m.text())&&result.errors.length<10)result.errors.push(m.text().slice(0,280))})
 const canvas=page.locator('#viewport')
@@ -88,6 +97,8 @@ async function load(drive) {
  url.searchParams.set('backend',gpu?'webgpu':'webgl2');url.searchParams.set('quality',quality);url.searchParams.set('profile','1')
  if(drive){url.searchParams.set('mode','vehicle-trial');url.searchParams.set('route','seocho')}
  await page.goto(url.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true'||document.querySelector('#status')?.dataset.state==='error');assert.equal(await canvas.getAttribute('data-ready'),'true',await page.locator('#status').textContent())
+ await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.avatarReady==='true' && Number(document.querySelector('#viewport')?.dataset.models)>0)
+ assert.equal(await canvas.getAttribute('data-asset-failures'),'0','placed district models')
  result.backend=await canvas.getAttribute('data-backend');result.resolution=await canvas.evaluate(c=>[c.width,c.height]);assert.equal(result.backend,gpu?'WebGPU':'WebGL 2')
 }
 async function sample(name,keys=[]) {
@@ -116,5 +127,6 @@ try{
  await canvas.screenshot({path:out+'/drive.jpg',quality:91})
  await verifyDrone('drive')
  if(!gpu)await sample('drive',['w'])
+ assert.deepEqual(result.failedAssets,[])
  assert.deepEqual(result.errors,[])
 }finally{await writeFile(out+'/report.json',JSON.stringify(result)+'\n');await browser.close()}
