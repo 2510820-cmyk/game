@@ -9,6 +9,14 @@ const result={quality,browser:browser.version(),software:true,stages:{},photos:{
 const url=new URL(address)
 const page=await browser.newPage({viewport:{width:900,height:504},hasTouch:mobile,isMobile:mobile,proxy:url.protocol==='https:' && process.env.HTTPS_PROXY ? {server:process.env.HTTPS_PROXY}:undefined})
 page.setDefaultTimeout(180000)
+if (process.env.PILOT_SITE_TOKEN) {
+ assert.equal(url.protocol, 'https:')
+ assert.equal(url.origin, process.env.PILOT_SITE_ORIGIN)
+ await page.route(u=>u.origin===url.origin, async route=>{
+  const response=await route.fetch({headers:{...route.request().headers(),'OAI-Sites-Authorization':'Bearer '+process.env.PILOT_SITE_TOKEN},maxRedirects:0,timeout:120000})
+  try { await route.fulfill({response}) } finally { await response.dispose() }
+ })
+}
 const gameResource = value => {
  const resource = new URL(value)
  return resource.origin === url.origin && /\/(?:assets|world|audio)\//.test(resource.pathname)
@@ -40,10 +48,15 @@ await page.addInitScript(()=>{
 async function verifyDrone(label) {
  const pose = () => canvas.evaluate(c=>c.surveyPose())
  const state = () => canvas.evaluate(c=>[c.dataset.playerState,c.dataset.carView,c.dataset.position,c.dataset.carPosition])
- const before = await pose(), subject = await state()
+ const before = await pose(), entering = await state()
  const toggle = async () => {if(mobile)await page.locator('#drone-toggle').tap();else await page.keyboard.press('g')}
  await toggle()
  assert.equal(await page.locator('#game').getAttribute('data-drone'),'true')
+ // HUD telemetry is sampled every 120 ms of simulation. Sample the frozen
+ // subject after publication, so the final pre-entry suspension step is included.
+ await page.evaluate(()=>window.pilotSample(3))
+ const subject=await state()
+ assert.deepEqual(subject.slice(0,2),entering.slice(0,2))
  if(mobile){
   const cdp=await page.context().newCDPSession(page)
   const controls=['.dpad [data-key=KeyW]','#touch-altitude [data-key=Space]']
@@ -126,7 +139,21 @@ try{
  await load(true);await page.locator('#enter-world').click()
  await canvas.screenshot({path:out+'/drive.jpg',quality:91})
  await verifyDrone('drive')
- if(!gpu)await sample('drive',['w'])
+ if(!gpu){
+  await sample('drive',['w'])
+  const change=page.locator('#drive-camera')
+  await change.tap();await change.tap()
+  await page.waitForFunction(()=>document.querySelector('#viewport').dataset.carView==='cabin')
+  const pedal=await page.locator('#drive-throttle').boundingBox()
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pedal.x+pedal.width/2,y:pedal.y+pedal.height/2,id:1}]})
+  try {
+   await page.waitForFunction(()=>document.querySelector('#viewport').dataset.touchDrive?.split(',')[1]==='1')
+   await sample('touch-cabin')
+   assert.ok(Number(result.stages['touch-cabin'].state.carSpeed)>.1)
+   await canvas.screenshot({path:out+'/cabin.jpg',quality:91})
+  } finally {await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()}
+ }
  assert.deepEqual(result.failedAssets,[])
  assert.deepEqual(result.errors,[])
 }finally{await writeFile(out+'/report.json',JSON.stringify(result)+'\n');await browser.close()}
