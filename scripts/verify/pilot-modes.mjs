@@ -204,6 +204,22 @@ try{
     await page.screenshot({path:out+'/tablet-hud.jpg',quality:91})
    }
   } finally {await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()}
+  if (process.env.PILOT_HUD_AUDIT) {
+   // A camera change clears the game's rolling window. Compare the resulting
+   // full window to independent animation-frame timestamps and raw GL draws.
+   await page.locator('#drive-camera').tap()
+   const frames=await page.evaluate(()=>window.pilotSample(105))
+   const hud=await page.locator('#perf-readings').innerText()
+   const match=/평균 ([\d.]+) · 1% Low ([\d.]+)/.exec(hud)
+   assert.ok(match,'the tail statistic must populate after 100 rendered frames')
+   const ms=frames.map(f=>f.ms).sort((a,b)=>b-a)
+   const fps=arr=>arr.length*1000/arr.reduce((a,b)=>a+b,0)
+   const mean=fps(ms), low=fps(ms.slice(0,Math.ceil(ms.length*.01)))
+   const exact=frames.filter(f=>f.calls===f.drawCalls).length
+   result.hudAudit={hud,independentAverage:mean,independentLow:low,exactDrawFrames:exact,frames}
+   assert.ok(Math.abs(Number(match[1])-mean)<Math.max(.15,mean*.1),'independent average FPS agrees with the HUD')
+   assert.ok(exact>=frames.length*.95,'HUD draw instrumentation agrees with WebGL submissions')
+  }
  }
  assert.deepEqual(result.failedAssets,[])
  assert.deepEqual(result.errors,[])
