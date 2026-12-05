@@ -160,6 +160,9 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     atmosphere.set(daylight, warmth, drift);
     skyShader.setVector3("atmosphere", atmosphere);
     nightLights.update(1-daylight);
+    const elevation = Math.min(290, Math.max(0, (scene.activeCamera?.position.y ?? 0) - 12));
+    scene.fogStart = 63 + daylight*147 + elevation*.69;
+    scene.fogEnd = 500 + daylight*530 + elevation*.83;
     if (Math.abs(hour - previousHour) < .008) return;
     previousHour = hour;
     direction.set(sunState.x, sunState.y, sunState.z);
@@ -172,8 +175,6 @@ export function configureLighting(scene: Scene, quality: GraphicsPreset, softwar
     scene.environmentIntensity = .22 + .66*daylight;
     scene.fogColor.set(.075+.64*daylight+.19*warmth,.10+.69*daylight-.24*warmth,.155+.695*daylight-.44*warmth);
     scene.clearColor.set(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
-    scene.fogStart = 63 + daylight*147;
-    scene.fogEnd = 500 + daylight*530;
     const dusk = 1 - daylight;
     if (headlamps) {
       headlamps.setEnabled(dusk > .025);

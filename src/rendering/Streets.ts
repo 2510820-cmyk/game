@@ -771,12 +771,12 @@ export function buildStreets(
     if (!isPedestrian(road)) makeRoad(geometry, palette, road, Math.max(lod, 1))
   }
   if (belongsToChunk(junction, chunk, chunkSize)) {
-    for (const ring of junctionDeck) geometry.flat(palette.boulevard, ring, roadY - 0.003)
+    geometry.flat(palette.boulevard, junctionDeck[0], roadY - 0.003)
     // Infill the unmapped asphalt between divided approaches, leaving their outer surveyed edges intact.
     for (const direction of [east, north]) {
       const alignment = axis(junction, direction)
-      geometry.flat(palette.boulevard, roadStrip(alignment, -56, 56, -10.5, 10.5), roadY - 0.003)
       for (const side of [-1, 1]) {
+        geometry.flat(palette.boulevard, roadStrip(alignment, Math.min(side*18.2,side*56), Math.max(side*18.2,side*56), -10.5, 10.5), roadY - .003)
         const ring = [at(alignment, side * 56, -10.5), at(alignment, side * 76, -4.6),
           at(alignment, side * 76, 4.6), at(alignment, side * 56, 10.5)]
         geometry.flat(palette.boulevard, side > 0 ? ring : ring.reverse(), roadY - 0.003)

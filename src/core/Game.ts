@@ -457,7 +457,7 @@ export class Game {
     element("hud").hidden = !active;
     this.touch.hidden = !walking || !touchDisplay;
     element("drive-controls").hidden = mode!=="drive" || !touchDisplay || drone;
-    element("mode").textContent = this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
+    element("mode").textContent = drone ? "드론 · 자유 시점" : this.seated ? viewLabels[this.interaction!.camera.mode] : cameraLabels[this.explorer?.mode ?? "third"];
     element("altitude").hidden = !flying || touchDisplay;
     element("touch-altitude").hidden = !flying && !drone;
     element("touch-jump").hidden = flying || drone;

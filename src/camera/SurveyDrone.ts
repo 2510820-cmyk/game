@@ -5,12 +5,17 @@ import { clamp, movementAxes } from '../player/PlayerMovement'
 import type { WorldBounds } from '../world/types'
 
 const speeds = [4, 14, 48]
+// Preserve centimetre-scale paint/deck separation hundreds of metres below the camera.
+export function surveyNearPlane(height: number) {
+  return clamp((height - 4) * .025, .15, 6)
+}
 export class SurveyDrone {
   active = false
   readonly velocity = new Vector3()
   private readonly target = new Vector3()
   private readonly origin = new Vector3()
   private readonly rotation = new Vector3()
+  private savedNear = .15
   private savedFov = 1
   private ceiling = 270
   private yaw = 0
@@ -45,9 +50,9 @@ export class SurveyDrone {
   toggle(){
     const c=this.camera
     this.clear()
-    if(this.active){c.position.copyFrom(this.origin);c.rotation.copyFrom(this.rotation);c.fov=this.savedFov}
+    if(this.active){c.position.copyFrom(this.origin);c.rotation.copyFrom(this.rotation);c.fov=this.savedFov;c.minZ=this.savedNear}
     else{
-      this.origin.copyFrom(c.position);this.rotation.copyFrom(c.rotation);this.lens=this.savedFov=c.fov
+      this.savedNear=c.minZ;this.origin.copyFrom(c.position);this.rotation.copyFrom(c.rotation);this.lens=this.savedFov=c.fov
       this.pitch=c.rotation.x;this.yaw=c.rotation.y;c.cameraDirection.setAll(0)
     }
     this.active=!this.active
@@ -65,6 +70,7 @@ export class SurveyDrone {
     this.lens = clamp(2 * Math.atan(span * .54 / height), .23, 1.38)
     this.velocity.setAll(0)
     this.camera.position.set((minX + maxX) / 2, height, (minZ + maxZ) / 2)
+    this.camera.minZ = surveyNearPlane(height)
     this.yaw = 0
     this.pitch = Math.PI / 2 - .001
   }
@@ -81,5 +87,6 @@ export class SurveyDrone {
     Vector3.LerpToRef(this.velocity,this.target,1-Math.exp(-8*dt),this.velocity)
     const p=c.position,b=this.bounds
     p.set(clamp(p.x+this.velocity.x*dt,b.minX+1,b.maxX-1),clamp(p.y+this.velocity.y*dt,1.55,this.ceiling),clamp(p.z+this.velocity.z*dt,b.minZ+1,b.maxZ-1))
+    c.minZ=surveyNearPlane(p.y)
   }
 }

@@ -62,14 +62,22 @@ const fragmentSource = `
 precision highp float;
 uniform vec3 hazeColor;
 uniform float hazeFar;
+uniform vec2 cameraXZ;
 varying vec4 vColor;
 varying vec3 vViewPosition;
 varying vec2 vGround;
 varying float vHeight;
 varying vec2 vRoad;
+// Integral of a periodic stripe over the pixel footprint, including multiple periods.
+float pulseIntegral(float x, float duty) { return floor(x)*duty + min(fract(x),duty); }
+float pixelCoverage(float x, float width, float duty) {
+  float left = x + .5*duty - .5*width;
+  return clamp((pulseIntegral(left+width,duty)-pulseIntegral(left,duty))/width,0.,1.);
+}
 void main() {
   float distanceFromEye = length(vViewPosition);
-  float haze = smoothstep(250.0, hazeFar, distanceFromEye);
+  float horizontalDistance = length(vGround - cameraXZ);
+  float haze = smoothstep(250.0, hazeFar, mix(horizontalDistance,distanceFromEye,.32));
   float blocks = sin(vGround.x * 0.053 + vGround.y * 0.031)
     * cos(vGround.y * 0.07 - vGround.x * 0.018);
   float storey = abs(fract(vHeight / 3.55) - 0.5);
@@ -83,12 +91,10 @@ void main() {
   // Evaluate derivatives for the entire fragment quad before applying the
   // arterial mask. A varying branch here makes the translated WGSL invalid.
   vec2 roadFootprint = fwidth(vRoad);
-  float w = clamp(roadFootprint.x, .014, .48);
-  float stripe = 1.0 - smoothstep(.022, .022 + w, abs(fract(vRoad.x+.5)-.5));
-  stripe *= .044 / (.044 + w);
-  float dash = .5 + .5*cos(vRoad.y * .7854);
-  float fade = clamp(1.0-roadFootprint.y/8.0, 0.0, 1.0);
-  color += vec3(.44,.43,.39) * stripe * mix(.5, smoothstep(.42,.62,dash),fade) * daylight * step(0.0,vRoad.y);
+  float w = max(roadFootprint.x, .001);
+  float stripe = pixelCoverage(vRoad.x, w, .044);
+  float dash = pixelCoverage(vRoad.y / 8., max(.001,roadFootprint.y / 8.), .45);
+  color += vec3(.44,.43,.39) * stripe * dash * daylight * step(0.0,vRoad.y);
   // Street-level aerosols thin out above the roofs. Preserve nearby facade contrast.
   float lowerAir = exp(-max(vHeight, 0.0) / 62.0);
   haze *= .73 + .27 * lowerAir;
@@ -246,7 +252,11 @@ export async function loadSkyline(scene: Scene, radius: number, signal?: AbortSi
 
   const material = new ShaderMaterial('distant-district', scene, { vertexSource, fragmentSource }, {
     attributes: ['position', 'color', 'uv'],
-    uniforms: ['worldViewProjection', 'view', 'hazeColor', 'hazeFar'],
+    uniforms: ['worldViewProjection', 'view', 'hazeColor', 'hazeFar', 'cameraXZ'],
+  })
+  material.onBindObservable.add(() => {
+    const eye = scene.activeCamera?.globalPosition
+    if (eye) material.getEffect()?.setFloat2('cameraXZ',eye.x,eye.z)
   })
   material.setColor3('hazeColor', scene.fogColor)
   const meshes = new Map<string, Mesh>()

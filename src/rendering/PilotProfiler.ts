@@ -1,3 +1,4 @@
+import { surveyNearPlane } from '../camera/SurveyDrone'
 import '@babylonjs/core/Engines/Extensions/engine.query'
 import '@babylonjs/core/Engines/WebGPU/Extensions/engine.query'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -21,11 +22,12 @@ export class PilotProfiler {
         restore?.()
         restore = undefined
         if (!pose || pose.length !== 6 || !pose.every(Number.isFinite)) return
-        const p = camera.position.clone(), r = camera.rotation.clone(), fov = camera.fov
+        const p = camera.position.clone(), r = camera.rotation.clone(), fov = camera.fov, near = camera.minZ
         camera.position.set(pose[0],pose[1],pose[2])
         camera.rotation.set(pose[3],pose[4],0)
         camera.fov = pose[5]
-        restore = () => { camera.position.copyFrom(p); camera.rotation.copyFrom(r); camera.fov = fov }
+        camera.minZ = surveyNearPlane(pose[1])
+        restore = () => { camera.position.copyFrom(p); camera.rotation.copyFrom(r); camera.fov = fov; camera.minZ = near }
       }})
     }
     this.engine = new EngineInstrumentation(scene.getEngine())

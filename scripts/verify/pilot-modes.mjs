@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const [address,out,quality='mobile-high',countArg='32']=process.argv.slice(2)
-const count=Number(countArg), mobile=quality.startsWith('mobile'), gpu=quality==='ultra'
+const count=Number(countArg), mobile=quality.startsWith('mobile') || process.env.PILOT_TOUCH==='1', gpu=quality==='ultra'
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader','--enable-unsafe-webgpu',...(process.env.PILOT_PROXY_SPKI ? [`--ignore-certificate-errors-spki-list=${process.env.PILOT_PROXY_SPKI}`] : []),...(gpu?['--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader']:[])]})
 const result={quality,browser:browser.version(),software:true,stages:{},photos:{},errors:[],failedAssets:[]}
@@ -97,6 +97,7 @@ async function verifyDrone(label) {
  await page.locator('#drone-downview').click()
  await page.evaluate(()=>window.pilotSample(5))
  const overview=await pose()
+ if(label==='walk') await sample('drone-overhead')
  assert.ok(overview.eye[1]>=250 && overview.pitch>1.5,'whole-district overhead')
  await canvas.screenshot({path:out+'/drone-'+label+'.jpg',quality:90})
  assert.deepEqual(await state(),subject,'camera flight must preserve subject and driving view')
@@ -161,7 +162,7 @@ try{
   await endurance(600)
  } else {
  await load(false)
- const poses={junction:[-46,99,-63,.93,.61,.92],eye:[-80,1.7,-53,-.045,1.03,1.02],lanes:[-100,3.1,-45.8,.035,1.201,.85],city:[-108,165,-115,.82,.72,1.05]}
+ const poses={junction:[-46,99,-63,.93,.61,.92],eye:[-80,1.7,-53,-.045,1.03,1.02],lanes:[-100,3.1,-45.8,.035,1.201,.85],city:[-108,165,-115,.82,.72,1.05],overhead:[0,265,0,1.561,0,1.05]}
  for(const [name,pose] of Object.entries(poses)){
   await canvas.evaluate((c,p)=>c.photoPose(p),pose)
   await page.evaluate(()=>window.pilotSample(2))
