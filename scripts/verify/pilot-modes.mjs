@@ -163,7 +163,7 @@ try{
   await endurance(600)
  } else {
  await load(false)
- const poses={junction:[-46,99,-63,.93,.61,.92],eye:[-80,1.7,-53,-.045,1.03,1.02],lanes:[-100,3.1,-45.8,.035,1.201,.85],city:[-108,165,-115,.82,.72,1.05],overhead:[0,265,0,1.561,0,1.05]}
+ const poses={junction:[-46,99,-63,.93,.61,.92],eye:[-80,1.7,-53,-.045,1.03,1.02],lanes:[-100,3.1,-45.8,.035,1.201,.85],city:[-108,165,-115,.82,.72,1.05],overhead:[0,265,0,1.561,0,1.05],above40:[0,40,0,1.561,0,1.05],above120:[0,120,0,1.561,0,1.05],overheadDrift:[.5,265,.5,1.561,0,1.05],retail:[-78,1.7,-51,0,2.65,1.02]}
  for(const [name,pose] of Object.entries(poses)){
   await canvas.evaluate((c,p)=>c.photoPose(p),pose)
   await page.evaluate(()=>window.pilotSample(2))
@@ -195,6 +195,11 @@ try{
     await page.locator('#debug').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('input',{bubbles:true}))})
     await page.waitForFunction(()=>document.querySelector('#perf-readings')?.textContent.includes('1% Low'))
     result.hud=await page.locator('#performance-info').innerText()
+    const reading=await canvas.evaluate(c=>({text:document.querySelector('#perf-readings').textContent,frame:c.pilotFrame,width:c.width,height:c.height}))
+    assert.ok(reading.text.includes(reading.width+'×'+reading.height))
+    const draws=Number(/Draw (\d+)/.exec(reading.text)?.[1])
+    assert.ok(draws>0 && reading.frame.drawCalls>0)
+    result.hudReading=reading
     assert.match(result.hud,/CPU/);assert.match(result.hud,/활성 삼각형/)
     await page.screenshot({path:out+'/tablet-hud.jpg',quality:91})
    }
