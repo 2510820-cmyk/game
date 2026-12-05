@@ -549,8 +549,8 @@ function constructBuilding(
       for (let floor = 0; floor < levels; floor++) {
         const bottom = podium + floor * (height - podium) / levels
         const top = podium + (floor + 1) * (height - podium) / levels
-        geometry.panel(wall, 0, wall.length, bottom, top, 0, lod>=2?'distantCurtain':style.wall, true,
-          {tiles:[Math.max(1,Math.round(wall.length/1.65)),1]})
+        geometry.panel(wall, 0, wall.length, bottom, top, 0, mobile || lod >= 2 ? 'westCurtainGlass' : style.wall, true,
+          { tiles: [Math.max(1, Math.round(wall.length/style.rhythm)) / 14, 1/8], vOffset: floor/8 })
       }
     } else if (recessed) {
       geometry.collisionWall(wall, 0.02, height)
@@ -580,13 +580,14 @@ function constructBuilding(
       const start = podium + .079
       // Keep the first four storeys modelled at pedestrian viewing distance.
       // Upper repetitive bays share a mipmapped facade sheet on touch presets.
-      const nearLevels = mobile && !curved && !ara ? Math.min(levels, 4) : levels
+      const nearLevels = mobile && !ara ? Math.min(levels, 4) : levels
       const modelTop = start + (height - start) * nearLevels / levels
-      if (nearLevels < levels) {
-        const atlas = style.glazed ? 'distantCurtain' : 'westStoneBays'
-        const cells = style.glazed ? 1 : 6
+      if (nearLevels < levels && !curved) {
+        const atlas = style.glazed ? 'westCurtainGlass' : 'westStoneBays'
+        const columns = style.glazed ? 14 : 6
+        const rows = style.glazed ? 8 : 6
         geometry.panel(wall, 0, wall.length, modelTop, height, .09, atlas, false, {
-          tiles: [Math.max(1, Math.round(wall.length / style.rhythm)) / cells, (levels - nearLevels) / cells],
+          tiles: [Math.max(1, Math.round(wall.length / style.rhythm)) / columns, (levels - nearLevels) / rows],
         })
       }
       if (ara) araFacade(geometry, wall, start, modelTop, nearLevels, seed, wall === main, lod)

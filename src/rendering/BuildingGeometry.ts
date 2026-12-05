@@ -136,11 +136,12 @@ export class BuildingGeometry {
     projection: number,
     material: BuildingMaterial,
     collision = false,
-    texture?: { sign: number } | { tiles: UV },
+    texture?: { sign: number } | { tiles: UV; vOffset?: number },
   ) {
     if (end - start < 0.01 || top - bottom < 0.01) return
     const [u, v] = texture && 'tiles' in texture ? texture.tiles : [(end - start) * 0.39, (top - bottom) * 0.39]
-    let uv: [UV, UV, UV, UV] = [[0, 0], [u, 0], [u, v], [0, v]]
+    const bottomV = texture && 'tiles' in texture ? texture.vOffset ?? 0 : 0
+    let uv: [UV, UV, UV, UV] = [[0, bottomV], [u, bottomV], [u, v + bottomV], [0, v + bottomV]]
     if (texture && 'sign' in texture) {
       const { sign } = texture
       const inset = 0.006

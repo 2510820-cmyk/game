@@ -37,3 +37,5 @@ Poly Haven CC0 1.0. Dimitrios Savva의 [Rectangular Paving](https://polyhaven.co
 서초 시범 구간의 seocho-driver.hdr는 기존 OSM 건물 외곽선과 높이를 운전자 눈높이 1.5m에서 투영해 구운 원본 반사 맵이다. 실제 촬영 HDR은 아니다. 원본 거리 데이터의 OSM 크레디트를 유지한다. 모바일 차체의 그림자 전용 저해상도 볼록 껍질도 동일 차량으로부터 생성한다.
 
 태블릿 플레이어는 기존 Innerscene 캐릭터의 파생 GLB다. scripts/assets/seocho-commuter.py --player-mobile로 재생성한다. 원본과 동일한 4개 보행 클립, 얼굴·의상·관절·스킨을 유지하고 91,234에서 33,139삼각형으로 줄였다. 도로 점선 커버리지 맵은 실제 선폭과 주기를 인자로 직접 생성한다.
+
+GT타워의 곡선형 상층부와 모바일 업무시설 상층 창호에 ambientCG의 Facade006을 사용한다. 원본 2K의 색·노멀·거칠기·금속성 지도를 512/1024/2048 WebP로 가공했다. 별도 AO 채널은 중립값이며 실제 건물의 사진 측량 자료는 없다. 각 층의 UV를 연속시켜 원본의 14열·8층 창호 비례를 유지한다. [원본](https://ambientcg.com/view?id=Facade006) · [CC0 사용 조건](https://docs.ambientcg.com/license/)

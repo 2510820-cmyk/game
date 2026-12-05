@@ -35,21 +35,42 @@ async function verifyDrone(label) {
  const toggle = async () => {if(mobile)await page.locator('#drone-toggle').tap();else await page.keyboard.press('g')}
  await toggle()
  assert.equal(await page.locator('#game').getAttribute('data-drone'),'true')
- await page.keyboard.down('e');await page.keyboard.down('w');await page.keyboard.down('a')
- await page.evaluate(()=>window.pilotSample(5))
- for(const key of ['e','w','a'])await page.keyboard.up(key)
+ if(mobile){
+  const cdp=await page.context().newCDPSession(page)
+  const controls=['.dpad [data-key=KeyW]','#touch-altitude [data-key=Space]']
+  const points=await Promise.all(controls.map((selector,id)=>page.locator(selector).evaluate((el,id)=>{
+   const box=el.getBoundingClientRect()
+   return {x:box.x+box.width/2,y:box.y+box.height/2,id:id+1}
+  },id)))
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points})
+  await page.evaluate(()=>window.pilotSample(5))
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await cdp.detach()
+ } else {
+  for(const key of ['e','w','a'])await page.keyboard.down(key)
+  await page.evaluate(()=>window.pilotSample(5))
+  for(const key of ['e','w','a'])await page.keyboard.up(key)
+ }
  const moved=await pose()
  assert.ok(moved.eye[1]>before.eye[1]+.3 && Math.hypot(moved.eye[0]-before.eye[0],moved.eye[2]-before.eye[2])>.3)
  if(mobile){
   const cdp=await page.context().newCDPSession(page)
   const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id:id+1}))})
+  await send('touchStart',[[410,225]])
+  await send('touchMove',[[490,240]])
+  await send('touchEnd',[])
+  await page.evaluate(()=>window.pilotSample(3))
   await send('touchStart',[[385,230],[465,230]])
   await send('touchMove',[[325,230],[525,230]])
   await send('touchEnd',[])
   await cdp.detach()
- }else await page.mouse.wheel(0,-180)
+ }else {
+  await page.mouse.move(410,225);await page.mouse.down();await page.mouse.move(490,240);await page.mouse.up()
+  await page.mouse.wheel(0,-180)
+ }
  await page.evaluate(()=>window.pilotSample(4))
  const zoomed=await pose()
+ assert.ok(Math.abs(Math.sin(zoomed.yaw-moved.yaw))>.03,'drone look rotation')
  assert.ok(zoomed.fov < moved.fov-.03,'drone optical zoom')
  await page.locator('#drone-downview').click()
  await page.evaluate(()=>window.pilotSample(5))
@@ -67,7 +88,7 @@ async function load(drive) {
  url.searchParams.set('backend',gpu?'webgpu':'webgl2');url.searchParams.set('quality',quality);url.searchParams.set('profile','1')
  if(drive){url.searchParams.set('mode','vehicle-trial');url.searchParams.set('route','seocho')}
  await page.goto(url.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true'||document.querySelector('#status')?.dataset.state==='error');assert.equal(await canvas.getAttribute('data-ready'),'true',await page.locator('#status').textContent())
- result.backend=await canvas.getAttribute('data-backend');result.resolution=await canvas.evaluate(c=>[c.width,c.height])
+ result.backend=await canvas.getAttribute('data-backend');result.resolution=await canvas.evaluate(c=>[c.width,c.height]);assert.equal(result.backend,gpu?'WebGPU':'WebGL 2')
 }
 async function sample(name,keys=[]) {
  for(const k of keys)await page.keyboard.down(k)

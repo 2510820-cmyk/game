@@ -205,11 +205,13 @@ function makeRoad(
   const half = road.width * 0.5
   const pedestrian = isPedestrian(road)
   const y = pedestrian ? sidewalkY - 0.005 : roadY + (road.kind.endsWith('_link') ? 0.002 : 0)
-  const surface = pedestrian ? palette.sidewalk : isBoulevard(road) ? palette.boulevard : palette.asphalt
   let traveled = 0
   const first = path[0]
   const phaseOrigin = road.distanceFromStart ?? (first ? first.from[0] * first.dx + first.from[1] * first.dz : 0)
   path.forEach((section, i) => {
+    const midpoint = at(section, section.length * .5, 0)
+    const junctionLink = road.kind.endsWith('_link') && distanceToJunction(midpoint) < 60
+    const surface = pedestrian ? palette.sidewalk : isBoulevard(road) || junctionLink ? palette.boulevard : palette.asphalt
     const leftStart = i === 0 ? at(section, 0, -half) : bendOffset(section.from, path[i - 1], section, -half)
     const rightStart = i === 0 ? at(section, 0, half) : bendOffset(section.from, path[i - 1], section, half)
     const leftEnd = i === path.length - 1 ? at(section, section.length, -half) : bendOffset(section.to, section, path[i + 1], -half)

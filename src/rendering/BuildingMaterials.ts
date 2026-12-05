@@ -45,6 +45,7 @@ const palette = {
   wood: ['#826750', 0.87, 0],
   plantSoil: ['#504b3c', 0.99, 0],
   plantLeaf: ['#506444', 0.83, 0],
+  westCurtainGlass: ['#d3e4ef', 1, 1],
   westStoneBays: ['#e4d5bd', 1, 1],
   westBrickBays: ['#f0e5d4', 1, 1],
   distantCurtain: ['#ffffff', 0.39, 0.17],
@@ -183,7 +184,7 @@ export function getBuildingMaterials(scene: Scene): Library {
   }
   materials.shopWarm.emissiveColor = new Color3(0.23, 0.15, 0.065)
   applyScannedFacades(scene, materials)
-  for (const [key, file] of [['westStoneBays','Facade019A'],['westBrickBays','Facade018A']] as const) {
+  for (const [key, file] of [['westCurtainGlass','Facade006'],['westStoneBays','Facade019A'],['westBrickBays','Facade018A']] as const) {
     const mat = materials[key]
     const size = Math.min(2048,graphicsFor(scene).maxTextureSize)
     const map = (channel: string, color = false) => {

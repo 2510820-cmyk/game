@@ -47,7 +47,7 @@ export class SeochoStreetLife {
           const limit=(northbound ? 184 : 178) + spacing
           const stop=(northbound ? 21 : 18.2) + spacing
           let clearance=limit-progress
-          if(progress<stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
+          if(progress<=stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
           rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
           rayEnd.set(rayStart.x+dx*13,.8,rayStart.z+dz*13)
           physics.engine.raycastToRef(rayStart,rayEnd,hit)
