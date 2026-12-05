@@ -1,3 +1,7 @@
+## v3 검수 재개 위치
+
+비교 원본은 visual/phase-2-5-4-v/v3 아래에 있다. 이전 버전 cbf742a와 v3 c5f3761을 Chromium Balanced, 같은 해상도·시간·카메라로 비교한다. CI 47538148642와 배포본 HUD 교차 검사 결과를 기록하고 실제 태블릿 재승인을 기다린다. 현재 체험판은 gangnam-lighting-drive 버전 3이다.
+
 ## 2.5.4-V 재검수 · 실제 태블릿 불합격
 
 현재 기준은 [필수 재작업 A–E](visual/phase-2-5-4-v/REWORK.md)이다. 사용자 승인 대기.

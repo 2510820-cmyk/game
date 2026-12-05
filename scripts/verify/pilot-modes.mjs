@@ -204,7 +204,7 @@ try{
     await page.screenshot({path:out+'/tablet-hud.jpg',quality:91})
    }
   } finally {await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()}
-  if (process.env.PILOT_HUD_AUDIT) {
+  if (process.env.PILOT_CHECK_HUD) {
    // A camera change clears the game's rolling window. Compare the resulting
    // full window to independent animation-frame timestamps and raw GL draws.
    await page.locator('#drive-camera').tap()

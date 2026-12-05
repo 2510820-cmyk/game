@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "WebGPU WGSL 및 장치 한도 수정 · 야간 도로 보강 · 최종 검증 중",
+  "checkpoint": "v3 배포, 동일 조건 실행 및 통합 주행 회귀 검사",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -58,21 +58,27 @@
     "lastEvidenceCommit": "dc7ba86"
   },
   "tests": {
-    "baselineCI": 47282697040,
-    "unit": "54/54",
-    "chromium": "21/24"
+    "unit": "60/60",
+    "initialCI": 47535138892,
+    "initialChromium": "23/24",
+    "latestCI": 47538148642,
+    "status": "in progress"
   },
   "deployment": {
-    "status": "registered",
-    "project": "gangnam-lighting-drive",
-    "audience": "owner",
-    "priorManifest": "sites/gangnam-lighting-road/.openai/hosting.json"
+    "status": "succeeded",
+    "siteSource": "d2e95b0bc87ec657cfea9d9211a563a76b19a6a5",
+    "gameSource": "c5f37611efb9bb1121c40faa84c6983c9c27a43f",
+    "version": 3,
+    "deploymentId": "appgdep_6b14316fe2a881918de2d145adb3c145",
+    "url": "https://gangnam-lighting-drive.glazeddeck64.chatgpt.site",
+    "audience": "public",
+    "verifiedFiles": 382
   },
-  "implementation": "07a79cb",
+  "implementation": "c5f37611efb9bb1121c40faa84c6983c9c27a43f",
   "pending": [
-    "WebGPU Ultra 실제 화면과 검증 오류",
-    "WebGL 2 모바일·동일 구도 비교",
-    "회귀 CI 및 사용자 계정 체험판"
+    "배포본 Balanced 보행·달리기·주행·드론·HUD 기록",
+    "회귀 CI 최종 결과",
+    "실기기 성능과 시각 품질 사용자 재승인"
   ],
   "pilot": {
     "baseline": "fba91f08180d78bb2aabf7895e0914cbd5afe0f5",
