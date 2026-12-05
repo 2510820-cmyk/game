@@ -30,6 +30,7 @@ export class WorldManager {
   readonly life: SeochoStreetLife;
   readonly chunks: ChunkManager;
   private readonly assets: AssetRegistry;
+  private readonly districtActors = new Map<string, { views: number; attachment?: ReturnType<AssetRegistry["attach"]> }>();
   private readonly vehicleObstacles?: VehicleObstacles;
 
   constructor(
@@ -68,12 +69,28 @@ export class WorldManager {
     return this.assets.whenReady();
   }
 
+  // ChunkManager constructs the replacement view before releasing its predecessor.
+  // A graphics LOD swap must not reset a queue, re-skin its walkers or recreate Havok bodies.
+  private retainDistrictActors(id: string, detailed: boolean) {
+    const entry = this.districtActors.get(id) ?? { views: 0 };
+    this.districtActors.set(id, entry);
+    entry.views++;
+    if (detailed && !entry.attachment) {
+      entry.attachment = this.assets.attach(id, this.life.placements(id), this.shadows);
+    }
+    return () => {
+      if (--entry.views === 0) {
+        entry.attachment?.dispose();
+        this.districtActors.delete(id);
+      }
+    };
+  }
+
   private buildChunk(data: ChunkData, lod: number) {
     const placements: AssetPlacement[] | undefined = lod === 0 ? [] : undefined;
     const street = buildStreets(this.scene, data, lod, this.shadows, this.manifest.chunkSize, placements);
     const built = buildBuildings(this.scene, data, lod, placements);
     built.push(...buildTrafficProps(this.scene, data, lod, placements));
-    if (placements) placements.push(...this.life.placements(data.id));
     const counts = new Map<AssetId, number>();
     const useMobileLimits = mobileGraphics(graphicsFor(this.scene).tier);
     const assets = this.assets.attach(data.id, placements?.filter(({ asset }) => {
@@ -99,7 +116,9 @@ export class WorldManager {
       built.push(...skyline);
     }
     this.shadows.getShadowMap()?.resetRefreshCounter();
+    const releaseActors = this.retainDistrictActors(data.id, lod === 0);
     const disposeVisuals = () => {
+      releaseActors();
       assets.dispose();
       for (const mesh of street.getChildMeshes()) this.shadows.removeShadowCaster(mesh);
       street.dispose();

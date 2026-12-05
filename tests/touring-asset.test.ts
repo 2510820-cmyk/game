@@ -42,3 +42,15 @@ test("both touring models preserve the physical rig, PBR slots and wheel atlas w
 test("old bookmarks and unknown vehicle keys select the same driveable rig", () => {
   for (const key of [null, "retired", touringSedan.id]) expect(vehicleDefinition(key)).toBe(touringSedan);
 });
+
+test("signal traffic keeps the touring silhouette and optics within the previous background geometry budget", () => {
+  const data = readFileSync("public/assets/models/traffic-touring.glb");
+  const gltf: Gltf = JSON.parse(data.toString("utf8", 20, 20 + data.readUInt32LE(12)));
+  const parts = gltf.meshes.flatMap(mesh => mesh.primitives);
+  expect(parts.map(part => gltf.materials[part.material].name)).toEqual(expect.arrayContaining([
+    "Touring enamel", "Amber optics", "Ruby optics", "Clear laminated glazing", "Wheel and tire atlas",
+  ]));
+  const triangles = parts.reduce((total, part) => total + gltf.accessors[part.indices].count / 3, 0);
+  expect(triangles).toBeLessThanOrEqual(6476);
+  expect(gltf.nodes.some(node => node.name.startsWith("instrument_"))).toBe(false);
+});

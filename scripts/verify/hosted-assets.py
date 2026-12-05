@@ -14,9 +14,12 @@ parser.add_argument('dist', type=Path)
 parser.add_argument('url')
 parser.add_argument('report', type=Path)
 args = parser.parse_args()
-class RejectRedirects(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+class SiteRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urlsplit(newurl)
+        if (target.scheme, target.netloc) != (origin.scheme, origin.netloc):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 origin = urlsplit(args.url)
 headers = {}
@@ -32,7 +35,7 @@ def inspect(path):
     expected = sha256(path.read_bytes()).hexdigest()
     try:
         request = Request(urljoin(args.url.rstrip('/')+'/', quote(name)), headers=headers)
-        with build_opener(RejectRedirects).open(request, timeout=60) as response:
+        with build_opener(SiteRedirects).open(request, timeout=60) as response:
             content = response.read()
             actual = sha256(content).hexdigest()
             return dict(path=name, bytes=len(content), sha256=actual, matches=actual == expected)

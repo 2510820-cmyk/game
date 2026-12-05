@@ -7,3 +7,5 @@ https://github.com/stuntrally/blendfiles/tree/251bc67d5ff52ce535525e144a4a1304e3
 Adaptation for SEOUL: GANGNAM: metric conversion, new materials, wheel and steering rig,
 browser geometry budgets and GLB export. The adapted touring sedan models are available
 under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+
+traffic-touring.glb is an exterior-only adaptation of touring-mobile.glb under the same CC BY-SA 4.0 terms. The background saloon reuses the wheel atlas, simplifies individual material regions and uses opaque tinted glazing.

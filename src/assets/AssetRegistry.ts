@@ -8,7 +8,7 @@ import type { Scene } from "@babylonjs/core/scene";
 
 const models = {
   commuter: "seocho-commuter.glb",
-  boulevardSedan: "parked-sedan.glb",
+  boulevardSedan: "traffic-touring.glb",
   boulevardTree: "seocho-canopy.glb",
   parkedSedan: "parked-sedan.glb",
   retailStorefront: "retail-storefront.glb",
@@ -83,7 +83,10 @@ export class AssetRegistry {
         if (typeof placement.scale === "number") root.scaling.setAll(placement.scale);
         else if (placement.scale) root.scaling.set(...placement.scale);
 
+        const stationary = !placement.onReady && !entries.animationGroups.length && !entries.skeletons.length;
+        if (stationary) root.freezeWorldMatrix();
         for (const mesh of root.getChildMeshes()) {
+          if (stationary) mesh.freezeWorldMatrix();
           mesh.isPickable = false;
           mesh.checkCollisions = false;
           mesh.receiveShadows = true;
