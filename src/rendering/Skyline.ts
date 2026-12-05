@@ -80,14 +80,15 @@ void main() {
   vec3 color = mix(vec3(.13,.17,.24),vec3(1.),daylight) * vColor.rgb * (1.0 - 0.13 * facade * bands) + vec3(vColor.a * blocks * 0.012);
   // Interpolated lane units, with footprint filtering on both axes.
   // A negative longitudinal coordinate marks non-arterial geometry.
-  if (vRoad.y >= 0.0) {
-    float w = clamp(fwidth(vRoad.x), .014, .48);
-    float stripe = 1.0 - smoothstep(.022, .022 + w, abs(fract(vRoad.x+.5)-.5));
-    stripe *= .044 / (.044 + w);
-    float dash = .5 + .5*cos(vRoad.y * .7854);
-    float fade = clamp(1.0-fwidth(vRoad.y)/8.0, 0.0, 1.0);
-    color += vec3(.44,.43,.39) * stripe * mix(.5, smoothstep(.42,.62,dash),fade) * daylight;
-  }
+  // Evaluate derivatives for the entire fragment quad before applying the
+  // arterial mask. A varying branch here makes the translated WGSL invalid.
+  vec2 roadFootprint = fwidth(vRoad);
+  float w = clamp(roadFootprint.x, .014, .48);
+  float stripe = 1.0 - smoothstep(.022, .022 + w, abs(fract(vRoad.x+.5)-.5));
+  stripe *= .044 / (.044 + w);
+  float dash = .5 + .5*cos(vRoad.y * .7854);
+  float fade = clamp(1.0-roadFootprint.y/8.0, 0.0, 1.0);
+  color += vec3(.44,.43,.39) * stripe * mix(.5, smoothstep(.42,.62,dash),fade) * daylight * step(0.0,vRoad.y);
   // Street-level aerosols thin out above the roofs. Preserve nearby facade contrast.
   float lowerAir = exp(-max(vHeight, 0.0) / 62.0);
   haze *= .73 + .27 * lowerAir;

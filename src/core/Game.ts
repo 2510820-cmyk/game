@@ -194,7 +194,7 @@ export class Game {
       held => this.audio.horn(held), this.events.signal);
     this.input = new ExploreInput(this.canvas, this.touch, () => this.pause(), cycle);
     this.map = new DistrictMap(bounds, manifest.chunkSize, world.chunks.loadedData, () => {
-      if (!this.playing || this.map!.sheet.open) return;
+      if (!this.playing || drone.active || this.map!.sheet.open) return;
       this.input!.stop();
       this.clearInputs();
       this.audio.pause();
@@ -251,7 +251,13 @@ export class Game {
       this.container.dataset.photo="false";
       element("drone-photo").textContent="사진 모드";
       element("drone-toggle").textContent=drone.active?"시점 복귀 (G)":"드론 (G)";
-      if (drone.active) this.audio.pause(); else this.audio.resume();
+      if (drone.active) {
+        input.releasePointer();
+        this.audio.pause();
+      } else {
+        input.start();
+        this.audio.resume();
+      }
       this.updateControls(); shadows.getShadowMap()?.resetRefreshCounter();
     };
     element("drone-toggle").addEventListener("click",toggleDrone,listeners);

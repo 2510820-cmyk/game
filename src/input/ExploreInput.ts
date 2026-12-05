@@ -107,11 +107,15 @@ export class ExploreInput {
     }
   }
 
+  releasePointer() {
+    this.locked = false;
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+  }
+
   stop() {
     this.active = false;
-    this.locked = false;
     this.clear();
-    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+    this.releasePointer();
   }
 
   clear() {

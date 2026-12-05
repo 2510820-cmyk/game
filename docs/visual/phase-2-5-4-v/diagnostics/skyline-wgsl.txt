@@ -1,0 +1,14 @@
+log GPU UNCAPTURED Error while parsing WGSL: :105:27 error: 'fwidth' must only be called from uniform control flow
+    fade = clamp((1.0f - (fwidth(x_177) / 8.0f)), 0.0f, 1.0f);
+                          ^^^^^^^^^^^^^
+
+:93:3 note: control flow depends on possibly non-uniform value
+  if ((x_137 >= 0.0f)) {
+  ^^
+
+:92:21 note: reading from module-scope private variable 'vRoad' may result in a non-uniform value
+  let x_137 : f32 = vRoad.y;
+                    ^^^^^
+
+
+ - While calling [Device "BabylonWebGPUDevice0"].CreateShaderModule([ShaderModuleDescriptor ""fragment""]).
