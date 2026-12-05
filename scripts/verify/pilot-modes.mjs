@@ -123,7 +123,43 @@ async function sample(name,keys=[]) {
  const state=await canvas.evaluate(c=>({...c.dataset})); result.stages[name]={frames,state}
  await writeFile(out+'/report.json',JSON.stringify(result)+'\n')
 }
+async function endurance(seconds) {
+ await load(true)
+ await page.locator('#enter-world').click()
+ const started = Date.now()
+ const samples = []
+ const read = async () => canvas.evaluate(c=>({
+  view:c.dataset.carView, position:c.dataset.carPosition, speed:Number(c.dataset.carSpeed),
+  resources:c.dataset.renderResources, bodies:c.dataset.carBodies, chunks:c.dataset.chunks,
+  heap:c.pilotFrame?.heap, failures:c.dataset.assetFailures,
+  dom:document.querySelectorAll('*').length, canvas:document.querySelectorAll('canvas').length,
+ }))
+ let peakSpeed=0
+ while(Date.now()-started < seconds*1000) {
+  const before=await read()
+  const cycle=samples.length
+  const key=cycle%2===0?'w':'s'
+  await page.keyboard.down(key)
+  try {await page.evaluate(()=>window.pilotSample(12))} finally {await page.keyboard.up(key)}
+  const moving=await read()
+  peakSpeed=Math.max(peakSpeed,Math.abs(moving.speed))
+  await page.keyboard.press('c')
+  await page.evaluate(()=>window.pilotSample(4))
+  const after=await read()
+  assert.notEqual(before.view,after.view)
+  assert.equal(after.failures,'0')
+  samples.push({seconds:(Date.now()-started)/1000,before,moving,after})
+  result.endurance={seconds:(Date.now()-started)/1000,peakSpeed,samples}
+  await writeFile(out+'/report.json',JSON.stringify(result)+'\n')
+ }
+ assert.ok(peakSpeed>1)
+ assert.deepEqual(result.failedAssets,[])
+ assert.deepEqual(result.errors,[])
+}
 try{
+ if(process.argv[6]==='endurance') {
+  await endurance(600)
+ } else {
  await load(false)
  const poses={junction:[-46,99,-63,.93,.61,.92],eye:[-80,1.7,-53,-.045,1.03,1.02],lanes:[-100,3.1,-45.8,.035,1.201,.85],city:[-108,165,-115,.82,.72,1.05]}
  for(const [name,pose] of Object.entries(poses)){
@@ -156,4 +192,5 @@ try{
  }
  assert.deepEqual(result.failedAssets,[])
  assert.deepEqual(result.errors,[])
+ }
 }finally{await writeFile(out+'/report.json',JSON.stringify(result)+'\n');await browser.close()}

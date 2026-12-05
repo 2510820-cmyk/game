@@ -5,20 +5,34 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from urllib.parse import quote, urljoin
-from urllib.request import urlopen
+from os import environ
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.parse import urlsplit
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('dist', type=Path)
 parser.add_argument('url')
 parser.add_argument('report', type=Path)
 args = parser.parse_args()
+class RejectRedirects(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+origin = urlsplit(args.url)
+headers = {}
+if environ.get('PILOT_SITE_TOKEN'):
+    if origin.scheme != 'https' or (origin.scheme+'://'+origin.netloc) != environ.get('PILOT_SITE_ORIGIN'):
+        parser.error('Site credential does not match the target origin')
+    headers['OAI-Sites-Authorization'] = 'Bearer ' + environ['PILOT_SITE_TOKEN']
+
 paths = sorted(path for path in args.dist.rglob('*') if path.is_file())
 
 def inspect(path):
     name = path.relative_to(args.dist).as_posix()
     expected = sha256(path.read_bytes()).hexdigest()
     try:
-        with urlopen(urljoin(args.url.rstrip('/')+'/', quote(name)), timeout=60) as response:
+        request = Request(urljoin(args.url.rstrip('/')+'/', quote(name)), headers=headers)
+        with build_opener(RejectRedirects).open(request, timeout=60) as response:
             content = response.read()
             actual = sha256(content).hexdigest()
             return dict(path=name, bytes=len(content), sha256=actual, matches=actual == expected)
