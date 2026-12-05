@@ -12,6 +12,7 @@ export class SurveyDrone {
   private readonly origin = new Vector3()
   private readonly rotation = new Vector3()
   private savedFov = 1
+  private ceiling = 270
   private yaw = 0
   private pitch = 0
   private lens = 1
@@ -59,7 +60,8 @@ export class SurveyDrone {
     const aspect = this.camera.getEngine().getAspectRatio(this.camera)
     const span = Math.max(maxZ - minZ, (maxX - minX) / aspect)
     // Frame the playable district regardless of the previous zoom and altitude.
-    const height = 265
+    const height = Math.max(265, span * .54 / Math.tan(1.38 / 2))
+    this.ceiling = Math.max(270, height)
     this.lens = clamp(2 * Math.atan(span * .54 / height), .23, 1.38)
     this.velocity.setAll(0)
     this.camera.position.set((minX + maxX) / 2, height, (minZ + maxZ) / 2)
@@ -78,6 +80,6 @@ export class SurveyDrone {
     this.target.scaleInPlace(speeds[this.level]/Math.max(1,this.target.length()))
     Vector3.LerpToRef(this.velocity,this.target,1-Math.exp(-8*dt),this.velocity)
     const p=c.position,b=this.bounds
-    p.set(clamp(p.x+this.velocity.x*dt,b.minX+1,b.maxX-1),clamp(p.y+this.velocity.y*dt,1.55,270),clamp(p.z+this.velocity.z*dt,b.minZ+1,b.maxZ-1))
+    p.set(clamp(p.x+this.velocity.x*dt,b.minX+1,b.maxX-1),clamp(p.y+this.velocity.y*dt,1.55,this.ceiling),clamp(p.z+this.velocity.z*dt,b.minZ+1,b.maxZ-1))
   }
 }

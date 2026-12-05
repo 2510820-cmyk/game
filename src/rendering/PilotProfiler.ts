@@ -15,7 +15,9 @@ export class PilotProfiler {
     // Apply a fixed photographic pose while the game is paused. Release restores the camera.
     {
       let restore: (() => void) | undefined
-      Object.assign(canvas, {photoPose:(pose?:number[])=>{
+      Object.assign(canvas, { surveyPose: () => ({
+        eye: camera.position.asArray(), yaw: camera.rotation.y, pitch: camera.rotation.x, fov: camera.fov,
+      }), photoPose:(pose?:number[])=>{
         restore?.()
         restore = undefined
         if (!pose || pose.length !== 6 || !pose.every(Number.isFinite)) return
@@ -50,5 +52,5 @@ export class PilotProfiler {
       heap:heap?.usedJSHeapSize ?? null,
     }})
   }
-  dispose() { this.sceneStats.dispose(); this.engine.dispose(); Reflect.deleteProperty(this.canvas,'pilotFrame'); Reflect.deleteProperty(this.canvas,'photoPose') }
+  dispose() { this.sceneStats.dispose(); this.engine.dispose(); Reflect.deleteProperty(this.canvas,'pilotFrame'); Reflect.deleteProperty(this.canvas,'photoPose'); Reflect.deleteProperty(this.canvas,'surveyPose') }
 }

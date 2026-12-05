@@ -28,6 +28,41 @@ await page.addInitScript(()=>{
   requestAnimationFrame(tick)
  })
 })
+async function verifyDrone(label) {
+ const pose = () => canvas.evaluate(c=>c.surveyPose())
+ const state = () => canvas.evaluate(c=>[c.dataset.playerState,c.dataset.carView,c.dataset.position,c.dataset.carPosition])
+ const before = await pose(), subject = await state()
+ const toggle = async () => {if(mobile)await page.locator('#drone-toggle').tap();else await page.keyboard.press('g')}
+ await toggle()
+ assert.equal(await page.locator('#game').getAttribute('data-drone'),'true')
+ await page.keyboard.down('e');await page.keyboard.down('w');await page.keyboard.down('a')
+ await page.evaluate(()=>window.pilotSample(5))
+ for(const key of ['e','w','a'])await page.keyboard.up(key)
+ const moved=await pose()
+ assert.ok(moved.eye[1]>before.eye[1]+.3 && Math.hypot(moved.eye[0]-before.eye[0],moved.eye[2]-before.eye[2])>.3)
+ if(mobile){
+  const cdp=await page.context().newCDPSession(page)
+  const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id:id+1}))})
+  await send('touchStart',[[385,230],[465,230]])
+  await send('touchMove',[[325,230],[525,230]])
+  await send('touchEnd',[])
+  await cdp.detach()
+ }else await page.mouse.wheel(0,-180)
+ await page.evaluate(()=>window.pilotSample(4))
+ const zoomed=await pose()
+ assert.ok(zoomed.fov < moved.fov-.03,'drone optical zoom')
+ await page.locator('#drone-downview').click()
+ await page.evaluate(()=>window.pilotSample(5))
+ const overview=await pose()
+ assert.ok(overview.eye[1]>=250 && overview.pitch>1.5,'whole-district overhead')
+ await canvas.screenshot({path:out+'/drone-'+label+'.jpg',quality:90})
+ assert.deepEqual(await state(),subject,'camera flight must preserve subject and driving view')
+ await toggle()
+ assert.equal(await page.locator('#game').getAttribute('data-drone'),'false')
+ const restored=await pose()
+ assert.ok(Math.hypot(...restored.eye.map((v,i)=>v-before.eye[i]))<.35,'original viewpoint restored')
+ result.stages['drone-'+label]={before,moved,zoomed,overview,restored,subject}
+}
 async function load(drive) {
  url.searchParams.set('backend',gpu?'webgpu':'webgl2');url.searchParams.set('quality',quality);url.searchParams.set('profile','1')
  if(drive){url.searchParams.set('mode','vehicle-trial');url.searchParams.set('route','seocho')}
@@ -55,9 +90,10 @@ try{
  await canvas.evaluate(c=>c.photoPose())
  await page.locator('#enter-world').click()
  if(!gpu){await sample('idle');await sample('walk',['w']);await sample('run',['w','Shift']);await sample('rotate')
- await page.keyboard.press('c');await page.keyboard.press('c');await sample('fly',['Space','w'])}
+ await verifyDrone('walk');await page.keyboard.press('c');await page.keyboard.press('c');await sample('fly',['Space','w'])}
  await load(true);await page.locator('#enter-world').click()
  await canvas.screenshot({path:out+'/drive.jpg',quality:91})
+ await verifyDrone('drive')
  if(!gpu)await sample('drive',['w'])
  assert.deepEqual(result.errors,[])
 }finally{await writeFile(out+'/report.json',JSON.stringify(result)+'\n');await browser.close()}

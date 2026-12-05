@@ -29,6 +29,15 @@ export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number,
     g.panel(wall,middle+.59,right-.06,.20,canopy-.18,.64,'glassGreen')
     g.box(wall,right-.24,right-.20,1.05,1.52,.64,.76,'aluminum')
     g.box(wall,left+.1,right,canopy-.23,canopy-.14,.06,.98,'shopWarm')
+    // Alternate open cafe bays and recessed glazed entrances. The projecting
+    // fabric valance, bracket and rail cast distinct silhouettes down the street.
+    if (!office && i % 3 === 1) {
+      const fabric = i % 2 ? 'awningGreen' : 'awningRed'
+      g.box(wall,left,right,canopy-.31,canopy-.25,.08,1.35,fabric,-.31)
+      g.box(wall,left,right,canopy-.75,canopy-.56,1.28,1.36,fabric)
+      for (const edge of [left + .12, right - .12])
+        g.box(wall,edge,edge+.045,canopy-.63,canopy-.58,.11,1.29,'aluminum',.04)
+    }
     // Glazed projecting roof with a two-level folded fascia and exposed joists.
     g.box(wall,i*step,(i+1)*step,canopy,canopy+.10,0,1.80,'trim',-.12)
     g.box(wall,i*step,(i+1)*step,canopy-.20,canopy-.10,1.64,1.83,'aluminum')

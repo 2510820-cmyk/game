@@ -5,7 +5,8 @@ Pass the unpacked Poly Haven 1K glTF directory as argv[1]. Keep woody geometry i
 import io, json, struct, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
+from scipy.ndimage import distance_transform_edt
 
 src = Path(sys.argv[1])
 gltf = json.loads(next(src.glob("*.gltf")).read_text())
@@ -54,7 +55,7 @@ def sample(p):
 
 wood={"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.88},"doubleSided":True}
 out["materials"].append(wood)
-for i,cell in [(0,.085),(2,.032)]:
+for i,cell in [(0,.12),(2,.045)]:
     p=primitives[i]; pos=read(p["attributes"]["POSITION"]); normal=read(p["attributes"]["NORMAL"])
     _,select,group=np.unique(np.round(pos/cell).astype(int),axis=0,return_index=True,return_inverse=True)
     tri=group[read(p["indices"]).reshape(-1,3)]
@@ -70,25 +71,33 @@ radius=np.linalg.norm((pos-center)*[1,.7,.8],axis=1)
 colors=np.uint8(np.clip(colors*(.70+.30*np.minimum(radius,1.7)/1.7)[:,None],0,255))
 atlas=Image.new("RGBA",(1024,1024))
 verts=[];normals=[];uvs=[];indices=[]
-for axis in range(2):
-    depth=axis*2; across=2-depth
-    edges=np.linspace(pos[:,depth].min()-.001,pos[:,depth].max()+.001,9)
-    for j in range(8):
+tile_number = 0
+for depth, across, vertical, slices in [(0, 2, 1, 6), (2, 0, 1, 6), (1, 0, 2, 4)]:
+    edges=np.linspace(pos[:,depth].min()-.001,pos[:,depth].max()+.001,slices+1)
+    for j in range(slices):
+        n = tile_number
+        tile_number += 1
         active=np.flatnonzero((pos[:,depth]>=edges[j])&(pos[:,depth]<edges[j+1]))
         if len(active)<10:continue
         active=active[np.argsort(pos[active,depth])]
-        u,y=pos[active,across],pos[active,1]
+        u,y=pos[active,across],pos[active,vertical]
         left,right=u.min()-.01,u.max()+.01
         bottom,top=y.min()-.01,y.max()+.01
         x=np.int32(3+249*(u-left)/(right-left)); row=np.int32(3+249*(top-y)/(top-bottom))
         rgba=np.zeros((256,256,4),np.uint8)
         rgba[row,x,:3]=colors[active];rgba[row,x,3]=255
+        # Projected leaf vertices cover a small area. Extend sampled colour
+        # under transparent texels to prevent dark haloes in distant mip levels.
+        distance, nearest = distance_transform_edt(rgba[:,:,3]==0,return_indices=True)
+        rgba[:,:,:3] = rgba[nearest[0],nearest[1],:3]
+        rgba[:,:,3] = (255*np.clip(2.05-distance,0,1)).astype(np.uint8)
         tile=Image.fromarray(rgba)
-        n=axis*8+j; cx,cy=n%4,n//4;atlas.paste(tile,(cx*256,cy*256))
+        cx,cy=n%4,n//4;atlas.paste(tile,(cx*256,cy*256))
         depth_pos=(edges[j]+edges[j+1])/2; start=len(verts)
         for a,b,s,t in [(left,bottom,.012,.987),(right,bottom,.987,.987),(right,top,.987,.012),(left,top,.012,.012)]:
-            point=[0,b,0];point[depth]=depth_pos;point[across]=a;verts.append(point)
-            normals.append([0,1,0]);uvs.append([(cx+s)/4,(cy+t)/4])
+            point=[0.,0.,0.];point[depth]=depth_pos;point[across]=a;point[vertical]=b;verts.append(point)
+            normal=(np.array(point)-center)*[.45,.15,.45]+[0,.9,0]
+            normals.append((normal/np.linalg.norm(normal)).tolist());uvs.append([(cx+s)/4,(cy+t)/4])
         indices.extend([start,start+1,start+2,start,start+2,start+3])
 buffer=io.BytesIO();atlas.save(buffer,format='PNG',optimize=True)
 out['images'].append(dict(bufferView=add_view(buffer.getvalue()),mimeType="image/png"))

@@ -18,15 +18,17 @@ export class SeochoStreetLife {
     if(this.physics)IntersectionSignal.for(this.physics.scene).advance(dt)
     for(const tick of this.actors)tick(dt,car,walker)
   }
-  // Westbound Teheran-ro approach. The two cars occupy one mapped through lane.
-  // They stop behind the east crossing and advance along the continuing west arm.
-  private westboundQueue(physics:PhysicsWorld):AssetPlacement[] {
+  // Through lanes follow the mapped westbound and northbound carriageways.
+  private approachQueue(physics:PhysicsWorld, axis:'east'|'north'):AssetPlacement[] {
     const signal=IntersectionSignal.for(physics.scene)
-    return [62,75].map((initial,index)=>{
-      const dx=-.934,dz=-.357, x=initial, z=11.96+(initial-7.13)*.381+3.4
+    const northbound = axis === 'north'
+    return [0,13].map((spacing,index)=>{
+      const dx = northbound ? -.36 : -.934, dz = northbound ? .933 : -.357
+      const x = (northbound ? 33.8 : 62) - spacing*dx
+      const z = (northbound ? -64 : 36.26) - spacing*dz
       return {asset:'boulevardSedan',position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
         const yaw=Math.atan2(dx,dz)
-        const obstacle=physics.box('vehicle-obstacle/traffic/east-'+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
+        const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+'-'+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
         obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
         const target=obstacle.node.position.clone(), rayStart=target.clone(), rayEnd=target.clone()
         const hit = new PhysicsRaycastResult()
@@ -42,9 +44,10 @@ export class SeochoStreetLife {
         }
         this.actors.add(tick)
         const observer=physics.beforeStep.add(dt=>{
-          const limit=(initial+82)/-dx, stop=(initial-45)/-dx
+          const limit=(northbound ? 184 : 178) + spacing
+          const stop=(northbound ? 21 : 18.2) + spacing
           let clearance=limit-progress
-          if(progress<stop && !signal.green('east'))clearance=Math.min(clearance,stop-progress)
+          if(progress<stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
           rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
           rayEnd.set(rayStart.x+dx*13,.8,rayStart.z+dz*13)
           physics.engine.raycastToRef(rayStart,rayEnd,hit)
@@ -61,7 +64,8 @@ export class SeochoStreetLife {
     })
   }
   placements(chunk:string):AssetPlacement[]{
-    if(chunk==='0_0' && this.physics) return this.westboundQueue(this.physics)
+    if(chunk==='0_0' && this.physics) return this.approachQueue(this.physics,'east')
+    if(chunk==='0_-1' && this.physics) return this.approachQueue(this.physics,'north')
     if(chunk!=='-1_-1' && chunk!=='-1_0')return []
     const routes=chunk==='-1_-1'
       ? [[-79,-52,1.17,.99],[-65,-46,.92,1.05]]
