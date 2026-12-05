@@ -1,0 +1,20 @@
+{
+  "commits": {
+    "game": "c5f37611efb9bb1121c40faa84c6983c9c27a43f",
+    "site": "d2e95b0bc87ec657cfea9d9211a563a76b19a6a5"
+  },
+  "site": "https://gangnam-lighting-drive.glazeddeck64.chatgpt.site",
+  "version": 3,
+  "deployment": "appgdep_6b14316fe2a881918de2d145adb3c145",
+  "gitObjects": {
+    "src": "2988a618ed50b4da7995bd1529e76dd8be5d7800",
+    "public": "62dfb28ace364b52f82fa02edb18e6003160344f",
+    "index.html": "deb1bb40fa178ba89b72983897a31b73590126ae",
+    "lab.html": "29f08021e27993dae8b40a3553a5f3c1e011ef67",
+    "tsconfig.json": "a87564ade37216eac56a2dfa83a89bdbd836aa74",
+    "package.json": "84e853395bc90ca7c5204f19f8dc2a7802a08319",
+    "package-lock.json": "db9822f0c31cf9def1e097c9cd1182678393b1f2",
+    "vite.config.ts": "85aa978cfafc5563cb11be4b4b7d29891b331690",
+    ".gitignore": "6a798323f06f94970cdc19dbdd5cfab95de38a9b"
+  }
+}
