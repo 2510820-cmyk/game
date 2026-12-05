@@ -164,8 +164,12 @@ try{
  } else {
  await load(false)
  const poses={junction:[-46,99,-63,.93,.61,.92],eye:[-80,1.7,-53,-.045,1.03,1.02],lanes:[-100,3.1,-45.8,.035,1.201,.85],city:[-108,165,-115,.82,.72,1.05],overhead:[0,265,0,1.561,0,1.05],above40:[0,40,0,1.561,0,1.05],above120:[0,120,0,1.561,0,1.05],overheadDrift:[.5,265,.5,1.561,0,1.05],retail:[-78,1.7,-51,0,2.65,1.02]}
+ if(gpu) Object.assign(poses, {
+  araEntrance:[-77.54,2,21.73,-.18,-1.934,1.02],
+  stationShops:[46.1,2,35.29,-.18,-.219,1.02],
+ })
  for(const [name,pose] of Object.entries(poses)){
-  if(process.env.PILOT_PHOTOS_ONLY && !['eye','retail','lanes','overhead'].includes(name))continue
+  if(process.env.PILOT_PHOTOS_ONLY && !['eye','lanes','overhead','araEntrance','stationShops'].includes(name))continue
   await canvas.evaluate((c,p)=>c.photoPose(p),pose)
   await page.evaluate(()=>window.pilotSample(2))
   await canvas.screenshot({path:out+'/'+name+'.jpg',quality:91,style:'#game > :not(canvas) {visibility:hidden !important}'})
