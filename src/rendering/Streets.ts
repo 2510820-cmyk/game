@@ -107,7 +107,7 @@ const junctionDeck: Point[][] = (() => {
     corners.push(at(center,u*pavedHalfWidth,v*pavedHalfWidth))
   }
   const arms = gangnamJunction.map(({direction}) =>
-    roadStrip(axis(junction,direction), pavedHalfWidth-.2, 44, -9, 9))
+    roadStrip(axis(junction,direction), pavedHalfWidth, 43, -pavedHalfWidth, pavedHalfWidth))
   return [corners,...arms]
 })()
 
@@ -612,6 +612,23 @@ function populateStreets(
       { position: [45, -29], length: 3.5 },
       { position: [56, 48], length: 3.7 },
     ]
+    // Continue the canopy rhythm around station corners on setbacks outside
+    // mapped carriageways, crosswalks, station entrances and building footprints.
+    if (assetPlacements) {
+      for (const direction of [east,north]) {
+        const approach = axis(junction,direction)
+        for (const u of [-71,-56,-38,38,56,71]) for (const v of [-26,26]) {
+          if (direction === east && u < -40) continue
+          const point = at(approach,u,v)
+          if (!freeSpot(point,4.8) || inCrossingArea(point,2)) continue
+          if (!roadStrip(axis(point,direction),-2,2,-1,1).every(openPaving)) continue
+          const seed = proceduralSeed(point)
+          assetPlacements.push({asset:'boulevardTree',position:[point[0],sidewalkY,point[1]],yaw:(seed%628)/100,scale:1.45+(seed%30)/100})
+          props.plazaPlanter(...point,Math.atan2(-direction[1],direction[0]),3.6)
+          placed.push(point)
+        }
+      }
+    }
     const plantingAngle = Math.atan2(-east[1], east[0])
     for (const { position, length } of beds) {
       if (providePlazaPad(position, plantingAngle, length + .22, 1.68)) {
@@ -776,7 +793,14 @@ export function buildStreets(
     for (const direction of [east, north]) {
       const alignment = axis(junction, direction)
       for (const side of [-1, 1]) {
-        geometry.flat(palette.boulevard, roadStrip(alignment, Math.min(side*18.2,side*56), Math.max(side*18.2,side*56), -10.5, 10.5), roadY - .003)
+        const deck = [
+          at(alignment,side*18.2,-18.2),at(alignment,side*43,-18.2),
+          at(alignment,side*43,18.2),at(alignment,side*18.2,18.2)]
+        const approach = [
+          at(alignment,side*43,-18.2),at(alignment,side*56,-10.5),
+          at(alignment,side*56,10.5),at(alignment,side*43,18.2)]
+        for (const slab of [deck,approach])
+          geometry.flat(palette.boulevard,side > 0 ? slab : slab.reverse(),roadY-.003)
         const ring = [at(alignment, side * 56, -10.5), at(alignment, side * 76, -4.6),
           at(alignment, side * 76, 4.6), at(alignment, side * 56, 10.5)]
         geometry.flat(palette.boulevard, side > 0 ? ring : ring.reverse(), roadY - 0.003)

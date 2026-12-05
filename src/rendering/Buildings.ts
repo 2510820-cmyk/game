@@ -549,7 +549,7 @@ function constructBuilding(
       for (let floor = 0; floor < levels; floor++) {
         const bottom = podium + floor * (height - podium) / levels
         const top = podium + (floor + 1) * (height - podium) / levels
-        geometry.panel(wall, 0, wall.length, bottom, top, 0, mobile || lod >= 2 ? 'westCurtainGlass' : style.wall, true,
+        geometry.panel(wall, 0, wall.length, bottom, top, 0, !high || lod >= 2 ? 'westCurtainGlass' : style.wall, true,
           { tiles: [Math.max(1, Math.round(wall.length/style.rhythm)) / 14, 1/8], vOffset: floor/8 })
       }
     } else if (recessed) {
@@ -558,10 +558,12 @@ function constructBuilding(
     } else {
       geometry.panel(wall, 0, wall.length, 0.02, height, 0, style.wall, true)
     }
+    // The opposite station corners remain visible across the width of the junction.
+    const cornerGallery = ['미진프라자','한결빌딩','몬테소리빌딩','강남센터빌딩'].includes(building.name ?? '') && wall === main
     const westernArcade = lod === 0 && wall.length > 8 && frontage && exposure > 2 &&
-      (ara || building.name === '모람센터' || building.name === '대각빌딩')
+      (ara || building.name === '모람센터' || building.name === '대각빌딩' || cornerGallery)
     if (westernArcade) {
-      seochoArcade(geometry, wall, podium, office, ara || office)
+      seochoArcade(geometry, wall, podium, office, ara || office || cornerGallery)
       if (wall.length >= 12) {
         bladeSign(geometry, wall, wall.length * .33, podium + .7, podium + 3.8, seed % 32)
       }
@@ -580,7 +582,7 @@ function constructBuilding(
       const start = podium + .079
       // Keep the first four storeys modelled at pedestrian viewing distance.
       // Upper repetitive bays share a mipmapped facade sheet on touch presets.
-      const nearLevels = mobile && !ara ? Math.min(levels, 4) : levels
+      const nearLevels = !high && !ara ? Math.min(levels, mobile ? 4 : 6) : levels
       const modelTop = start + (height - start) * nearLevels / levels
       if (nearLevels < levels && !curved) {
         const atlas = style.glazed ? 'westCurtainGlass' : 'westStoneBays'

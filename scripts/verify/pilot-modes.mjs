@@ -52,6 +52,7 @@ async function verifyDrone(label) {
  const toggle = async () => {if(mobile)await page.locator('#drone-toggle').tap();else await page.keyboard.press('g')}
  await toggle()
  assert.equal(await page.locator('#game').getAttribute('data-drone'),'true')
+ if(process.env.PILOT_CHECK_HUD) assert.match(await page.locator('#mode').innerText(),/드론/)
  // HUD telemetry is sampled every 120 ms of simulation. Sample the frozen
  // subject after publication, so the final pre-entry suspension step is included.
  await page.evaluate(()=>window.pilotSample(3))
@@ -189,6 +190,14 @@ try{
    await sample('touch-cabin')
    assert.ok(Number(result.stages['touch-cabin'].state.carSpeed)>.1)
    await canvas.screenshot({path:out+'/cabin.jpg',quality:91})
+   if(process.env.PILOT_CHECK_HUD) {
+    // Activate the same stored option as the interface panel.
+    await page.locator('#debug').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}))})
+    await page.waitForFunction(()=>document.querySelector('#perf-readings')?.textContent.includes('1% Low'))
+    result.hud=await page.locator('#performance-info').innerText()
+    assert.match(result.hud,/CPU/);assert.match(result.hud,/활성 삼각형/)
+    await page.screenshot({path:out+'/tablet-hud.jpg',quality:91})
+   }
   } finally {await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()}
  }
  assert.deepEqual(result.failedAssets,[])

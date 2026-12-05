@@ -49,6 +49,19 @@ export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number,
   if (terrace) {
     // A deep two-storey street gallery. The glass returns and railings sit behind
     // the masonry piers so that the recess is visible along the boulevard.
+    // A sheltered corner entrance projects into the setback, with visible
+    // returns, soffit and a stone stair at walking eye height.
+    if (length > 11) {
+      const center = length * .5, half = Math.min(4.2,length*.24)
+      g.box(wall,center-half,center+half,.17,.29,.20,2.52,'araGranite')
+      g.box(wall,center-half+.15,center+half-.15,.28,.42,.20,1.94,'limestone')
+      g.box(wall,center-half-.3,center+half+.3,canopy-.32,canopy+.12,.35,2.63,'charcoal')
+      g.box(wall,center-half-.33,center+half+.33,canopy+.10,canopy+.18,.35,2.7,'aluminum')
+      for (const x of [center-half,center+half-.28]) {
+        g.box(wall,x,x+.28,.42,canopy-.30,1.56,1.88,'araGranite')
+        g.box(wall,x+.06,x+.22,.46,canopy-.38,1.88,1.92,'wood')
+      }
+    }
     const floor = height + .22
     const lintel = floor + 6.4
     g.box(wall, 0, length, floor - .22, floor, .08, 1.95, 'limestone')

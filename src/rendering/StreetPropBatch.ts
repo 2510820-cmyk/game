@@ -75,7 +75,8 @@ export class StreetPropBatch {
   finish(scene: Scene, parent: TransformNode, shadows?: ShadowGenerator, ...collisionMaterials: Material[]) {
     // The colour pass needs a draw per finish. Opaque street furniture can
     // share the same depth-only geometry in both tablet shadow cascades.
-    const batchDepth = !!shadows && mobileGraphics(graphicsFor(scene).tier)
+    const tier = graphicsFor(scene).tier
+    const batchDepth = !!shadows && (mobileGraphics(tier) || tier === 'balanced')
     const depthPositions: number[] = [], depthNormals: number[] = [], depthIndices: number[] = []
     for (const [material, bucket] of this.buckets) {
       const mesh = new Mesh(`${parent.name}/${material.name}`, scene, parent)

@@ -376,7 +376,8 @@ export class Game {
       const { position, rotation } = explorer.camera;
       framesSinceShadow++;
       const moved = Vector3.DistanceSquared(position,lastShadowPosition);
-      const refresh = !mobileGraphics(prefs.tier) || framesSinceShadow >= 3 || moved > 16;
+      const cachedShadows = mobileGraphics(prefs.tier) || prefs.tier === "balanced";
+      const refresh = !cachedShadows || framesSinceShadow >= 3 || moved > 16;
       if (refresh && (moved > 0.09
           || Math.abs(rotation.y - lastShadowYaw) > 0.035
           || Math.abs(rotation.x - lastShadowPitch) > 0.035)) {

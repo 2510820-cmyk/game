@@ -22,10 +22,11 @@ export class SeochoStreetLife {
   private approachQueue(physics:PhysicsWorld, axis:'east'|'north'):AssetPlacement[] {
     const signal=IntersectionSignal.for(physics.scene)
     const northbound = axis === 'north'
-    return [0,13].map((spacing,index)=>{
+    // Adjacent through lane is staggered behind the lead at the same signal.
+    return [[0,0],[13,0],[6,3.25]].map(([spacing,lateral],index)=>{
       const dx = northbound ? -.36 : -.934, dz = northbound ? .933 : -.357
-      const x = (northbound ? 33.8 : 62) - spacing*dx
-      const z = (northbound ? -64 : 36.26) - spacing*dz
+      const x = (northbound ? 33.8 : 62) - spacing*dx - lateral*dz
+      const z = (northbound ? -64 : 36.26) - spacing*dz + lateral*dx
       return {asset:'boulevardSedan',position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
         const yaw=Math.atan2(dx,dz)
         const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+'-'+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
