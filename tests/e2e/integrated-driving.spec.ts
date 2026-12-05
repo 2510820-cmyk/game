@@ -62,13 +62,23 @@ test('walks to the door, steers across the seam, orbits, enters the cabin and re
   await expect.poll(()=>clipCount("door-close"),wait).toBe(1)
   const id=await canvas.getAttribute('data-car-id')
   const yaw=await numberAttr(canvas,'car-yaw')
-  await page.keyboard.down('w');await page.keyboard.down('d')
-  await expect.poll(()=>numberAttr(canvas,'car-yaw'),wait).toBeGreaterThan(yaw+.05)
-  await page.keyboard.up('d')
+  // Release the actual steering key on the first published matching heading.
+  // Polling with increasing wall-clock delays lets the car turn into oncoming traffic.
+  const steerTo = async (key:'a'|'d',target:number) => {
+    await page.keyboard.down(key)
+    try {
+      await page.waitForFunction(({key,target})=>{
+        const angle=Number(document.querySelector<HTMLCanvasElement>('#viewport')?.dataset.carYaw)
+        return key==='d' ? angle>target : angle<target
+      },{key,target},wait)
+    } finally { await page.keyboard.up(key) }
+  }
+  await page.keyboard.down('w')
+  await steerTo('d',yaw+.05)
   await expect.poll(()=>numberAttr(canvas,'car-camera-yaw'),wait).toBeGreaterThan(yaw+.025)
-  await page.keyboard.down('a')
-  await expect.poll(()=>numberAttr(canvas,'car-yaw'),wait).toBeLessThan(yaw-.02)
-  await page.keyboard.up('a')
+  await steerTo('a',yaw-.02)
+  // Straighten back onto the eastbound approach before operating the orbit camera.
+  await steerTo('d',yaw)
   await page.keyboard.press('f')
   await expect(page.locator('#interact-hint')).toContainText('정차',wait)
   await expect(canvas).toHaveAttribute('data-player-state','Driving')
