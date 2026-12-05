@@ -1,3 +1,4 @@
+import { PerformanceHud } from "../ui/PerformanceHud";
 import { SurveyDrone } from "../camera/SurveyDrone";
 import { PilotProfiler } from "../rendering/PilotProfiler";
 import { vehicleDefinition } from "../vehicles/VehicleDefinition";
@@ -308,16 +309,20 @@ export class Game {
       shadowMap.onBeforeBindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowbegin")));
       shadowMap.onAfterUnbindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowend")));
     }
-    const probe = currentUrl.searchParams.has("profile") ? this.profiler = new PilotProfiler(scene, this.canvas, explorer.camera) : undefined;
+    const profiling = currentUrl.searchParams.has("profile");
+    const performanceHud = new PerformanceHud(element("perf-readings"),element<HTMLCanvasElement>("perf-graph"));
     let framesSinceShadow = 3;
     let lastShadowYaw = Infinity;
     let lastShadowPitch = Infinity;
     let lastRenderAt = 0;
     engine.runRenderLoop(() => {
-      if (this.map?.sheet.open) return;
+      if (this.map?.sheet.open) { performanceHud.reset(); return; }
       const now = performance.now();
       if (!this.playing && now - lastRenderAt < 140) return;
       lastRenderAt = now;
+      if ((profiling || prefs.debug) && !this.profiler) this.profiler = new PilotProfiler(scene,this.canvas,explorer.camera);
+      if (!profiling && !prefs.debug && this.profiler) { this.profiler.dispose(); this.profiler = undefined; }
+      const probe = this.profiler;
       probe?.start();
       const elapsed = engine.getDeltaTime() / 1000;
       const dt = Math.min(elapsed, 0.10);
@@ -384,7 +389,15 @@ export class Game {
       lighting.update(prefs.period, this.playing && !this.map?.sheet.open ? Math.min(elapsed,.25) : 0);
       this.measure("period", prefs.period);
       scene.render();
-      probe?.sample(now);
+      if (probe) {
+        const metrics = probe.sample(now);
+        if (prefs.debug && this.playing) {
+          const mode = drone.active ? "드론" : this.seated ? viewLabels[interaction.camera.mode] : cameraLabels[explorer.mode];
+          performanceHud.frame(now,mode,metrics.cpuMs,metrics.gpuMs,metrics.drawCalls,metrics.triangles,
+            engine.getRenderWidth(true),engine.getRenderHeight(true),this.canvas.dataset.backend ?? "",prefs.tier);
+        }
+      }
+      if (!this.playing || !prefs.debug) performanceHud.reset();
       this.elapsedSinceTelemetry += dt;
       if (this.elapsedSinceTelemetry >= 0.12 && this.canvas.dataset.ready) {
         this.elapsedSinceTelemetry = 0;
@@ -485,9 +498,7 @@ export class Game {
     if (!this.explorer || !this.world) return;
     this.telemetrySequence++;
     const camera = this.explorer.camera;
-    if(this.playing && this.preferences?.debug && this.engine){
-      const fps=this.engine.getFps();element("performance-info").textContent=fps.toFixed(1)+" FPS · "+(1000/Math.max(.01,fps)).toFixed(1)+" ms · 청크 "+this.world.chunks.size;
-    }
+
     const car = this.vehicle?.car;
     const p = this.seated && car ? car.root.position : this.explorer.anchor;
     const eyeY = this.seated || this.explorer.flying ? p.y : p.y + EYE_HEIGHT;

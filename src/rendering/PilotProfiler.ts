@@ -45,14 +45,17 @@ export class PilotProfiler {
   sample(cpuStart: number) {
     const gpu = this.engine.gpuFrameTimeCounter
     const heap = (performance as Performance & {memory?: {usedJSHeapSize:number}}).memory
-    Object.assign(this.canvas, {pilotFrame:{
+    const frame = {
+      drawCalls:this.sceneStats.drawCallsCounter.current, triangles:Math.round(this.scene.getActiveIndices()/3),
       ...this.sections, cpuMs:performance.now()-cpuStart,
       gpuMs:gpu?.current > 0 ? gpu.current/1e6 : null,
       targetsMs:this.sceneStats.renderTargetsRenderTimeCounter.current,
       cullMs:this.sceneStats.activeMeshesEvaluationTimeCounter.current,
       meshes:this.scene.getActiveMeshes().length,
       heap:heap?.usedJSHeapSize ?? null,
-    }})
+    }
+    Object.assign(this.canvas,{pilotFrame:frame})
+    return frame
   }
-  dispose() { this.sceneStats.dispose(); this.engine.dispose(); Reflect.deleteProperty(this.canvas,'pilotFrame'); Reflect.deleteProperty(this.canvas,'photoPose'); Reflect.deleteProperty(this.canvas,'surveyPose') }
+  dispose() { this.engine.captureGPUFrameTime=false; this.sceneStats.dispose(); this.engine.dispose(); Reflect.deleteProperty(this.canvas,'pilotFrame'); Reflect.deleteProperty(this.canvas,'photoPose'); Reflect.deleteProperty(this.canvas,'surveyPose') }
 }

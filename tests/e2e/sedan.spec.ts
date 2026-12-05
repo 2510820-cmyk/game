@@ -26,7 +26,17 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
   const idleStart=(await engineFrame(page)).time;
   await expect.poll(async()=>(await engineFrame(page)).time-idleStart,{timeout:15000}).toBeGreaterThan(1.6);
   await page.keyboard.down("d");
-  await expect.poll(()=>readNumber("data-car-steering")).toBeGreaterThan(.25);
+  // The audio clock runs while the renderer compiles. Compare the response after
+  // published game updates, independent of the host's rendering throughput.
+  const steering = await canvas.evaluate(async el => {
+    const c = el as HTMLCanvasElement & {readonly telemetrySequence:number};
+    const deadline = c.telemetrySequence + 6;
+    while (Number(c.dataset.carSteering) <= .25 && c.telemetrySequence < deadline) {
+      await new Promise<void>(resolve => requestAnimationFrame(()=>resolve()));
+    }
+    return Number(c.dataset.carSteering);
+  });
+  expect(steering).toBeGreaterThan(.25);
   expect((await engineFrame(page)).effects).toEqual({});
   await page.keyboard.up("d");
   await page.keyboard.press("h",{delay:80});
