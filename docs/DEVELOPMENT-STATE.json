@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-C 주행 렌더링",
+  "checkpoint": "v5-B 신호 통합 검증",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -90,8 +90,8 @@
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   },
   "v4v5": {
-    "lastChange": "Balanced에서 364,701삼각형 PC 차량에 그림자 전용 메시가 없어 전체 외장을 그림자 패스에 다시 제출하는 경로를 확인했다. 승인된 60,330삼각형 차량과 그림자 외피를 Balanced에 연결하고 보행자 원거리 리그 3종을 추가했다. PC High·Ultra는 기존 차량을 사용한다.",
-    "next": "같은 서초대로 경로의 v3/v5 측정, 실제 배포와 전체 회귀 검사",
+    "lastChange": "시드 42019의 340초 Havok 시뮬레이션에서 목적지 도착 30회 초과, 실제 횡단 완료, 좌·우회전 및 OSM 22339 정류장 정차·재출발을 확인했다. 정류장 대기 목적지와 출근·일몰 초기 인구 예산을 연결했다.",
+    "next": "드론 관찰 중 교통 수명·실제 렌더링 증거·최종 CI",
     "tabletAcceptance": "pending"
   }
 }

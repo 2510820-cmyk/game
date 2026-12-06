@@ -19,13 +19,15 @@ export class SeochoStreetLife {
   private readonly queuePositions = new Set<Vector3>()
   private readonly inJunction = new Map<Vector3,{axis:'east'|'north';left:boolean}>()
   private readonly pedestrians = new Set<Vector3>()
+  period = 'afternoon'
+  private readonly journeyStats = {leftTurns:0,rightTurns:0,crossings:0,busStops:0,arrivals:0,respawns:0}
   readonly seed: number
   constructor(private readonly physics?:PhysicsWorld, seed = citySeed(globalThis.location?.search)){
     this.seed = seed
   }
   survey(){
     const points=(set:Set<Vector3>)=>Array.from(set,p=>[p.x,p.z])
-    return {seed:this.seed,traffic:points(this.queuePositions),pedestrians:points(this.pedestrians),
+    return {seed:this.seed,events:{...this.journeyStats},traffic:points(this.queuePositions),pedestrians:points(this.pedestrians),
       crossing:points(this.crossingWalkers),admitted:this.inJunction.size}
   }
   update(dt:number, car:Vector3, walker:Vector3){
@@ -44,10 +46,11 @@ export class SeochoStreetLife {
     const startZ = west ? -44.5 : southbound ? 79.2 : vertical ? -64 : 36.26
     // Adjacent through lane is staggered behind the lead at the same signal.
     const laneSlots = west ? [[0,0],[13,-4.8],[30,-4.8]] : southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
+    if(this.period==='morning' || this.period==='sunset')laneSlots.push([41,-3.25])
     const random = cityRandom(this.seed, axis + southbound + west)
     const permutation = (this.seed % 8 + (southbound ? 6 : vertical ? 3 : 0)) % 8
     return laneSlots.map(([baseSpacing,lateral],index)=>{
-      const model = fleet[west && index===0 ? 0 : (permutation + index) % fleet.length]
+      const model = west && index===2 ? fleet[7] : fleet[west && index===0 ? 0 : (permutation + index) % fleet.length]
       const spacing = baseSpacing + (index === 0 ? 0 : 1 + random()*4)
       const cruise = 5.8 + random()*2.3
       const pose = {along:0,side:0,angle:0}
@@ -89,7 +92,8 @@ export class SeochoStreetLife {
               for(const queued of this.queuePositions)if(queued!==root.position && Vector3.DistanceSquared(entrance,queued)<12**2)free=false
               if(free){
                 obstacle.dispose()
-                admitted=false;progress=0;speed=0;senseIn=0;outsideDelay=0
+                this.journeyStats.respawns++
+                admitted=false;served=false;dwell=0;turnCounted=false;progress=0;speed=0;senseIn=0;outsideDelay=0
                 bend=chooseBend()
                 root.position.set(x,.018,z);root.rotation.y=yaw
                 forwardX=dx;forwardZ=dz
@@ -110,11 +114,21 @@ export class SeochoStreetLife {
           for (const person of this.crossingWalkers) if (ahead(person)) blocked=true
         }
         const stop=(west ? 48 : southbound ? 35 : vertical ? 21 : 18.2) + spacing
+        const busStop = west && model.id==='citybus'
+          ? (-70.05-x)*dx+(-42.67-z)*dz : Infinity // mapped 강남역, OSM 357834797
+        let served=false, dwell=0, turnCounted=false
         let admitted=false
         this.actors.add(tick)
         const observer=physics.beforeStep.add(dt=>{
 
           let clearance=Math.min(limit-progress,actorClearance)
+          if (!served && Number.isFinite(busStop)){
+            clearance=Math.min(clearance,Math.max(0,busStop-progress))
+            if(progress>=busStop-.08){
+              dwell+=dt
+              if(dwell>=4.5){served=true;this.journeyStats.busStops++}
+            }
+          }
           if (!admitted && progress>=stop-.15 && signal.green(axis)) {
             const left=Number.isFinite(bend) && turnDirection===-1
             let conflict=false
@@ -144,6 +158,10 @@ export class SeochoStreetLife {
           progress+=Math.min(Math.max(0,clearance),speed*dt)
           actorClearance=Math.max(0,actorClearance-speed*dt)
           lanePose(progress,bend,radius,pose,turnDirection)
+          if(!turnCounted && Math.abs(pose.angle)>=Math.PI/2-.001){
+            this.journeyStats[turnDirection===1?'rightTurns':'leftTurns']++
+            turnCounted=true
+          }
           forwardX = dx*Math.cos(pose.angle) + dz*Math.sin(pose.angle)
           forwardZ = dz*Math.cos(pose.angle) - dx*Math.sin(pose.angle)
           root.position.set(x+dx*pose.along+dz*pose.side,.018,z+dz*pose.along-dx*pose.side)
@@ -163,7 +181,9 @@ export class SeochoStreetLife {
     const side = chunk==='-1_0' ? 1 : -1
     const stops = westPavement(side)
     const style = cityRandom(this.seed,chunk+'/wardrobe')
-    const count = this.physics && ['ultra','high'].includes(graphicsFor(this.physics.scene).tier) ? 10 : 6
+    const busy = this.period==='morning' || this.period==='sunset'
+    const baseCount = this.physics && ['ultra','high'].includes(graphicsFor(this.physics.scene).tier) ? 10 : 6
+    const count = baseCount + (busy ? 2 : this.period==='night' ? -1 : 0)
     const people:AssetPlacement[]=Array.from({length:count},(_,index)=>{
       const random = cityRandom(this.seed,chunk+'/walker/'+index)
       const appearance = Math.floor(style()*36)
@@ -216,7 +236,7 @@ export class SeochoStreetLife {
           idleTime=Math.max(0,idleTime-dt)
           if(distance<.14 && idleTime<=0) {
             node=next
-            if(crossing){crossing=false;this.crossingWalkers.delete(current);crossingIntent=false}
+            if(crossing){this.journeyStats.crossings++;crossing=false;this.crossingWalkers.delete(current);crossingIntent=false}
             if(node===destination){
               if(node===0 && crossingIntent && signal){
                 let clear = !crossingObstructed(car)
@@ -227,8 +247,9 @@ export class SeochoStreetLife {
                   crossing=true;this.crossingWalkers.add(current)
                 }
               } else {
+                this.journeyStats.arrivals++
                 const kind=pavement[node].kind
-                idleTime=kind==='shop'?3+random()*9:kind==='seat'?5+random()*12:random()*1.2
+                idleTime=kind==='shop'?3+random()*9:kind==='bus'?7+random()*17:kind==='seat'?5+random()*12:random()*1.2
                 destination=(node+1+Math.floor(random()*(pavement.length-1)))%pavement.length
                 crossingIntent=destination===0
               }

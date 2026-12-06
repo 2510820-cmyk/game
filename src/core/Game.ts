@@ -144,6 +144,7 @@ export class Game {
     lighting.mountHeadlamps(vehicle.view);
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
     const world = this.world;
+    world.life.period=prefs.period;
     this.canvas.dataset.citySeed=String(world.life.seed);
     const district=this.district=new DistrictAcoustics(world.chunks.loadedData,manifest.chunkSize);
     const surface = new RoadSurface(world.chunks.loadedData, manifest.chunkSize);
@@ -389,6 +390,7 @@ export class Game {
         lastShadowPitch = rotation.x;
         shadows.getShadowMap()?.resetRefreshCounter();
       }
+      world.life.period=prefs.period;
       lighting.update(prefs.period, this.playing && !this.map?.sheet.open ? Math.min(elapsed,.25) : 0);
       this.measure("period", prefs.period);
       scene.render();
