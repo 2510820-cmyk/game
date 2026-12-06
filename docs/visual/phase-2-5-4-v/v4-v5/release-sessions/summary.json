@@ -1,0 +1,97 @@
+{
+  "gameSource": "7580cfca635046573eeea0116ad2927e045620f9",
+  "environment": "Fresh game documents, same Chromium profile, Balanced touch, SwiftShader WebGL 2, local production build",
+  "runs": [
+    {
+      "seed": 2286186476,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "0f9d77004777c376e647e9ec66603bfa5512ee686c53b19a9e94b67cee0636d0",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "0428abdcb4ac734afb007f2b4158b9868458aec255ecf7b97ef67bb0064c8152",
+        "actorsMovingOver5mm": 7
+      }
+    },
+    {
+      "seed": 3528875461,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "ec8c8c9d336139192773fb4fa7af5255332f8cbe565890c65a56939b75b8820d",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "3864a03b9e5107abb5e2e188e3c51200ad3ad8063c5b4a4dea6796ecad95d0ed",
+        "actorsMovingOver5mm": 6
+      }
+    },
+    {
+      "seed": 704538403,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "f7c59bc5c06ddc6a8f3eb4baba23c573cda19873298d697d4d5da7a74b8930bf",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "28ad6ea8cd27b497d4c7ea84926da89642cf101674d106ff3fac95c7612bda90",
+        "actorsMovingOver5mm": 1
+      }
+    },
+    {
+      "seed": 3569541415,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "8a3776688f24b132df1f1ce36ed5ba3d5a6cfcfdc3292c1419bbf13d8ee28a62",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "23d7fcee05dd9c69f4e185c34afd59cb137edf9a7074d07b4812dd332dad6478",
+        "actorsMovingOver5mm": 5
+      }
+    },
+    {
+      "seed": 4066407844,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "cf8a2cd88cc0f2d3137f7908dddb4754b863122450bc8e69f72abe983c5efd9b",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "ec21b673ed89a878ea17470bb66e957181e95a8e8d95964bacf84043ddb2da22",
+        "actorsMovingOver5mm": 3
+      }
+    },
+    {
+      "seed": 42019,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "e0d9ea199e2fd696ee027785ccc08dceee98b7964b38ad49fd24bd8b6b46be57",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "e0add40e527b08160391b1e490f62c6e8b39b4f109617248e76480b3e92491d4",
+        "actorsMovingOver5mm": 6
+      }
+    },
+    {
+      "seed": 42019,
+      "traffic": {
+        "count": 13,
+        "initialLayoutSHA256": "e0d9ea199e2fd696ee027785ccc08dceee98b7964b38ad49fd24bd8b6b46be57",
+        "actorsMovingOver5mm": 13
+      },
+      "pedestrians": {
+        "count": 12,
+        "initialLayoutSHA256": "e0add40e527b08160391b1e490f62c6e8b39b4f109617248e76480b3e92491d4",
+        "actorsMovingOver5mm": 6
+      }
+    }
+  ]
+}
