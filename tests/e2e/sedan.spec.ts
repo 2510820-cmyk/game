@@ -5,6 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 const pageErrors = new WeakMap<Page, string[]>();
 
 test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses", async ({ page }, info) => {
+  // This continuous drive includes real audio recording and two full braking sequences.
+  // Preserve the individual control-response deadlines on software-rendered CI.
+  test.setTimeout(300_000);
   await observeEngine(page);
   const errors: string[] = [];
   pageErrors.set(page, errors);
@@ -128,7 +131,7 @@ test("drives the sprung sedan across a chunk seam, brakes, reverses and pauses",
 });
 
 // Playwright gives teardown its own deadline. Keep the driving and PCM assertions
-// inside the original 180 s, then collect the WebGL screenshot and check disposal.
+// inside the driving session, then collect the WebGL screenshot and check disposal.
 test.afterEach(async ({ page }, info) => {
   if (info.status !== "passed") return;
   const canvas = page.locator("#viewport");

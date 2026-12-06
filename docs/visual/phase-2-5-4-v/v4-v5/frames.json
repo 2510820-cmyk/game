@@ -102,5 +102,57 @@
         "heapBytes": 189278807.929
       }
     }
+  },
+  "release-drive": {
+    "gameCommit": "7580cfca635046573eeea0116ad2927e045620f9",
+    "browser": "156.0.8078.79",
+    "software": true,
+    "backend": "WebGL 2",
+    "resolution": [
+      580,
+      325
+    ],
+    "quality": "balanced",
+    "errors": [],
+    "sections": {
+      "stationary": {
+        "frames": 42,
+        "avgMs": 1648.743,
+        "fps": 0.607,
+        "low1pctFps": 0.526,
+        "p95Ms": 1883.300000000003,
+        "p99Ms": 1899.8999999999942,
+        "draws": 443,
+        "shadowDraws": 0,
+        "submittedTriangles": 548473.571,
+        "peakSpeedMs": 0,
+        "cpuMs": 38.183,
+        "gpuMs": 1656.559,
+        "vehiclePhysicsMs": 1.719,
+        "pedestriansMs": 6.248,
+        "audioMs": 0.117,
+        "renderTargetsMs": 0,
+        "heapBytes": 191514352.619
+      },
+      "moving": {
+        "frames": 42,
+        "avgMs": 1630.49,
+        "fps": 0.613,
+        "low1pctFps": 0.469,
+        "p95Ms": 1800,
+        "p99Ms": 2133.3000000000175,
+        "draws": 490.381,
+        "shadowDraws": 59.238,
+        "submittedTriangles": 698214.111,
+        "peakSpeedMs": 16.168,
+        "cpuMs": 35.502,
+        "gpuMs": 1615.838,
+        "vehiclePhysicsMs": 2.557,
+        "pedestriansMs": 4.088,
+        "audioMs": 0.369,
+        "renderTargetsMs": 1.407,
+        "heapBytes": 191755346.619
+      }
+    }
   }
 }
