@@ -41,6 +41,10 @@ export class SeochoStreetLife {
         const hit = new PhysicsRaycastResult()
         this.queuePositions.add(root.position)
         let progress=0, speed=0, blocked=false
+        // Keep the animated Havok body on the fixed step. Only the forward
+        // obstacle query is staggered; cached range is consumed as the car moves.
+        let senseIn = 0, sensedAt = 0, sensedClearance = 0
+        const senseInterval = (5 + index) / 60
         const tick:Tick=(_dt,car,walker)=>{
           const ahead=(p:Vector3)=>{
             const a=p.x-root.position.x,b=p.z-root.position.z
@@ -55,10 +59,16 @@ export class SeochoStreetLife {
           const stop=(southbound ? 35 : vertical ? 21 : 18.2) + spacing
           let clearance=limit-progress
           if(progress<=stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
-          rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
-          rayEnd.set(rayStart.x+dx*13,.8,rayStart.z+dz*13)
-          physics.engine.raycastToRef(rayStart,rayEnd,hit)
-          if(hit.hasHit)clearance=Math.min(clearance,Math.max(0,hit.hitDistance-1.4))
+          senseIn -= dt
+          if (senseIn <= 0) {
+            senseIn = senseInterval
+            sensedAt = progress
+            rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
+            rayEnd.set(rayStart.x+dx*13,.8,rayStart.z+dz*13)
+            physics.engine.raycastToRef(rayStart,rayEnd,hit)
+            sensedClearance = hit.hasHit ? Math.max(0, hit.hitDistance - 1.4) : 13
+          }
+          clearance = Math.min(clearance, Math.max(0, sensedClearance - (progress - sensedAt)))
           const desired=blocked?0:Math.min(6.2,Math.sqrt(4*clearance))
           speed+=Math.max(-4*dt,Math.min(1.7*dt,desired-speed))
           progress+=Math.min(Math.max(0,clearance),speed*dt)

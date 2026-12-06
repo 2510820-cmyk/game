@@ -75,7 +75,9 @@ export class ChunkManager {
       this.data.delete(id);
     }
     const now = performance.now();
-    let capacity = MAX_LOADS - this.pending.size;
+    // A cached load still builds geometry synchronously after render. Admit
+    // one replacement per frame while driving, preserving parallel initial IO.
+    let capacity = 1 - this.pending.size;
     for (const request of this.wanted.values()) {
       if (capacity <= 0) break;
       const { id } = request.reference;

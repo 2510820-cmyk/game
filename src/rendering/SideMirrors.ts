@@ -45,7 +45,9 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
     surface.specularColor = Color3.Black();
     pane.material = surface;
     const mirror = new MirrorTexture("live side view "+side,tier==="ultra"?384:mobileGraphics(tier)?96:192,scene,false);
-    mirror.refreshRate = mobileGraphics(tier)?8:tier==="ultra"?2:4;
+    const cadence = mobileGraphics(tier) ? 8 : tier === "ultra" ? 2 : 4;
+    mirror.refreshRate = 0;
+    let previouslyVisible = false;
     mirror.renderListPredicate = mesh => mesh.layerMask !== 0 && mesh.isVisible && !mesh.isDescendantOf(root) && mesh !== pane;
     surface.reflectionTexture = mirror;
     const center = new Vector3(side*.8565,.997,.6403);
@@ -65,6 +67,10 @@ export function attachMirrors(parts: AbstractMesh[], root: TransformNode) {
         / (2 * distance * Math.tan(camera.fov / 2));
       const active = pixels > (mobileGraphics(tier) ? 7 : tier === "ultra" ? 3 : 6);
       pane.setEnabled(active);
+      if (active && (!previouslyVisible || scene.getFrameId() % cadence === (side < 0 ? 0 : cadence / 2))) {
+        mirror.resetRefreshCounter();
+      }
+      previouslyVisible = active;
       if (!active) return;
       worldNormal.scaleInPlace(-1);
       Plane.FromPositionAndNormalToRef(worldCenter,worldNormal,mirror.mirrorPlane);

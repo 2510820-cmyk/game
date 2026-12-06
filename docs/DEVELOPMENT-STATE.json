@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v3 배포, 동일 조건 실행 및 통합 주행 회귀 검사",
+  "checkpoint": "v4-A",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -88,5 +88,10 @@
     "tabletApproval": "rejected",
     "visualApproval": "rejected",
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
+  },
+  "v4v5": {
+    "lastChange": "통합 명세 0f05c1c를 원격에 저장했다. 배경차 Havok 전방 검사를 분산하고 양쪽 거울 및 주행 중 청크 교체의 동시 비용을 분산했다. 60Hz 충돌체 갱신 유지. 태블릿 성능 미검증.",
+    "next": "동일 조건 주행 측정 및 저층 상가 개선",
+    "tabletAcceptance": "pending"
   }
 }
