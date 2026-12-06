@@ -45,7 +45,7 @@ export class SeochoStreetLife {
     const startX = west ? -92 : southbound ? -39.1 : vertical ? 33.8 : 62
     const startZ = west ? -44.5 : southbound ? 79.2 : vertical ? -64 : 36.26
     // Adjacent through lane is staggered behind the lead at the same signal.
-    const laneSlots = west ? [[0,0],[13,-4.8],[30,-4.8]] : southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
+    const laneSlots = west ? [[0,0],[15,-4.8],[-11,-4.8],[-38,3.25],[-22,3.25]] : southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
     if(this.period==='morning' || this.period==='sunset')laneSlots.push([41,-3.25])
     const random = cityRandom(this.seed, axis + southbound + west)
     const permutation = (this.seed % 8 + (southbound ? 6 : vertical ? 3 : 0)) % 8
@@ -76,6 +76,9 @@ export class SeochoStreetLife {
         const hit = new PhysicsRaycastResult()
         this.queuePositions.add(root.position)
         let progress=0, speed=0, blocked=false, actorClearance=Infinity
+        let mergeStart=Infinity, mergeOffset=0
+        const mergeLength=17
+        const alternate = west ? -4.8 : 3.25
         // Keep the animated Havok body on the fixed step. Only the forward
         // obstacle query is staggered; cached range is consumed as the car moves.
         let senseIn = 0, sensedAt = 0, sensedClearance = 0
@@ -93,7 +96,7 @@ export class SeochoStreetLife {
               if(free){
                 obstacle.dispose()
                 this.journeyStats.respawns++
-                admitted=false;served=false;dwell=0;turnCounted=false;progress=0;speed=0;senseIn=0;outsideDelay=0
+                mergeStart=Infinity;mergeOffset=0;admitted=false;served=false;dwell=0;turnCounted=false;progress=0;speed=0;senseIn=0;outsideDelay=0
                 bend=chooseBend()
                 root.position.set(x,.018,z);root.rotation.y=yaw
                 forwardX=dx;forwardZ=dz
@@ -112,9 +115,19 @@ export class SeochoStreetLife {
           blocked=ahead(car)
           if(ahead(walker))blocked=true
           for (const person of this.crossingWalkers) if (ahead(person)) blocked=true
+          if (index===1 && !blocked && !Number.isFinite(mergeStart) && signal.green(axis) &&
+              sensedClearance<9 && sensedClearance>4 && progress+mergeLength+5<stop && Math.abs(lateral-alternate)>1) {
+            const gap=(p:Vector3)=>{
+              const ax=p.x-root.position.x,az=p.z-root.position.z
+              return Math.abs(ax*dx+az*dz)<15 && Math.abs(-ax*dz+az*dx-(alternate-lateral))<3
+            }
+            let clear=!gap(car) && !gap(walker)
+            for(const other of this.queuePositions)if(other!==root.position && gap(other))clear=false
+            if(clear){mergeStart=progress;mergeOffset=alternate-lateral}
+          }
         }
         const stop=(west ? 48 : southbound ? 35 : vertical ? 21 : 18.2) + spacing
-        const busStop = west && model.id==='citybus'
+        const busStop = west && lateral<0 && model.id==='citybus'
           ? (-70.05-x)*dx+(-42.67-z)*dz : Infinity // mapped 강남역, OSM 357834797
         let served=false, dwell=0, turnCounted=false
         let admitted=false
@@ -122,7 +135,7 @@ export class SeochoStreetLife {
         const observer=physics.beforeStep.add(dt=>{
 
           let clearance=Math.min(limit-progress,actorClearance)
-          if (!served && Number.isFinite(busStop)){
+          if (!served && busStop>0 && Number.isFinite(busStop)){
             clearance=Math.min(clearance,Math.max(0,busStop-progress))
             if(progress>=busStop-.08){
               dwell+=dt
@@ -165,7 +178,12 @@ export class SeochoStreetLife {
           forwardX = dx*Math.cos(pose.angle) + dz*Math.sin(pose.angle)
           forwardZ = dz*Math.cos(pose.angle) - dx*Math.sin(pose.angle)
           root.position.set(x+dx*pose.along+dz*pose.side,.018,z+dz*pose.along-dx*pose.side)
-          root.rotation.y = yaw + pose.angle
+          const merge=Math.min(1,Math.max(0,(progress-mergeStart)/mergeLength))
+          const shift=mergeOffset*merge*merge*(3-2*merge)
+          root.position.x-=dz*shift
+          root.position.z+=dx*shift
+          root.rotation.y = yaw + pose.angle - Math.atan(6*mergeOffset*merge*(1-merge)/mergeLength)
+          if(merge>0 && merge<1){forwardX=Math.sin(root.rotation.y);forwardZ=Math.cos(root.rotation.y)}
           Quaternion.RotationYawPitchRollToRef(root.rotation.y,0,0,orientation)
           target.set(root.position.x,.018+model.height/2,root.position.z)
           obstacle.body.setTargetTransform(target,orientation)

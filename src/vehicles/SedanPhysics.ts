@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsRaycastResult, type IRaycastQuery } from "@babylonjs/core/Physics/physicsRaycastResult";
+import { PhysicsMotionType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import { PHYSICS_STEP, type PhysicsWorld } from "../physics/PhysicsWorld";
 import { sedanConfig } from "./SedanConfig";
 
@@ -139,6 +140,20 @@ export class SedanPhysics {
         : name.startsWith("vehicle-boundary-") ? "boundary" : name.startsWith("vehicle-obstacle/") ? "fixture" : "other";
     });
     this.afterStep();
+  }
+
+  private surveyVelocity?: {linear:Vector3; angular:Vector3};
+  holdForSurvey(hold:boolean) {
+    const body=this.chassis.body;
+    if (hold && !this.surveyVelocity) {
+      this.surveyVelocity={linear:body.getLinearVelocity(),angular:body.getAngularVelocity()};
+      body.setMotionType(PhysicsMotionType.STATIC);
+    } else if (!hold && this.surveyVelocity) {
+      body.setMotionType(PhysicsMotionType.DYNAMIC);
+      body.setLinearVelocity(this.surveyVelocity.linear);
+      body.setAngularVelocity(this.surveyVelocity.angular);
+      this.surveyVelocity=undefined;
+    }
   }
 
   setControls(controls: SedanControls) {

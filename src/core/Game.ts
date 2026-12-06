@@ -250,7 +250,7 @@ export class Game {
     const input = this.input;
     const toggleDrone = () => {
       if (!this.playing || this.map?.sheet.open || !["OnFoot","Driving"].includes(interaction.state)) return;
-      this.clearInputs(); drone.toggle(); this.container.dataset.drone=String(drone.active);
+      this.clearInputs(); drone.toggle(); vehicle.car.holdForSurvey(drone.active); this.container.dataset.drone=String(drone.active);
       this.container.dataset.photo="false";
       element("drone-photo").textContent="사진 모드";
       element("drone-toggle").textContent=drone.active?"시점 복귀 (G)":"드론 (G)";
@@ -331,6 +331,8 @@ export class Game {
       const dt = Math.min(elapsed, 0.10);
       if (this.playing && drone.active) {
         drone.advance(input,Math.min(elapsed,.15),settings.look);
+        world.life.update(dt,vehicle.car.root.position,explorer.anchor);
+        this.physics!.advance(dt);
       } else if (this.playing) {
         if (input.consumePress("KeyF")) this.interact();
         const previousState = interaction.state;

@@ -147,3 +147,19 @@ it("drives normal and grip-limited brake audio from measured Havok deceleration"
   expect(hard.saturation).toBeGreaterThan(.4);
   expect(hard.scrub).toBeGreaterThan(.3);
 });
+
+it('keeps a surveyed sedan fixed while the district physics clock runs, then restores momentum',async()=>{
+  await withSedan((sedan,world,advance)=>{
+    advance(1,parking);advance(2,forward)
+    const p=sedan.root.position.clone(), speed=sedan.speed
+    expect(speed).toBeGreaterThan(3)
+    sedan.holdForSurvey(true)
+    for(let i=0;i<180;i++)world.advance(PHYSICS_STEP)
+    sedan.afterStep()
+    expect(Vector3.Distance(sedan.root.position,p)).toBeLessThan(.01)
+    sedan.holdForSurvey(false)
+    advance(.15,forward)
+    expect(sedan.speed).toBeGreaterThan(speed*.85)
+    expect(Vector3.Distance(sedan.root.position,p)).toBeGreaterThan(.3)
+  })
+})
