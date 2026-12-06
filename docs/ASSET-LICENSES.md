@@ -41,3 +41,5 @@ Poly Haven CC0 1.0. Dimitrios Savva의 [Rectangular Paving](https://polyhaven.co
 GT타워의 곡선형 상층부와 모바일 업무시설 상층 창호에 ambientCG의 Facade006을 사용한다. 원본 2K의 색·노멀·거칠기·금속성 지도를 512/1024/2048 WebP로 가공했다. 별도 AO 채널은 중립값이며 실제 건물의 사진 측량 자료는 없다. 각 층의 UV를 연속시켜 원본의 14열·8층 창호 비례를 유지한다. [원본](https://ambientcg.com/view?id=Facade006) · [CC0 사용 조건](https://docs.ambientcg.com/license/)
 
 서초대로 신호 대기 차량의 `traffic-touring.glb`는 기존 VeTi/scrawl 모델의 외장 전용 파생본이다. 6,264삼각형, 7개 재질, 540,552바이트다. Blender 4.3.2로 용접과 재질별 감면을 적용했다. 재생성 스크립트는 `scripts/vehicles/prepare-traffic-lod.py`이며 휠 아틀라스와 모델에 기존 CC BY-SA 4.0을 적용한다. [게임 내 출처와 라이선스](../public/licenses/touring-sedan.txt)
+
+v4 PC High·Ultra의 서초대로 도로와 보도는 Poly Haven의 CC0 원본 2K 사진측량 스캔 2종에서 제작했다. 두 소재 각각 색·OpenGL 노멀·ARM 3채널이고 모바일은 기존 512/1024px 자산을 로드한다. 회색 노면 알베도를 보정했다. 원본 API 체크섬을 검증하는 스크립트는 scripts/assets/street-scans-high.py이다. [Worn Asphalt](https://polyhaven.com/a/worn_asphalt) · [Rectangular Paving](https://polyhaven.com/a/rectangular_paving) · [CC0](https://polyhaven.com/license)

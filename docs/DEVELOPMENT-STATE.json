@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v4-B",
+  "checkpoint": "v4-C",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -90,8 +90,8 @@
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   },
   "v4v5": {
-    "lastChange": "서초대로 점포에 지점별 3D 서가·편의점 상품·카페 펜던트 조명·화분 진열과 서로 맞는 한글 간판을 연결했다. 도로 철개 배치에 금속 슬롯을 추가했다.",
-    "next": "상위 프리셋 재질과 교통 에셋 제작",
+    "lastChange": "Poly Haven 원본 2K 스캔 6장을 체크섬 검증한 후 서초대로 PC High·Ultra 색·노멀·ARM에 연결했다. 모바일은 기존 예산을 유지한다. 하드웨어 레이 트레이싱 사용 없음.",
+    "next": "세션 시드, 차체 및 보행자 변형",
     "tabletAcceptance": "pending"
   }
 }
