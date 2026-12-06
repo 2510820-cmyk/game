@@ -1,3 +1,7 @@
+## v5-C 동일 위치 화면 검수
+
+구현 7580cfc의 Balanced 실시간 화면을 기존 v3 카메라로 다시 촬영했다. 눈높이에서는 가방을 멘 보행자와 소형 화물차가 등장한다. 99m 사선 조감에서 우측과 남쪽 접근 차로에 차량이 늘었지만 교차로 중심부와 원경의 건물 실루엣은 유사하다. [같은 위치 비교](visual/phase-2-5-4-v/v4-v5/comparison.jpg). 실기기 성능과 사용자의 시각 승인은 대기 중이다.
+
 ## v5-C 체험판 배포
 
 [서초대로 체험판](https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/) 버전 4의 실행 소스는 7580cfc다. Sites 8a9ffa5와 GitHub의 실행·빌드 입력 252개 및 배포 파일 397개를 대조했다. [배포 기록](visual/phase-2-5-4-v/v4-v5/hosted/release.json) · [파일별 SHA-256](visual/phase-2-5-4-v/v4-v5/hosted/assets.json). 사용자 태블릿 주행과 시각 승인 대기.

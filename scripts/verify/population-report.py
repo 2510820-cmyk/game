@@ -47,3 +47,22 @@ if rows:
     image=Image.new('RGB',(1200,len(rows)*370))
     for i,row in enumerate(rows):image.paste(row,(0,i*370))
     image.save(root/'comparison.jpg',quality=91)
+
+# Profile with the same driver, seed, sample count, camera and viewport on all tiers.
+tiers={}
+for tier in ('balanced','high','ultra'):
+    path=root/('tier-'+tier)/'report.json'
+    if not path.exists():continue
+    run=json.loads(path.read_text())
+    drive=run.get('stages',{}).get('drive')
+    if not drive:continue
+    samples=drive['frames']
+    samples=[dict(f, calls=f.get('calls',f.get('drawCalls')),
+                  shadowCalls=f.get('shadows'), speed=float(drive['state']['carSpeed'])) for f in samples]
+    metrics=summary(samples)
+    # The HUD exposes vehicle speed at the end of this capture, not the peak.
+    metrics['endSpeedMs']=metrics.pop('peakSpeedMs')
+    tiers[tier]=dict(browser=run['browser'],software=run['software'],backend=run['backend'],
+                     size=run['resolution'],errors=run['errors'],metrics=metrics)
+if tiers:
+    (root/'tiers.json').write_text(json.dumps(tiers,indent=2)+'\n')
