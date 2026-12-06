@@ -26,7 +26,7 @@ def bake(path):
         return len(d['accessors'])-1
     points=[];normals=[];tints=[];joints=[];weights=[];triangles=[];count=0
     for mesh in d['meshes']:
-        if mesh['name'].startswith('Wardrobe '):continue
+        if mesh['name'].startswith('Wardrobe ') or mesh['name']=='Original held accessory':continue
         for prim in mesh['primitives']:
             at=prim['attributes']
             p=data(at['POSITION']);n=data(at['NORMAL']);j=data(at['JOINTS_0']);w=data(at['WEIGHTS_0'])

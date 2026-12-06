@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-C 도시 관찰",
+  "checkpoint": "v5-C 소스 후보",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -90,8 +90,8 @@
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   },
   "v4v5": {
-    "lastChange": "드론에서 실제 차량 속도·회전 속도를 보존하고 교통과 보행 시계만 계속 진행시킨다. 서초대로 정류장과 교차로 사이 차량을 추가하고 간격과 인접 차로 안전여유를 확인하는 합류를 연결했다. 정류장을 지난 버스의 잘못된 정차도 검사했다.",
-    "next": "최종 빌드·Sites 게시, 같은 경로 원격 실행 및 프레임·시드 자료 보존",
+    "lastChange": "서초대로 상가·정류장 대기 중 원본 Maya 휴대전화와 휴대 자세를 연동했다. 가까운 보행자와 체류 시 상대 방향으로 몸을 돌린다. 중간 Balanced 주행 42프레임은 평균 1764ms, 69.2만 삼각형이다. 최종 후보 소스는 전체 CI와 실기기 승인 대기.",
+    "next": "최종 소스에서 검증·출판하고 5회 새 세션 및 동일 시드 재현 점검",
     "tabletAcceptance": "pending"
   }
 }

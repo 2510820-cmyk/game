@@ -222,6 +222,10 @@ export class SeochoStreetLife {
         if(!stride||!idle)return
         for(const clip of entries.animationGroups)clip.stop()
         for(const clip of [stride,idle]){clip.start(true);clip.pause()}
+        const carry=group('Walk_Carry')
+        if(carry){carry.start(true);carry.pause();carry.weight=0}
+        const phoneParts=root.getChildMeshes().filter(mesh=>/\/Phone($|_primitive)/.test(mesh.name))
+        for(const part of phoneParts)part.isVisible=false
         const owned=new Map<PBRMaterial,PBRMaterial>()
         for(const mesh of root.getChildMeshes()){
           const mat=mesh.material
@@ -243,6 +247,8 @@ export class SeochoStreetLife {
         let currentSide: -1 | 1=side
         let destination=node, next=node, travelClock=random()*7, idleTime=random()*2
         let poseTime=0, velocity=0, crossing=false, crossingIntent=false
+        let checkingPhone=false
+        let companion:Vector3 | undefined
         const phaseOffset=random()*11
         this.pedestrians.add(root.position)
         const tick:Tick=(dt,car,walker)=>{
@@ -268,6 +274,13 @@ export class SeochoStreetLife {
                 this.journeyStats.arrivals++
                 const kind=pavement[node].kind
                 idleTime=kind==='shop'?3+random()*9:kind==='bus'?7+random()*17:kind==='seat'?5+random()*12:random()*1.2
+                checkingPhone=phoneParts.length>0 && (kind==='bus' || kind==='shop') && random()<.72
+                companion=undefined
+                if(!checkingPhone && idleTime>3){
+                  for(const other of this.pedestrians){
+                    if(other!==current && Vector3.DistanceSquared(current,other)<2**2){companion=other;break}
+                  }
+                }
                 destination=(node+1+Math.floor(random()*(pavement.length-1)))%pavement.length
                 crossingIntent=destination===0
               }
@@ -301,18 +314,25 @@ export class SeochoStreetLife {
             root.rotation.y+=Math.max(-dt*4.5,Math.min(dt*4.5,turn))
           }
           current.y = crossing ? .035 : .15
+          if(companion && idleTime>0 && Vector3.DistanceSquared(current,companion)<2.5**2) {
+            const angle=Math.atan2(companion.x-current.x,companion.z-current.z)-root.rotation.y
+            root.rotation.y+=Math.max(-dt*2,Math.min(dt*2,Math.atan2(Math.sin(angle),Math.cos(angle))))
+          }
+          const usingPhone=checkingPhone && idleTime>0 && !!carry
+          for(const part of phoneParts)part.isVisible=usingPhone && rangeSq<36**2
           const walking=advance>.001
           travelClock+=walking?advance:dt
           const local=phaseOffset+travelClock
           stride.weight+=Math.max(-dt*5,Math.min(dt*5,Number(walking)-stride.weight))
-          idle.weight=1-stride.weight
+          if(carry)carry.weight+=Math.max(-dt*5,Math.min(dt*5,Number(usingPhone)-carry.weight))
+          idle.weight=Math.max(0,1-stride.weight-(carry?.weight ?? 0))
           poseTime+=dt
           const range = Math.min(Vector3.DistanceSquared(root.position,walker),Vector3.DistanceSquared(root.position,car))
           if(poseTime<(range>55**2 ? 1/8 : 1/24))return
           poseTime=0
-          const clip=walking?stride:idle
+          const clip=usingPhone && carry ? carry : walking?stride:idle
           const fps=clip.targetedAnimations[0].animation.framePerSecond
-          clip.goToFrame(clip.from+(local*fps*(walking?1/1.6:1))%(clip.to-clip.from),true)
+          clip.goToFrame(clip.from+(usingPhone ? .16*(clip.to-clip.from) : (local*fps*(walking?1/1.6:1))%(clip.to-clip.from)),true)
         }
         this.actors.add(tick);tick(0,root.position,root.position)
         root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.pedestrians.delete(root.position);this.crossingWalkers.delete(root.position);for(const m of owned.values())m.dispose()})

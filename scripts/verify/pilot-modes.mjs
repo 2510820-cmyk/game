@@ -159,7 +159,26 @@ async function endurance(seconds) {
  assert.deepEqual(result.errors,[])
 }
 try{
- if(process.argv[6]==='endurance') {
+ if(process.argv[6]==='sessions'){
+  const runs=[]
+  for(let i=0;i<7;i++){
+   if(i>=5)url.searchParams.set('seed','42019')
+   await load(false)
+   await page.waitForFunction(()=>document.querySelector('#viewport')?.citySurvey?.().pedestrians.length>=10)
+   const starting=await canvas.evaluate(c=>c.citySurvey())
+   await page.locator('#enter-world').click()
+   await page.evaluate(()=>window.pilotSample(3))
+   const advanced=await canvas.evaluate(c=>c.citySurvey())
+   runs.push({starting,advanced})
+   await writeFile(out+'/sessions.json',JSON.stringify(runs,null,2)+'\n')
+  }
+  const layout=run=>JSON.stringify([run.starting.traffic,run.starting.pedestrians].map(points=>points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1])))
+  assert.equal(new Set(runs.slice(0,5).map(run=>run.starting.seed)).size,5)
+  assert.equal(new Set(runs.slice(0,5).map(layout)).size,5)
+  assert.equal(layout(runs[5]),layout(runs[6]))
+  assert.deepEqual(result.errors,[])
+  assert.deepEqual(result.failedAssets,[])
+ } else if(process.argv[6]==='endurance') {
   await endurance(600)
  } else {
  await load(false)
@@ -169,7 +188,7 @@ try{
   stationShops:[46.1,2,35.29,-.18,-.219,1.02],
  })
  for(const [name,pose] of Object.entries(poses)){
-  if(process.env.PILOT_PHOTOS_ONLY && !['eye','lanes','overhead','araEntrance','stationShops'].includes(name))continue
+  if(process.env.PILOT_PHOTOS_ONLY && !['eye','lanes','overhead','retail','junction','araEntrance','stationShops'].includes(name))continue
   await canvas.evaluate((c,p)=>c.photoPose(p),pose)
   await page.evaluate(()=>window.pilotSample(2))
   await canvas.screenshot({path:out+'/'+name+'.jpg',quality:91,style:'#game > :not(canvas) {visibility:hidden !important}'})

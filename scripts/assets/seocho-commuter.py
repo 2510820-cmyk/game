@@ -26,7 +26,7 @@ def put(a,values):
 player = '--player-mobile' in sys.argv
 meshes=[];mapping={}
 for i,m in enumerate(model['meshes']):
-    if not player and not (m['name'] in ['base','short01','low-poly','ponytail01'] or
+    if not player and not (m['name'] in ['base','short01','low-poly','ponytail01','Original held accessory'] or
             m['name'].startswith(('shoes','male_casual','male_elegant','female_casual'))):continue
     for p in m['primitives']:
         attr=p['attributes'];pos=data(attr['POSITION'])
