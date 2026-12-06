@@ -1,6 +1,6 @@
 import { graphicsFor } from './GraphicsQuality'
 import {westPavement,nextPavementLink} from './SidewalkJourneys'
-import {cityRandom,citySeed,fleet,lanePose} from './CityPopulation'
+import {cityRandom,citySeed,fleet,lanePose,laneBend} from './CityPopulation'
 import {Quaternion} from '@babylonjs/core/Maths/math.vector'
 import { IntersectionSignal } from './IntersectionSignal'
 import {Color3} from '@babylonjs/core/Maths/math.color'
@@ -17,6 +17,7 @@ export class SeochoStreetLife {
   private readonly actors=new Set<Tick>()
   private readonly crossingWalkers = new Set<Vector3>()
   private readonly queuePositions = new Set<Vector3>()
+  private readonly inJunction = new Map<Vector3,{axis:'east'|'north';left:boolean}>()
   private readonly pedestrians = new Set<Vector3>()
   readonly seed: number
   constructor(private readonly physics?:PhysicsWorld, seed = citySeed(globalThis.location?.search)){
@@ -44,13 +45,18 @@ export class SeochoStreetLife {
       const model = fleet[west && index===0 ? 0 : (permutation + index) % fleet.length]
       const spacing = baseSpacing + (index === 0 ? 0 : 1 + random()*4)
       const cruise = 5.8 + random()*2.3
-      let turns = !west && index === 0 && model.id !== 'citybus' && random() < .72
-      let bend = turns ? Math.hypot(startX,startZ) - 22 + spacing : Infinity
-      const radius = 14
       const pose = {along:0,side:0,angle:0}
       const laneOffset = lateral + (random()-.5)*.44
       const x = startX - spacing*dx - laneOffset*dz
       const z = startZ - spacing*dz + laneOffset*dx
+      const turnDirection:1|-1 = lateral>0 ? -1 : 1
+      const radius = turnDirection===1 ? 15 : 24
+      const chooseBend=()=> {
+        const eligible = index===0 || lateral>0
+        if (!eligible || model.id==='citybus' || random()>.66) return Infinity
+        return laneBend(x,z,dx,dz,turnDirection,radius,turnDirection===1?11.5:5.2)
+      }
+      let bend=chooseBend()
       return {asset:model.id,position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
         const yaw=Math.atan2(dx,dz)
         const orientation = Quaternion.RotationYawPitchRoll(yaw,0,0)
@@ -61,7 +67,7 @@ export class SeochoStreetLife {
         const target=obstacle.node.position.clone(), rayStart=target.clone(), rayEnd=target.clone()
         const hit = new PhysicsRaycastResult()
         this.queuePositions.add(root.position)
-        let progress=0, speed=0, blocked=false
+        let progress=0, speed=0, blocked=false, actorClearance=Infinity
         // Keep the animated Havok body on the fixed step. Only the forward
         // obstacle query is staggered; cached range is consumed as the car moves.
         let senseIn = 0, sensedAt = 0, sensedClearance = 0
@@ -78,9 +84,8 @@ export class SeochoStreetLife {
               for(const queued of this.queuePositions)if(queued!==root.position && Vector3.DistanceSquared(entrance,queued)<12**2)free=false
               if(free){
                 obstacle.dispose()
-                progress=0;speed=0;senseIn=0;outsideDelay=0
-                turns=!west && index===0 && model.id!=='citybus' && random()<.72
-                bend=turns?Math.hypot(startX,startZ)-22+spacing:Infinity
+                admitted=false;progress=0;speed=0;senseIn=0;outsideDelay=0
+                bend=chooseBend()
                 root.position.set(x,.018,z);root.rotation.y=yaw
                 forwardX=dx;forwardZ=dz
                 obstacle=spawnBody();obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
@@ -89,16 +94,36 @@ export class SeochoStreetLife {
           }else outsideDelay=0
           const ahead=(p:Vector3)=>{
             const a=p.x-root.position.x,b=p.z-root.position.z
-            return a*forwardX+b*forwardZ>0 && a*forwardX+b*forwardZ<model.length/2+8 && Math.abs(a*forwardZ-b*forwardX)<2.4
+            const along=a*forwardX+b*forwardZ
+            if(along<=0 || along>=model.length/2+8 || Math.abs(a*forwardZ-b*forwardX)>=2.4)return false
+            actorClearance=Math.min(actorClearance,Math.max(0,along-model.length/2-1))
+            return true
           }
-          blocked=ahead(car)||ahead(walker)
+          actorClearance=Infinity
+          blocked=ahead(car)
+          if(ahead(walker))blocked=true
           for (const person of this.crossingWalkers) if (ahead(person)) blocked=true
         }
+        const stop=(west ? 48 : southbound ? 35 : vertical ? 21 : 18.2) + spacing
+        let admitted=false
         this.actors.add(tick)
         const observer=physics.beforeStep.add(dt=>{
-          const stop=(west ? 48 : southbound ? 35 : vertical ? 21 : 18.2) + spacing
-          let clearance=limit-progress
-          if(progress<=stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
+
+          let clearance=Math.min(limit-progress,actorClearance)
+          if (!admitted && progress>=stop-.15 && signal.green(axis)) {
+            const left=Number.isFinite(bend) && turnDirection===-1
+            let conflict=false
+            for(const member of this.inJunction.values()){
+              if(member.axis!==axis || member.left || left){conflict=true;break}
+            }
+            if(!conflict && !blocked){
+              admitted=true
+              this.inJunction.set(root.position,{axis,left})
+            }
+          }
+          // Never step past the gate even on a long frame before admission.
+          if(!admitted)clearance=Math.min(clearance,Math.max(0,stop-progress))
+          if(admitted && Math.hypot(root.position.x,root.position.z)>46 && progress>stop+28)this.inJunction.delete(root.position)
           senseIn -= dt
           if (senseIn <= 0) {
             senseIn = senseInterval
@@ -112,7 +137,8 @@ export class SeochoStreetLife {
           const desired=blocked?0:Math.min(cruise,Math.sqrt(4*Math.max(0,clearance)))
           speed+=Math.max(-4*dt,Math.min(1.7*dt,desired-speed))
           progress+=Math.min(Math.max(0,clearance),speed*dt)
-          lanePose(progress,bend,radius,pose)
+          actorClearance=Math.max(0,actorClearance-speed*dt)
+          lanePose(progress,bend,radius,pose,turnDirection)
           forwardX = dx*Math.cos(pose.angle) + dz*Math.sin(pose.angle)
           forwardZ = dz*Math.cos(pose.angle) - dx*Math.sin(pose.angle)
           root.position.set(x+dx*pose.along+dz*pose.side,.018,z+dz*pose.along-dx*pose.side)
@@ -121,7 +147,7 @@ export class SeochoStreetLife {
           target.set(root.position.x,.018+model.height/2,root.position.z)
           obstacle.body.setTargetTransform(target,orientation)
         })
-        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.queuePositions.delete(root.position);physics.beforeStep.remove(observer);obstacle.dispose()})
+        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.queuePositions.delete(root.position);this.inJunction.delete(root.position);physics.beforeStep.remove(observer);obstacle.dispose()})
       }}
     })
   }

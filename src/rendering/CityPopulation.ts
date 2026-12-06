@@ -28,10 +28,16 @@ export function cityRandom(seed: number, identity: string) {
 }
 
 /** A quarter circle tangent to both carriageways; distance is arc length. */
-export function lanePose(distance:number, bend:number, radius:number, out:{along:number;side:number;angle:number}) {
+export function lanePose(distance:number, bend:number, radius:number, out:{along:number;side:number;angle:number}, direction:1|-1=1) {
   const turning = Math.max(0,distance-bend)
   const arc = Math.min(turning/radius,Math.PI/2)
   out.along = Math.min(distance,bend) + radius*Math.sin(arc)
-  out.side = radius*(1-Math.cos(arc)) + Math.max(0,turning-radius*Math.PI/2)
-  out.angle = arc
+  out.side = direction*(radius*(1-Math.cos(arc)) + Math.max(0,turning-radius*Math.PI/2))
+  out.angle = direction*arc
+}
+
+// A tangent arc ends on the selected outbound carriageway's centreline.
+// The junction axes intersect at the world origin; offsets are in metres.
+export function laneBend(x:number,z:number,dx:number,dz:number,direction:1|-1,radius:number,exitOffset:number) {
+  return -(x*dx+z*dz) - direction*exitOffset - radius
 }

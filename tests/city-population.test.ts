@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {citySeed,cityRandom,lanePose,fleet} from '../src/rendering/CityPopulation'
+import {citySeed,cityRandom,laneBend,lanePose,fleet} from '../src/rendering/CityPopulation'
 import {westPavement,nextPavementLink} from '../src/rendering/SidewalkJourneys'
 
 describe('west intersection population',()=>{
@@ -17,6 +17,16 @@ describe('west intersection population',()=>{
     lanePose(20,20,14,out);expect(out).toEqual({along:20,side:0,angle:0})
     lanePose(20+7*Math.PI+4,20,14,out)
     expect(out.along).toBeCloseTo(34);expect(out.side).toBeCloseTo(18);expect(out.angle).toBeCloseTo(Math.PI/2)
+  })
+  it('arrives tangent to right and left outbound lanes at the chosen lateral offset',()=>{
+    for(const direction of [1,-1] as const){
+      const radius=direction===1?15:24, offset=direction===1?11.5:5.2
+      const bend=laneBend(-88,9,1,0,direction,radius,offset)
+      const p={along:0,side:0,angle:0}
+      lanePose(bend+Math.PI*radius/2+20,bend,radius,p,direction)
+      expect(-88+p.along).toBeCloseTo(-direction*offset)
+      expect(p.angle).toBeCloseTo(direction*Math.PI/2)
+    }
   })
   it('reaches all destinations without jumping across the road',()=>{
     const stops=westPavement(1)
