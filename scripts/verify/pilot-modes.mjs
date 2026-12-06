@@ -178,6 +178,23 @@ try{
   assert.equal(layout(runs[5]),layout(runs[6]))
   assert.deepEqual(result.errors,[])
   assert.deepEqual(result.failedAssets,[])
+ } else if(process.argv[6]==='tier'){
+  await load(false)
+  const pose=[-80,1.7,-53,-.045,1.03,1.02]
+  await canvas.evaluate((c,p)=>c.photoPose(p),pose)
+  await page.evaluate(()=>window.pilotSample(2))
+  result.photos.eye=pose
+  await canvas.screenshot({path:out+'/eye.jpg',quality:91,style:'#game > :not(canvas) {visibility:hidden !important}'})
+  // The menu pauses the simulation. Time active driving separately below.
+  await load(true)
+  await page.locator('#enter-world').click()
+  await page.evaluate(()=>window.pilotSample(2))
+  await sample('drive',['w'])
+  await canvas.screenshot({path:out+'/drive.jpg',quality:91})
+  assert.ok(result.stages.drive.frames.some(f=>Number.isFinite(f.ms) && f.ms>0))
+  assert.ok(Number(result.stages.drive.state.carSpeed)>.1,'car accelerated during the measured route')
+  assert.deepEqual(result.failedAssets,[])
+  assert.deepEqual(result.errors,[])
  } else if(process.argv[6]==='endurance') {
   await endurance(600)
  } else {

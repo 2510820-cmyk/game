@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-C 소스 후보",
+  "checkpoint": "v5-C release acceptance",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -61,8 +61,9 @@
     "unit": "60/60",
     "initialCI": 47535138892,
     "initialChromium": "23/24",
-    "latestCI": 47617697214,
-    "status": "success at 4565547f0bdd9d06cb94ccc63df033009cf45035"
+    "latestCI": 47647446746,
+    "status": "TypeScript, unit and production build passed; Chromium in progress",
+    "trafficAcceptance": "4 focused Havok checks passed"
   },
   "deployment": {
     "status": "succeeded",
@@ -74,11 +75,11 @@
     "audience": "public",
     "verifiedFiles": 382
   },
-  "implementation": "4565547f0bdd9d06cb94ccc63df033009cf45035",
+  "implementation": "7580cfca635046573eeea0116ad2927e045620f9",
   "pending": [
-    "보행 목적지 및 4방향 교통 그래프",
-    "같은 구도·시드·프리셋 검증",
-    "배포 및 실기기 사용자 검수"
+    "배포본 다중 세션 및 동일 구도 성능 비교",
+    "최종 Chromium CI 결과",
+    "태블릿 체감 성능·시각 승인"
   ],
   "pilot": {
     "baseline": "fba91f08180d78bb2aabf7895e0914cbd5afe0f5",
