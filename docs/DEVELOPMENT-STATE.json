@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-A",
+  "checkpoint": "v5-B recovery",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -61,8 +61,8 @@
     "unit": "60/60",
     "initialCI": 47535138892,
     "initialChromium": "23/24",
-    "latestCI": 47538148642,
-    "status": "in progress"
+    "latestCI": 47617697214,
+    "status": "success at 4565547f0bdd9d06cb94ccc63df033009cf45035"
   },
   "deployment": {
     "status": "succeeded",
@@ -74,11 +74,11 @@
     "audience": "public",
     "verifiedFiles": 382
   },
-  "implementation": "c5f37611efb9bb1121c40faa84c6983c9c27a43f",
+  "implementation": "4565547f0bdd9d06cb94ccc63df033009cf45035",
   "pending": [
-    "배포본 Balanced 보행·달리기·주행·드론·HUD 기록",
-    "회귀 CI 최종 결과",
-    "실기기 성능과 시각 품질 사용자 재승인"
+    "보행 목적지 및 4방향 교통 그래프",
+    "같은 구도·시드·프리셋 검증",
+    "배포 및 실기기 사용자 검수"
   ],
   "pilot": {
     "baseline": "fba91f08180d78bb2aabf7895e0914cbd5afe0f5",
