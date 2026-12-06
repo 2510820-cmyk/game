@@ -43,3 +43,9 @@ GT타워의 곡선형 상층부와 모바일 업무시설 상층 창호에 ambie
 서초대로 신호 대기 차량의 `traffic-touring.glb`는 기존 VeTi/scrawl 모델의 외장 전용 파생본이다. 6,264삼각형, 7개 재질, 540,552바이트다. Blender 4.3.2로 용접과 재질별 감면을 적용했다. 재생성 스크립트는 `scripts/vehicles/prepare-traffic-lod.py`이며 휠 아틀라스와 모델에 기존 CC BY-SA 4.0을 적용한다. [게임 내 출처와 라이선스](../public/licenses/touring-sedan.txt)
 
 v4 PC High·Ultra의 서초대로 도로와 보도는 Poly Haven의 CC0 원본 2K 사진측량 스캔 2종에서 제작했다. 두 소재 각각 색·OpenGL 노멀·ARM 3채널이고 모바일은 기존 512/1024px 자산을 로드한다. 회색 노면 알베도를 보정했다. 원본 API 체크섬을 검증하는 스크립트는 scripts/assets/street-scans-high.py이다. [Worn Asphalt](https://polyhaven.com/a/worn_asphalt) · [Rectangular Paving](https://polyhaven.com/a/rectangular_paving) · [CC0](https://polyhaven.com/license)
+
+### v5 배경차와 보행자
+
+기존 VeTi/scrawl Touring 외에 hatch, crossover, coupe, fastback, van, boxtruck, citybus GLB 7종은 프로젝트에서 직접 제작했다. 독립 차체 치수, 객실 단면·창호, 트럭 화물칸 및 버스 출입문을 사용한다. 각 모델은 색과 금속·거칠기 조회표를 포함한 단일 프리미티브다. 브랜드 이미지는 사용하지 않았다. 생성 및 재배포는 프로젝트에서 관리한다. [차체 제작 소스](../scripts/vehicles/build-city-fleet.py)
+
+Sam 외에 Innerscene의 Maya(여성·묶은 머리) 및 Harper(정장) 원본 GLB를 내려받았다. 둘 다 MakeHuman 기반 CC0 모델이며 제작자의 보행·대기 클립을 사용한다. 원본 SHA-256은 Maya fabac991096e806f87ac71013865d4e4fac38d041dd64337c0173859b8249b15, Harper 90c1d54e35b2ee91f337fa7a5fdc3e49fc7b3798525d1aaf43f06644c12e6fc7이다. 원본을 내려받아 seocho-commuter.py --crowd SOURCE commuter-maya.glb 또는 commuter-harper.glb로 거리용 스킨·텍스처를 만들고, crowd-wardrobe.py에 각 GLB 경로를 전달한다. 캐주얼 백팩·모자, 안경·서류 가방, 니트 모자·사첼, 배달 헬멧·배낭을 직접 제작해 원본 관절에 결합했다. 3개 체형 × 4개 장착 구성 × 3개 의류 색상이다. [Maya 및 라이선스](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd) · [Harper 및 라이선스](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-harper-3d-person-animated-797e1e2a)

@@ -1,3 +1,5 @@
+import {cityRandom,citySeed,fleet,lanePose} from './CityPopulation'
+import {Quaternion} from '@babylonjs/core/Maths/math.vector'
 import { IntersectionSignal } from './IntersectionSignal'
 import {Color3} from '@babylonjs/core/Maths/math.color'
 import {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial'
@@ -13,7 +15,10 @@ export class SeochoStreetLife {
   private readonly actors=new Set<Tick>()
   private readonly crossingWalkers = new Set<Vector3>()
   private readonly queuePositions = new Set<Vector3>()
-  constructor(private readonly physics?:PhysicsWorld){}
+  readonly seed: number
+  constructor(private readonly physics?:PhysicsWorld, seed = citySeed(globalThis.location?.search)){
+    this.seed = seed
+  }
   update(dt:number, car:Vector3, walker:Vector3){
     if(this.physics)IntersectionSignal.for(this.physics.scene).advance(dt)
     for(const tick of this.actors)tick(dt,car,walker)
@@ -30,12 +35,23 @@ export class SeochoStreetLife {
     const startZ = southbound ? 79.2 : vertical ? -64 : 36.26
     // Adjacent through lane is staggered behind the lead at the same signal.
     const laneSlots = southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
-    return laneSlots.map(([spacing,lateral],index)=>{
+    const random = cityRandom(this.seed, axis + southbound)
+    const permutation = (this.seed % 8 + (southbound ? 6 : vertical ? 3 : 0)) % 8
+    return laneSlots.map(([baseSpacing,lateral],index)=>{
+      const model = fleet[(permutation + index) % fleet.length]
+      const spacing = baseSpacing + (index === 0 ? 0 : 1 + random()*4)
+      const cruise = 5.8 + random()*2.3
+      const turns = index === laneSlots.length-1 && model.id !== 'citybus' && random() < .72
+      const bend = turns ? Math.hypot(startX,startZ) - 22 + spacing : Infinity
+      const radius = 14
+      const pose = {along:0,side:0,angle:0}
       const x = startX - spacing*dx - lateral*dz
       const z = startZ - spacing*dz + lateral*dx
-      return {asset:'boulevardSedan',position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
+      return {asset:model.id,position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
         const yaw=Math.atan2(dx,dz)
-        const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+(southbound?'-south-':'-')+index,root.position.add(new Vector3(0,.70,0)),new Vector3(1.84,1.38,4.58),0,yaw)
+        const orientation = Quaternion.RotationYawPitchRoll(yaw,0,0)
+        let forwardX=dx, forwardZ=dz
+        const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+(southbound?'-south-':'-')+index,root.position.add(new Vector3(0,model.height/2,0)),new Vector3(model.width,model.height,model.length),0,yaw)
         obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
         const target=obstacle.node.position.clone(), rayStart=target.clone(), rayEnd=target.clone()
         const hit = new PhysicsRaycastResult()
@@ -48,7 +64,7 @@ export class SeochoStreetLife {
         const tick:Tick=(_dt,car,walker)=>{
           const ahead=(p:Vector3)=>{
             const a=p.x-root.position.x,b=p.z-root.position.z
-            return a*dx+b*dz>0 && a*dx+b*dz<10 && Math.abs(a*dz-b*dx)<2.4
+            return a*forwardX+b*forwardZ>0 && a*forwardX+b*forwardZ<model.length/2+8 && Math.abs(a*forwardZ-b*forwardX)<2.4
           }
           blocked=ahead(car)||ahead(walker)
           for (const person of this.crossingWalkers) if (ahead(person)) blocked=true
@@ -63,18 +79,23 @@ export class SeochoStreetLife {
           if (senseIn <= 0) {
             senseIn = senseInterval
             sensedAt = progress
-            rayStart.set(root.position.x+dx*2.4,.8,root.position.z+dz*2.4)
-            rayEnd.set(rayStart.x+dx*13,.8,rayStart.z+dz*13)
+            rayStart.set(root.position.x+forwardX*(model.length/2+.12),.8,root.position.z+forwardZ*(model.length/2+.12))
+            rayEnd.set(rayStart.x+forwardX*13,.8,rayStart.z+forwardZ*13)
             physics.engine.raycastToRef(rayStart,rayEnd,hit)
             sensedClearance = hit.hasHit ? Math.max(0, hit.hitDistance - 1.4) : 13
           }
           clearance = Math.min(clearance, Math.max(0, sensedClearance - (progress - sensedAt)))
-          const desired=blocked?0:Math.min(6.2,Math.sqrt(4*clearance))
+          const desired=blocked?0:Math.min(cruise,Math.sqrt(4*Math.max(0,clearance)))
           speed+=Math.max(-4*dt,Math.min(1.7*dt,desired-speed))
           progress+=Math.min(Math.max(0,clearance),speed*dt)
-          root.position.set(x+dx*progress,.018,z+dz*progress)
-          target.set(root.position.x,.718,root.position.z)
-          obstacle.body.setTargetTransform(target,obstacle.node.rotationQuaternion!)
+          lanePose(progress,bend,radius,pose)
+          forwardX = dx*Math.cos(pose.angle) + dz*Math.sin(pose.angle)
+          forwardZ = dz*Math.cos(pose.angle) - dx*Math.sin(pose.angle)
+          root.position.set(x+dx*pose.along+dz*pose.side,.018,z+dz*pose.along-dx*pose.side)
+          root.rotation.y = yaw + pose.angle
+          Quaternion.RotationYawPitchRollToRef(root.rotation.y,0,0,orientation)
+          target.set(root.position.x,.018+model.height/2,root.position.z)
+          obstacle.body.setTargetTransform(target,orientation)
         })
         root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.queuePositions.delete(root.position);physics.beforeStep.remove(observer);obstacle.dispose()})
       }}
@@ -87,8 +108,13 @@ export class SeochoStreetLife {
     const routes=chunk==='-1_-1'
       ? [[-79,-52,1.17,.99],[-65,-46,.92,1.05]]
       : [[-85,1,1.32,.94],[-71,9,.98,1.02]]
-    const people:AssetPlacement[]=routes.map(([x,z,speed,size],index)=>({
-      asset:'commuter',position:[x,.15,z],scale:size,yaw:1.20,
+    const style = cityRandom(this.seed,chunk+'/wardrobe')
+    const people:AssetPlacement[]=routes.map(([x,z,speed,size],index)=>{
+      const appearance = Math.floor(style()*36)
+      const tint = Math.floor(appearance/12)
+      return {asset:(['commuter','maya','harper'] as const)[appearance%3],
+        outfit:Math.floor(appearance/3)%4,
+        position:[x,.15,z], scale:size*(.95+style()*.1),yaw:1.20,
       onReady:(root,entries)=>{
         const stride=entries.animationGroups.find(g=>g.name.endsWith('Walk_Brisk'))
         const idle=entries.animationGroups.find(g=>g.name.endsWith('Idle_Standing'))
@@ -98,11 +124,11 @@ export class SeochoStreetLife {
         const owned=new Map<PBRMaterial,PBRMaterial>()
         for(const mesh of root.getChildMeshes()){
           const mat=mesh.material
-          if(!(mat instanceof PBRMaterial)||!mat.name.includes('original top'))continue
+          if(!(mat instanceof PBRMaterial)||!/original top|plum satin|business fabric/.test(mat.name))continue
           let variant=owned.get(mat)
           if(!variant){
             variant=mat.clone('commuter coat '+index)
-            variant.albedoColor=Color3.FromHexString((chunk==='-1_0'?['#807064','#3c5469']:['#86614f','#526260'])[index]).toLinearSpace()
+            variant.albedoColor=Color3.FromHexString(['#aa8e81','#899fa7','#94917c'][tint]).toLinearSpace()
             owned.set(mat,variant)
           }
           mesh.material=variant
@@ -165,7 +191,7 @@ export class SeochoStreetLife {
         this.actors.add(tick);tick(0,root.position,root.position)
         root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.crossingWalkers.delete(root.position);for(const m of owned.values())m.dispose()})
       }
-    }))
+    }})
     if(chunk==='-1_0' && this.physics) people.push(...this.approachQueue(this.physics,'north',true))
     if(chunk==='-1_-1' && this.physics){
       const physics=this.physics

@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 assets=Path("public/assets/models")
-raw=(assets/"player-sam.glb").read_bytes()
+external = sys.argv[1:2] == ['--crowd']
+raw=(Path(sys.argv[2]) if external else assets/"player-sam.glb").read_bytes()
 length=struct.unpack_from("<I",raw,12)[0]; model=json.loads(raw[20:20+length]); binary=raw[28+length:]
 old=model["bufferViews"]; acc=model["accessors"]; blob=bytearray();views=[];access=[]
 types={5126:"<f4",5123:"<u2",5125:"<u4",5121:"u1"}
@@ -25,7 +26,8 @@ def put(a,values):
 player = '--player-mobile' in sys.argv
 meshes=[];mapping={}
 for i,m in enumerate(model['meshes']):
-    if not player and m['name'] not in ['base','male_casualsuit02','shoes01','short01','low-poly']:continue
+    if not player and not (m['name'] in ['base','short01','low-poly','ponytail01'] or
+            m['name'].startswith(('shoes','male_casual','male_elegant','female_casual'))):continue
     for p in m['primitives']:
         attr=p['attributes'];pos=data(attr['POSITION'])
         if player:
@@ -52,7 +54,7 @@ for node in model['nodes']:
 model['meshes']=meshes
 for skin in model['skins']:
     a=skin['inverseBindMatrices'];skin['inverseBindMatrices']=put(a,data(a))
-model['animations']=[a for a in model['animations'] if a['name'] in (['Idle_Standing','Walk_Brisk','Jog','Run'] if player else ['Idle_Standing','Walk_Brisk'])]
+model['animations']=[a for a in model['animations'] if a['name'] in (['Idle_Standing','Walk_Brisk','Jog','Run'] if player else ['Idle_Standing','Walk_Brisk','Walk_Relaxed','Walk_Carry'])]
 copies={}
 for anim in model['animations']:
     for sampler in anim['samplers']:
@@ -67,4 +69,4 @@ for image in model['images']:
     image['bufferView']=view(buf.getvalue())
 model.update(bufferViews=views,accessors=access,buffers=[dict(byteLength=len(blob))])
 blob.extend(bytes(-len(blob)%4));header=json.dumps(model,separators=(',',':')).encode();header+=b' '*(-len(header)%4)
-(assets/('player-mobile.glb' if player else 'seocho-commuter.glb')).write_bytes(struct.pack('<4sII',b'glTF',2,28+len(blob)+len(header))+struct.pack('<I4s',len(header),b'JSON')+header+struct.pack('<I4s',len(blob),b'BIN\0')+blob)
+(assets/(sys.argv[3] if external else 'player-mobile.glb' if player else 'seocho-commuter.glb')).write_bytes(struct.pack('<4sII',b'glTF',2,28+len(blob)+len(header))+struct.pack('<I4s',len(header),b'JSON')+header+struct.pack('<I4s',len(blob),b'BIN\0')+blob)

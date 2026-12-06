@@ -16,7 +16,7 @@ import { ChunkLoader } from "./ChunkLoader";
 import { ChunkManager } from "./ChunkManager";
 import type { ChunkData } from "./types";
 
-const MOBILE_MODEL_LIMITS: Record<AssetId, number> = {
+const MOBILE_MODEL_LIMITS: Partial<Record<AssetId, number>> = {
   boulevardTree: 10,
   commuter: 2,
   boulevardSedan: 2,
@@ -97,7 +97,7 @@ export class WorldManager {
       if (!useMobileLimits) return true;
       const count = (counts.get(asset) ?? 0) + 1;
       counts.set(asset, count);
-      return count <= MOBILE_MODEL_LIMITS[asset];
+      return count <= (MOBILE_MODEL_LIMITS[asset] ?? 2);
     }) ?? [], this.shadows);
     const cheapShadows = (useMobileLimits || graphicsFor(this.scene).tier === "balanced") && lod === 0;
     for (const mesh of built) {

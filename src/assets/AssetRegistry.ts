@@ -7,7 +7,16 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
 const models = {
+  maya: "commuter-maya.glb",
+  harper: "commuter-harper.glb",
   commuter: "seocho-commuter.glb",
+  hatch: "traffic-hatch.glb",
+  crossover: "traffic-crossover.glb",
+  coupe: "traffic-coupe.glb",
+  fastback: "traffic-fastback.glb",
+  van: "traffic-van.glb",
+  boxtruck: "traffic-boxtruck.glb",
+  citybus: "traffic-citybus.glb",
   boulevardSedan: "traffic-touring.glb",
   boulevardTree: "seocho-canopy.glb",
   parkedSedan: "parked-sedan.glb",
@@ -22,6 +31,7 @@ export interface AssetPlacement {
   asset: AssetId;
   position: readonly [number, number, number];
   yaw: number;
+  outfit?: number;
   scale?: number | readonly [number, number, number];
   onReady?: (root: TransformNode, entries: InstantiatedEntries) => void;
 }
@@ -73,7 +83,11 @@ export class AssetRegistry {
       const pending = this.load(placement.asset).then(template => {
         if (!template || !live || this.disposed || this.scene.isDisposed) return;
         const name = `asset/${chunkId}/${placement.asset}/${index}`;
-        const entries = template.instantiateModelsToScene(source => `${name}/${source}`, false, { doNotInstantiate: false });
+        const entries = template.instantiateModelsToScene(source => `${name}/${source}`, false, {
+          doNotInstantiate: false,
+          predicate: placement.outfit === undefined ? undefined : node =>
+            !node.name.startsWith("Wardrobe ") || node.name === "Wardrobe " + placement.outfit,
+        });
         const root = new TransformNode(name, this.scene);
         for (const child of entries.rootNodes) child.parent = root;
         instances.push({ root, entries });
