@@ -43,7 +43,7 @@ try {
      calls=0;triangles=0;shadowCalls=0
      function frame(now){
        const ms=now-previous;previous=now
-       if(calls>0||!window.WebGL2RenderingContext||location.search.includes('backend=webgpu'))samples.push({ms,calls,triangles,speed:Number(document.querySelector("#viewport")?.dataset.carSpeed),...(location.search.includes("backend=webgpu")?{}:{shadowCalls})})
+       if(calls>0||!window.WebGL2RenderingContext||location.search.includes('backend=webgpu'))samples.push({...document.querySelector('#viewport')?.pilotFrame,ms,calls,triangles,speed:Number(document.querySelector("#viewport")?.dataset.carSpeed),...(location.search.includes("backend=webgpu")?{}:{shadowCalls})})
        calls=0;triangles=0;shadowCalls=0
        if(samples.length<48)requestAnimationFrame(frame)
        else resolve(samples.slice(6))

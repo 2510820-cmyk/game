@@ -139,7 +139,7 @@ export class Game {
       if (!this.events.signal.aborted) console.warn("Skyline unavailable", error);
     });
     const { DrivingVehicle } = await import("../vehicles/DrivingVehicle");
-    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,mobileGraphics(prefs.tier),westApproach);
+    this.vehicle = await DrivingVehicle.create(this.physics, shadows, driving,this.definition,mobileGraphics(prefs.tier) || prefs.tier === "balanced",westApproach);
     const vehicle = this.vehicle;
     lighting.mountHeadlamps(vehicle.view);
     this.world = new WorldManager(scene, manifest, worldLoader, shadows, this.physics);
@@ -311,6 +311,7 @@ export class Game {
       shadowMap.onAfterUnbindObservable.add(() => this.canvas.dispatchEvent(new Event("shadowend")));
     }
     const profiling = currentUrl.searchParams.has("profile");
+    if (profiling) Object.assign(this.canvas,{citySurvey:()=>world.life.survey()});
     const performanceHud = new PerformanceHud(element("perf-readings"),element<HTMLCanvasElement>("perf-graph"));
     let framesSinceShadow = 3;
     let lastShadowYaw = Infinity;
@@ -581,6 +582,7 @@ export class Game {
     this.input?.dispose();
     this.feet?.dispose();
     this.avatar?.dispose();
+    Reflect.deleteProperty(this.canvas,"citySurvey");
     this.profiler?.dispose();
     this.graphics?.dispose();
     this.explorer?.dispose();

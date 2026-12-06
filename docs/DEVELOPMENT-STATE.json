@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-B 교차로",
+  "checkpoint": "v5-C 주행 렌더링",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -90,8 +90,8 @@
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   },
   "v4v5": {
-    "lastChange": "실제 진입 위치에서 출구 차로의 횡방향 오프셋으로 이어지는 좌·우회전 접선을 적용했다. 이전 신호의 좌회전차가 교차로를 빠져나가기 전 상충 진입을 보류한다. 경로와 Havok 정차 회귀 검사를 통과했다.",
-    "next": "모바일 주행 그림자·군중 LOD 및 통합 빌드 검증",
+    "lastChange": "Balanced에서 364,701삼각형 PC 차량에 그림자 전용 메시가 없어 전체 외장을 그림자 패스에 다시 제출하는 경로를 확인했다. 승인된 60,330삼각형 차량과 그림자 외피를 Balanced에 연결하고 보행자 원거리 리그 3종을 추가했다. PC High·Ultra는 기존 차량을 사용한다.",
+    "next": "같은 서초대로 경로의 v3/v5 측정, 실제 배포와 전체 회귀 검사",
     "tabletAcceptance": "pending"
   }
 }

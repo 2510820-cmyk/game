@@ -23,6 +23,11 @@ export class SeochoStreetLife {
   constructor(private readonly physics?:PhysicsWorld, seed = citySeed(globalThis.location?.search)){
     this.seed = seed
   }
+  survey(){
+    const points=(set:Set<Vector3>)=>Array.from(set,p=>[p.x,p.z])
+    return {seed:this.seed,traffic:points(this.queuePositions),pedestrians:points(this.pedestrians),
+      crossing:points(this.crossingWalkers),admitted:this.inJunction.size}
+  }
   update(dt:number, car:Vector3, walker:Vector3){
     if(this.physics)IntersectionSignal.for(this.physics.scene).advance(dt)
     for(const tick of this.actors)tick(dt,car,walker)

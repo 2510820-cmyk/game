@@ -1,4 +1,6 @@
 import "@babylonjs/loaders/glTF";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { graphicsFor, mobileGraphics } from "../rendering/GraphicsQuality";
 import "@babylonjs/core/Meshes/instancedMesh";
 import type { AssetContainer, InstantiatedEntries } from "@babylonjs/core/assetContainer";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -99,12 +101,43 @@ export class AssetRegistry {
 
         const stationary = !placement.onReady && !entries.animationGroups.length && !entries.skeletons.length;
         if (stationary) root.freezeWorldMatrix();
-        for (const mesh of root.getChildMeshes()) {
+        const meshes = root.getChildMeshes().filter(mesh => mesh.getTotalVertices() > 0);
+        const distanceRig = meshes.find(mesh => mesh.name.endsWith("/District distance rig"));
+        const nearMeshes = meshes.filter(mesh => mesh !== distanceRig);
+        const tier = graphicsFor(this.scene).tier;
+        const economize = mobileGraphics(tier) || tier === "balanced";
+        for (const mesh of meshes) {
           if (stationary) mesh.freezeWorldMatrix();
           mesh.isPickable = false;
           mesh.checkCollisions = false;
           mesh.receiveShadows = true;
-          if (mesh.getTotalVertices() > 0) shadows?.addShadowCaster(mesh, false);
+          if (!distanceRig || (economize ? mesh === distanceRig : mesh !== distanceRig)) {
+            shadows?.addShadowCaster(mesh, false);
+          }
+        }
+        if (distanceRig) {
+          const mask = distanceRig.layerMask;
+          const cutoff = economize ? 35 : tier === "ultra" ? 95 : 65;
+          let distant: boolean | undefined;
+          let nextCheck = 0;
+          const update = () => {
+            const frame = this.scene.getFrameId();
+            if (frame < nextCheck || !this.scene.activeCamera) return;
+            nextCheck = frame + 5 + index % 3;
+            const range = cutoff + (distant ? -3 : 3);
+            const far = Vector3.DistanceSquared(root.position,this.scene.activeCamera.globalPosition) > range*range;
+            if (far === distant) return;
+            distant = far;
+            distanceRig.layerMask = far ? mask : 0;
+            for (const mesh of nearMeshes) mesh.setEnabled(!far);
+            if (!economize && shadows) {
+              if (far) shadows.addShadowCaster(distanceRig,false);
+              else shadows.removeShadowCaster(distanceRig,false);
+            }
+          };
+          update();
+          const observer = this.scene.onBeforeRenderObservable.add(update);
+          root.onDisposeObservable.addOnce(() => this.scene.onBeforeRenderObservable.remove(observer));
         }
         placement.onReady?.(root, entries);
         shadows?.getShadowMap()?.resetRefreshCounter();
