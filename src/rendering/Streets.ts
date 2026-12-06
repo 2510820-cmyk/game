@@ -360,6 +360,13 @@ function manhole(geometry: StreetSurfaces, palette: ReturnType<typeof streetPale
   }
   geometry.flat(palette.dark, circle(0.36), paintY - 0.005)
   geometry.flat(palette.iron, circle(0.315), paintY - 0.003)
+  // Recessed grip slots on the iron lid share the existing drain batch.
+  for (let i=-2;i<=2;i++) {
+    const offset = i * .094
+    const span = Math.sqrt(.24 ** 2 - offset ** 2)
+    geometry.flat(palette.dark, [[x-span,z+offset],[x+span,z+offset],
+      [x+span,z+offset+.015],[x-span,z+offset+.015]], paintY-.001)
+  }
 }
 
 function sidewalks(

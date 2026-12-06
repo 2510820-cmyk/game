@@ -1,3 +1,4 @@
+import { shopWindow } from './ShopWindow'
 import {BuildingGeometry, FacadeEdge} from './BuildingGeometry'
 
 // Retail bays are authored for the wide setbacks on the west approach. Their
@@ -14,17 +15,7 @@ export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number,
     g.box(wall,left-.16,left+.10,.17,height,.02,1.22,office?'stoneSpandrel':'araGranite')
     g.box(wall,left+.11,right,.18,.34,.05,.79,'araGranite')
     g.panel(wall,left+.15,right,1.52,canopy-.28,.08,i%2?'glassShadow':'glassGrey')
-    // Slender fins give the reveal a readable rhythm from a moving car.
-    for(let k=0;k<5;k++){
-      const x=left+.20+k*(right-left-.6)/5
-      g.box(wall,x,x+.042,1.66,canopy-.4,.09,.26,'wood')
-    }
-    g.box(wall,left+.17,middle+.38,.33,1.01,.17,.63,'wood')
-    g.box(wall,left+.14,middle+.42,1.01,1.08,.14,.70,'shopPorcelain')
-    for(let k=0;k<5;k++){
-      const x=left+.26+k*.22
-      g.box(wall,x,x+.13,1.08,1.3+.13*(k%2),.37,.54,k%3===0?'awningRed':'shopPorcelain')
-    }
+    const sign = shopWindow(g,wall,i,left+.15,right,canopy)
     g.box(wall,middle+.51,middle+.57,.20,canopy-.18,.07,.87,'aluminum')
     g.panel(wall,middle+.59,right-.06,.20,canopy-.18,.64,'glassGreen')
     g.box(wall,right-.24,right-.20,1.05,1.52,.64,.76,'aluminum')
@@ -44,7 +35,7 @@ export function seochoArcade(g:BuildingGeometry, wall:FacadeEdge, height:number,
     g.box(wall,left+.16,left+.23,canopy-.26,canopy-.11,.75,1.77,'charcoal')
     const signTop=Math.min(canopy+.96,height-.08)
     g.box(wall,left,right,canopy+.10,signTop,.02,.40,i%2?'charcoal':'araGranite')
-    g.panel(wall,left+.28,right-.28,canopy+.15,signTop-.04,.415,'sign',false,{sign:[22,16,4,27,12][i%5]})
+    g.panel(wall,left+.28,right-.28,canopy+.15,signTop-.04,.415,'sign',false,{sign})
   }
   if (terrace) {
     // A deep two-storey street gallery. The glass returns and railings sit behind
