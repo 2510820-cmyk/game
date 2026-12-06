@@ -56,5 +56,34 @@
       "heapBytes": 238425619.417,
       "endSpeedMs": 5.672
     }
+  },
+  "ultra": {
+    "browser": "156.0.8078.79",
+    "software": true,
+    "backend": "WebGPU",
+    "size": [
+      703,
+      393
+    ],
+    "errors": [],
+    "metrics": {
+      "frames": 12,
+      "avgMs": 5067.85,
+      "fps": 0.197,
+      "low1pctFps": 0.086,
+      "p95Ms": 11682.900000000023,
+      "p99Ms": 11682.900000000023,
+      "draws": 3317.667,
+      "shadowDraws": null,
+      "submittedTriangles": 7540740.833,
+      "cpuMs": 759.883,
+      "gpuMs": null,
+      "vehiclePhysicsMs": 2.383,
+      "pedestriansMs": 5.883,
+      "audioMs": 0.125,
+      "renderTargetsMs": 57.317,
+      "heapBytes": 323596416.5,
+      "endSpeedMs": 6.046
+    }
   }
 }

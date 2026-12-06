@@ -178,6 +178,16 @@ try{
   assert.equal(layout(runs[5]),layout(runs[6]))
   assert.deepEqual(result.errors,[])
   assert.deepEqual(result.failedAssets,[])
+ } else if(process.argv[6]==='movement'){
+  await load(false)
+  await page.locator('#enter-world').click()
+  await sample('idle')
+  await sample('walk',['w'])
+  await sample('run',['w','Shift'])
+  await sample('rotate')
+  await verifyDrone('walk')
+  assert.deepEqual(result.errors,[])
+  assert.deepEqual(result.failedAssets,[])
  } else if(process.argv[6]==='tier'){
   await load(false)
   const pose=[-80,1.7,-53,-.045,1.03,1.02]
