@@ -1,0 +1,92 @@
+{
+  "idle": {
+    "v3-poses": {
+      "frames": 12,
+      "fps": 0.469,
+      "low1pctFps": 0.4,
+      "p95Ms": 2499.9,
+      "p99Ms": 2499.9,
+      "draws": 364
+    },
+    "release-movement": {
+      "frames": 12,
+      "fps": 0.664,
+      "low1pctFps": 0.556,
+      "p95Ms": 1799.8,
+      "p99Ms": 1799.8,
+      "draws": 356.58
+    }
+  },
+  "walk": {
+    "v3-poses": {
+      "frames": 12,
+      "fps": 0.463,
+      "low1pctFps": 0.417,
+      "p95Ms": 2399.9,
+      "p99Ms": 2399.9,
+      "draws": 438.58
+    },
+    "release-movement": {
+      "frames": 12,
+      "fps": 0.688,
+      "low1pctFps": 0.517,
+      "p95Ms": 1933.3,
+      "p99Ms": 1933.3,
+      "draws": 419.33
+    }
+  },
+  "run": {
+    "v3-poses": {
+      "frames": 12,
+      "fps": 0.48,
+      "low1pctFps": 0.411,
+      "p95Ms": 2433.2,
+      "p99Ms": 2433.2,
+      "draws": 421.67
+    },
+    "release-movement": {
+      "frames": 12,
+      "fps": 0.73,
+      "low1pctFps": 0.667,
+      "p95Ms": 1499.9,
+      "p99Ms": 1499.9,
+      "draws": 408.58
+    }
+  },
+  "rotate": {
+    "v3-poses": {
+      "frames": 12,
+      "fps": 0.475,
+      "low1pctFps": 0.411,
+      "p95Ms": 2433.2,
+      "p99Ms": 2433.2,
+      "draws": 424
+    },
+    "release-movement": {
+      "frames": 12,
+      "fps": 0.705,
+      "low1pctFps": 0.577,
+      "p95Ms": 1733.3,
+      "p99Ms": 1733.3,
+      "draws": 409.58
+    }
+  },
+  "drone-overhead": {
+    "v3-poses": {
+      "frames": 12,
+      "fps": 0.485,
+      "low1pctFps": 0.458,
+      "p95Ms": 2183.2,
+      "p99Ms": 2183.2,
+      "draws": 385
+    },
+    "release-movement": {
+      "frames": 12,
+      "fps": 0.779,
+      "low1pctFps": 0.706,
+      "p95Ms": 1416.6,
+      "p99Ms": 1416.6,
+      "draws": 380
+    }
+  }
+}

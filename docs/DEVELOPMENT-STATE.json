@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-C release acceptance",
+  "checkpoint": "v5-C automated acceptance passed; tablet and visual review pending",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -58,12 +58,14 @@
     "lastEvidenceCommit": "dc7ba86"
   },
   "tests": {
-    "unit": "60/60",
+    "unit": "68/68",
     "initialCI": 47535138892,
     "initialChromium": "23/24",
-    "latestCI": 47647446746,
-    "status": "TypeScript, unit and production build passed; Chromium in progress",
-    "trafficAcceptance": "4 focused Havok checks passed"
+    "latestCI": 47651696162,
+    "status": "success",
+    "trafficAcceptance": "4 focused Havok checks passed",
+    "chromium": "24/24",
+    "ciCommit": "dddcc932056edddaed2679d9102122cf34307721"
   },
   "deployment": {
     "status": "succeeded",
@@ -77,9 +79,8 @@
   },
   "implementation": "7580cfca635046573eeea0116ad2927e045620f9",
   "pending": [
-    "배포본 다중 세션 및 동일 구도 성능 비교",
-    "최종 Chromium CI 결과",
-    "태블릿 체감 성능·시각 승인"
+    "태블릿 Balanced 장시간 주행 안정성·발열",
+    "도시 현실감 사용자 검수"
   ],
   "pilot": {
     "baseline": "fba91f08180d78bb2aabf7895e0914cbd5afe0f5",
@@ -91,8 +92,8 @@
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   },
   "v4v5": {
-    "lastChange": "서초대로 상가·정류장 대기 중 원본 Maya 휴대전화와 휴대 자세를 연동했다. 가까운 보행자와 체류 시 상대 방향으로 몸을 돌린다. 중간 Balanced 주행 42프레임은 평균 1764ms, 69.2만 삼각형이다. 최종 후보 소스는 전체 CI와 실기기 승인 대기.",
-    "next": "최종 소스에서 검증·출판하고 5회 새 세션 및 동일 시드 재현 점검",
+    "lastChange": "7회 세션·물리·공개 배포·모드별 성능·세 프리셋 검증 저장",
+    "next": "태블릿 Balanced 장시간 주행 안정성·발열",
     "tabletAcceptance": "pending"
   }
 }

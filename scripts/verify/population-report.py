@@ -66,3 +66,23 @@ for tier in ('balanced','high','ultra'):
                      size=run['resolution'],errors=run['errors'],metrics=metrics)
 if tiers:
     (root/'tiers.json').write_text(json.dumps(tiers,indent=2)+'\n')
+
+movement={}
+for stage in ('idle','walk','run','rotate','drone-overhead'):
+    pair={}
+    for folder in ('v3-poses','release-movement'):
+        path=root/folder/'report.json'
+        if not path.exists():continue
+        capture=json.loads(path.read_text())
+        frames=capture['stages'].get(stage,{}).get('frames',[])
+        if not frames:continue
+        times=sorted(f['ms'] for f in frames)
+        tail=times[-math.ceil(len(times)*.01):]
+        pair[folder]={'frames':len(times),'fps':round(1000/statistics.mean(times),3),
+                      'low1pctFps':round(1000/statistics.mean(tail),3),
+                      'p95Ms':round(times[math.ceil(len(times)*.95)-1],2),
+                      'p99Ms':round(times[math.ceil(len(times)*.99)-1],2),
+                      'draws':round(statistics.mean(f['calls'] for f in frames),2)}
+    if len(pair)==2:movement[stage]=pair
+if movement:
+    (root/'movement.json').write_text(json.dumps(movement,indent=2)+'\n')
