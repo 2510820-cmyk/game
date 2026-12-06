@@ -1,3 +1,7 @@
+## v5-C 체험판 배포
+
+[서초대로 체험판](https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/) 버전 4의 실행 소스는 7580cfc다. Sites 8a9ffa5와 GitHub의 실행·빌드 입력 252개 및 배포 파일 397개를 대조했다. [배포 기록](visual/phase-2-5-4-v/v4-v5/hosted/release.json) · [파일별 SHA-256](visual/phase-2-5-4-v/v4-v5/hosted/assets.json). 사용자 태블릿 주행과 시각 승인 대기.
+
 ## v5-C 소스 후보
 
 최종 소스에서 검증·출판하고 5회 새 세션 및 동일 시드 재현 점검

@@ -67,13 +67,13 @@
   },
   "deployment": {
     "status": "succeeded",
-    "siteSource": "d2e95b0bc87ec657cfea9d9211a563a76b19a6a5",
-    "gameSource": "c5f37611efb9bb1121c40faa84c6983c9c27a43f",
-    "version": 3,
-    "deploymentId": "appgdep_6b14316fe2a881918de2d145adb3c145",
-    "url": "https://gangnam-lighting-drive.glazeddeck64.chatgpt.site",
-    "audience": "public",
-    "verifiedFiles": 382
+    "gameSource": "7580cfca635046573eeea0116ad2927e045620f9",
+    "siteSource": "8a9ffa55f23def2061b7ccd168931f5662e9684f",
+    "url": "https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/",
+    "version": 4,
+    "deploymentId": "appgdep_6b155739621c8191bca88bffc791d1b9",
+    "verifiedFiles": 397,
+    "audience": "public"
   },
   "implementation": "7580cfca635046573eeea0116ad2927e045620f9",
   "pending": [

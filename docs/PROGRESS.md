@@ -1,3 +1,7 @@
+## v5-C 체험판 배포
+
+[서초대로 체험판](https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/) 버전 4의 실행 소스는 7580cfc다. Sites 8a9ffa5와 GitHub의 실행·빌드 입력 252개 및 배포 파일 397개를 대조했다. [배포 기록](visual/phase-2-5-4-v/v4-v5/hosted/release.json) · [파일별 SHA-256](visual/phase-2-5-4-v/v4-v5/hosted/assets.json). 사용자 태블릿 주행과 시각 승인 대기.
+
 ## v5-C 교통 인수 체크포인트
 
 실제 Havok 60Hz에서 시드 42019의 340초 월드 좌표를 보존했다. 서초대로 정류장 버스의 6–9초 위치 편차가 0.1m 미만이고 16초에는 15m 이상 재출발했다. 같은 차로에 선행 장애물이 있는 별도 시험에서 인접 차로가 비면 3.25m 합류하고 플레이어 차량이 옆에 있으면 기존 차로를 유지했다. 신호 대기·회전·횡단을 포함한 집중 검사 4건 통과. [좌표 원본](visual/phase-2-5-4-v/v4-v5/signal-journeys.json)
