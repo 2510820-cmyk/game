@@ -1,3 +1,5 @@
+import { graphicsFor } from './GraphicsQuality'
+import {westPavement,nextPavementLink} from './SidewalkJourneys'
 import {cityRandom,citySeed,fleet,lanePose} from './CityPopulation'
 import {Quaternion} from '@babylonjs/core/Maths/math.vector'
 import { IntersectionSignal } from './IntersectionSignal'
@@ -15,6 +17,7 @@ export class SeochoStreetLife {
   private readonly actors=new Set<Tick>()
   private readonly crossingWalkers = new Set<Vector3>()
   private readonly queuePositions = new Set<Vector3>()
+  private readonly pedestrians = new Set<Vector3>()
   readonly seed: number
   constructor(private readonly physics?:PhysicsWorld, seed = citySeed(globalThis.location?.search)){
     this.seed = seed
@@ -24,34 +27,36 @@ export class SeochoStreetLife {
     for(const tick of this.actors)tick(dt,car,walker)
   }
   // Through lanes follow the mapped westbound and northbound carriageways.
-  private approachQueue(physics:PhysicsWorld, axis:'east'|'north', southbound=false):AssetPlacement[] {
+  private approachQueue(physics:PhysicsWorld, axis:'east'|'north', southbound=false, west=false):AssetPlacement[] {
     const signal=IntersectionSignal.for(physics.scene)
     const vertical = axis === 'north'
-    const dx = southbound ? .351 : vertical ? -.36 : -.934
-    const dz = southbound ? -.936 : vertical ? .933 : -.357
+    const dx = west ? .934 : southbound ? .351 : vertical ? -.36 : -.934
+    const dz = west ? .357 : southbound ? -.936 : vertical ? .933 : -.357
     // Northern arm of Gangnam-daero follows the five-lane OSM segment
     // (-57.37,128) → (-11.27,4.92); the inbound stop bar is above the crossing.
-    const startX = southbound ? -39.1 : vertical ? 33.8 : 62
-    const startZ = southbound ? 79.2 : vertical ? -64 : 36.26
+    const startX = west ? -92 : southbound ? -39.1 : vertical ? 33.8 : 62
+    const startZ = west ? -44.5 : southbound ? 79.2 : vertical ? -64 : 36.26
     // Adjacent through lane is staggered behind the lead at the same signal.
-    const laneSlots = southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
-    const random = cityRandom(this.seed, axis + southbound)
+    const laneSlots = west ? [[0,0],[13,-4.8],[30,-4.8]] : southbound ? [[0,0],[9,3.25]] : [[0,0],[13,0],[6,3.25]]
+    const random = cityRandom(this.seed, axis + southbound + west)
     const permutation = (this.seed % 8 + (southbound ? 6 : vertical ? 3 : 0)) % 8
     return laneSlots.map(([baseSpacing,lateral],index)=>{
-      const model = fleet[(permutation + index) % fleet.length]
+      const model = fleet[west && index===0 ? 0 : (permutation + index) % fleet.length]
       const spacing = baseSpacing + (index === 0 ? 0 : 1 + random()*4)
       const cruise = 5.8 + random()*2.3
-      const turns = index === laneSlots.length-1 && model.id !== 'citybus' && random() < .72
-      const bend = turns ? Math.hypot(startX,startZ) - 22 + spacing : Infinity
+      let turns = !west && index === 0 && model.id !== 'citybus' && random() < .72
+      let bend = turns ? Math.hypot(startX,startZ) - 22 + spacing : Infinity
       const radius = 14
       const pose = {along:0,side:0,angle:0}
-      const x = startX - spacing*dx - lateral*dz
-      const z = startZ - spacing*dz + lateral*dx
+      const laneOffset = lateral + (random()-.5)*.44
+      const x = startX - spacing*dx - laneOffset*dz
+      const z = startZ - spacing*dz + laneOffset*dx
       return {asset:model.id,position:[x,.018,z],yaw:Math.atan2(dx,dz),onReady:root=>{
         const yaw=Math.atan2(dx,dz)
         const orientation = Quaternion.RotationYawPitchRoll(yaw,0,0)
         let forwardX=dx, forwardZ=dz
-        const obstacle=physics.box('vehicle-obstacle/traffic/'+axis+(southbound?'-south-':'-')+index,root.position.add(new Vector3(0,model.height/2,0)),new Vector3(model.width,model.height,model.length),0,yaw)
+        const spawnBody=()=>physics.box('vehicle-obstacle/traffic/'+axis+(southbound?'-south-':'-')+index,root.position.add(new Vector3(0,model.height/2,0)),new Vector3(model.width,model.height,model.length),0,yaw)
+        let obstacle=spawnBody()
         obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
         const target=obstacle.node.position.clone(), rayStart=target.clone(), rayEnd=target.clone()
         const hit = new PhysicsRaycastResult()
@@ -61,7 +66,27 @@ export class SeochoStreetLife {
         // obstacle query is staggered; cached range is consumed as the car moves.
         let senseIn = 0, sensedAt = 0, sensedClearance = 0
         const senseInterval = (5 + index) / 60
+        let outsideDelay=0
+        const entrance = new Vector3(x,.75,z)
+        const limit=(west ? 212 : southbound ? 191 : vertical ? 184 : 178) + spacing
+        const outsideView=(p:Vector3)=>physics.scene.frustumPlanes?.some(plane=>plane.dotCoordinate(p)<-model.length) ?? false
         const tick:Tick=(_dt,car,walker)=>{
+          if(progress>=limit-.1 && outsideView(root.position) && outsideView(entrance)) {
+            outsideDelay+=_dt
+            if(outsideDelay>2 && Vector3.DistanceSquared(entrance,car)>22**2 && Vector3.DistanceSquared(entrance,walker)>18**2){
+              let free=true
+              for(const queued of this.queuePositions)if(queued!==root.position && Vector3.DistanceSquared(entrance,queued)<12**2)free=false
+              if(free){
+                obstacle.dispose()
+                progress=0;speed=0;senseIn=0;outsideDelay=0
+                turns=!west && index===0 && model.id!=='citybus' && random()<.72
+                bend=turns?Math.hypot(startX,startZ)-22+spacing:Infinity
+                root.position.set(x,.018,z);root.rotation.y=yaw
+                forwardX=dx;forwardZ=dz
+                obstacle=spawnBody();obstacle.body.setMotionType(PhysicsMotionType.ANIMATED)
+              }
+            }
+          }else outsideDelay=0
           const ahead=(p:Vector3)=>{
             const a=p.x-root.position.x,b=p.z-root.position.z
             return a*forwardX+b*forwardZ>0 && a*forwardX+b*forwardZ<model.length/2+8 && Math.abs(a*forwardZ-b*forwardX)<2.4
@@ -71,8 +96,7 @@ export class SeochoStreetLife {
         }
         this.actors.add(tick)
         const observer=physics.beforeStep.add(dt=>{
-          const limit=(southbound ? 191 : vertical ? 184 : 178) + spacing
-          const stop=(southbound ? 35 : vertical ? 21 : 18.2) + spacing
+          const stop=(west ? 48 : southbound ? 35 : vertical ? 21 : 18.2) + spacing
           let clearance=limit-progress
           if(progress<=stop && !signal.green(axis))clearance=Math.min(clearance,stop-progress)
           senseIn -= dt
@@ -105,19 +129,27 @@ export class SeochoStreetLife {
     if(chunk==='0_0' && this.physics) return this.approachQueue(this.physics,'east')
     if(chunk==='0_-1' && this.physics) return this.approachQueue(this.physics,'north')
     if(chunk!=='-1_-1' && chunk!=='-1_0')return []
-    const routes=chunk==='-1_-1'
-      ? [[-79,-52,1.17,.99],[-65,-46,.92,1.05]]
-      : [[-85,1,1.32,.94],[-71,9,.98,1.02]]
+    const side = chunk==='-1_0' ? 1 : -1
+    const stops = westPavement(side)
     const style = cityRandom(this.seed,chunk+'/wardrobe')
-    const people:AssetPlacement[]=routes.map(([x,z,speed,size],index)=>{
+    const count = this.physics && ['ultra','high'].includes(graphicsFor(this.physics.scene).tier) ? 10 : 6
+    const people:AssetPlacement[]=Array.from({length:count},(_,index)=>{
+      const random = cityRandom(this.seed,chunk+'/walker/'+index)
       const appearance = Math.floor(style()*36)
       const tint = Math.floor(appearance/12)
+      const speed = .94 + random()*.63
+      let node = 1+index%4
+      const offset = (.12+random()*.73)*(index<4 ? 1 : -1)*4
+      const lateral = (random()-.5)*1.15
+      const spawn = stops[node]
       return {asset:(['commuter','maya','harper'] as const)[appearance%3],
         outfit:Math.floor(appearance/3)%4,
-        position:[x,.15,z], scale:size*(.95+style()*.1),yaw:1.20,
+        position:[spawn.x+offset*.934-lateral*.357,.15,spawn.z+offset*.357+lateral*.934],
+        scale:.91+style()*.16,yaw:1.20,
       onReady:(root,entries)=>{
-        const stride=entries.animationGroups.find(g=>g.name.endsWith('Walk_Brisk'))
-        const idle=entries.animationGroups.find(g=>g.name.endsWith('Idle_Standing'))
+        const group=(name:string)=>entries.animationGroups.find(g=>g.name.endsWith(name))
+        const stride=(speed<1.18 ? group('Walk_Relaxed') : undefined) ?? group('Walk_Brisk')
+        const idle=group('Idle_Standing')
         if(!stride||!idle)return
         for(const clip of entries.animationGroups)clip.stop()
         for(const clip of [stride,idle]){clip.start(true);clip.pause()}
@@ -133,90 +165,91 @@ export class SeochoStreetLife {
           }
           mesh.material=variant
         }
-        const crossing = index === 0 && this.physics ? IntersectionSignal.for(this.physics.scene) : undefined
-        const half = 21.3, crossSpeed = 1.55
-        let side = chunk === '-1_0' ? 1 : -1
-        const sideOfStripe = side * .65
-        let distanceAcross = 0, crossingNow = false
-        const placeAtCrossing = () => {
-          const offset = side * (half - distanceAcross)
-          root.position.set(-41 - offset * .357 + sideOfStripe * .934, crossingNow ? .035 : .15, -13.8 + offset * .934 + sideOfStripe * .357)
-          root.rotation.y = Math.atan2(side * .357, -side * .934)
+        const crossingObstructed = (p:Vector3) => {
+          const x=p.x+41,z=p.z+13.8
+          return Math.abs(x*.934+z*.357)<7 && Math.abs(-x*.357+z*.934)<20
         }
-        if (crossing) placeAtCrossing()
-        let time=index*8, poseTime=0
+        const signal = this.physics ? IntersectionSignal.for(this.physics.scene) : undefined
+        let pavement=stops
+        let currentSide: -1 | 1=side
+        let destination=node, next=node, travelClock=random()*7, idleTime=random()*2
+        let poseTime=0, velocity=0, crossing=false, crossingIntent=false
+        const phaseOffset=random()*11
+        this.pedestrians.add(root.position)
         const tick:Tick=(dt,car,walker)=>{
-          if(!crossing && Vector3.DistanceSquared(root.position,walker)>110**2 && Vector3.DistanceSquared(root.position,car)>110**2)return
-          let walking: boolean, local: number
-          if (crossing) {
-            if (!crossingNow && crossing.mayStartWestCrossing(2*half/crossSpeed)) {
-              const approaching = (p: Vector3) => {
-                const x = p.x + 41, z = p.z + 13.8
-                return Math.abs(x * .934 + z * .357) < 10 && Math.abs(-x * .357 + z * .934) < 17
-              }
-              let clear = !approaching(car)
-              for (const p of this.queuePositions) if (approaching(p)) clear=false
-              if (clear) {
-                crossingNow=true
-                this.crossingWalkers.add(root.position)
+          const current=root.position
+          const rangeSq=Math.min(Vector3.DistanceSquared(current,walker),Vector3.DistanceSquared(current,car))
+          const target=pavement[next]
+          const x=target.x-lateral*.357-current.x, z=target.z+lateral*.934-current.z
+          const distance=Math.hypot(x,z)
+          idleTime=Math.max(0,idleTime-dt)
+          if(distance<.14 && idleTime<=0) {
+            node=next
+            if(crossing){crossing=false;this.crossingWalkers.delete(current);crossingIntent=false}
+            if(node===destination){
+              if(node===0 && crossingIntent && signal){
+                let clear = !crossingObstructed(car)
+                if(clear)for(const p of this.queuePositions)if(crossingObstructed(p)){clear=false;break}
+                if(clear && signal.mayStartWestCrossing(43/1.65)){
+                  currentSide=currentSide===1?-1:1
+                  pavement=westPavement(currentSide)
+                  crossing=true;this.crossingWalkers.add(current)
+                }
+              } else {
+                const kind=pavement[node].kind
+                idleTime=kind==='shop'?3+random()*9:kind==='seat'?5+random()*12:random()*1.2
+                destination=(node+1+Math.floor(random()*(pavement.length-1)))%pavement.length
+                crossingIntent=destination===0
               }
             }
-            if (crossingNow) {
-              distanceAcross += dt*crossSpeed
-              if (distanceAcross >= 2*half) {
-                side *= -1; distanceAcross = 0; crossingNow = false
-                this.crossingWalkers.delete(root.position)
-              }
-              placeAtCrossing()
-            }
-            time += dt; walking = crossingNow; local = time
-          } else {
-            const leg=12/speed, period=2*(leg+3)
-            time=(time+dt)%period
-            const reverse=time>=leg+3; local=time%(leg+3)
-            const distance=(reverse?leg-Math.min(leg,local):Math.min(leg,local))*speed
-            root.position.set(x+distance*.933,.15,z+distance*.36)
-            root.rotation.y=1.203+(reverse?Math.PI:0)+Math.PI*Math.max(0,Math.min(1,(local-leg-2)/1))
-            walking=local<leg
+            if(!crossing)next=nextPavementLink(node,destination)
           }
-          stride.weight=Number(walking);idle.weight=Number(!walking)
+          const dx=distance>.001?x/distance:0, dz=distance>.001?z/distance:0
+          let targetSpeed=crossing?1.65:speed
+          if(distance<.14 || idleTime>0)targetSpeed=0
+          if(rangeSq<55**2){
+            // Yield to the player. A sidestep within the mapped pavement keeps
+            // opposite walkers from stopping face-to-face indefinitely.
+            if(Vector3.DistanceSquared(walker,current)<.78**2 || Vector3.DistanceSquared(car,current)<2.8**2)targetSpeed=0
+            for(const other of this.pedestrians){
+              if(other===current)continue
+              const ox=other.x-current.x,oz=other.z-current.z
+              if(ox*ox+oz*oz<.8 && ox*dx+oz*dz>.06){
+                const step = Math.min(.019,dt*.28)
+                current.x+=dz*step;current.z-=dx*step
+                targetSpeed*=.72
+                break
+              }
+            }
+          }
+          velocity+=Math.max(-3*dt,Math.min(1.9*dt,targetSpeed-velocity))
+          const advance=Math.min(distance,velocity*dt)
+          if(advance>.0001){
+            current.x+=dx*advance;current.z+=dz*advance
+            const heading=Math.atan2(dx,dz)
+            const turn=Math.atan2(Math.sin(heading-root.rotation.y),Math.cos(heading-root.rotation.y))
+            root.rotation.y+=Math.max(-dt*4.5,Math.min(dt*4.5,turn))
+          }
+          current.y = crossing ? .035 : .15
+          const walking=advance>.001
+          travelClock+=walking?advance:dt
+          const local=phaseOffset+travelClock
+          stride.weight+=Math.max(-dt*5,Math.min(dt*5,Number(walking)-stride.weight))
+          idle.weight=1-stride.weight
           poseTime+=dt
           const range = Math.min(Vector3.DistanceSquared(root.position,walker),Vector3.DistanceSquared(root.position,car))
           if(poseTime<(range>55**2 ? 1/8 : 1/24))return
           poseTime=0
           const clip=walking?stride:idle
           const fps=clip.targetedAnimations[0].animation.framePerSecond
-          clip.goToFrame(clip.from+(local*fps*(walking?speed/1.6:1))%(clip.to-clip.from),true)
+          clip.goToFrame(clip.from+(local*fps*(walking?1/1.6:1))%(clip.to-clip.from),true)
         }
         this.actors.add(tick);tick(0,root.position,root.position)
-        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.crossingWalkers.delete(root.position);for(const m of owned.values())m.dispose()})
+        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);this.pedestrians.delete(root.position);this.crossingWalkers.delete(root.position);for(const m of owned.values())m.dispose()})
       }
     }})
     if(chunk==='-1_0' && this.physics) people.push(...this.approachQueue(this.physics,'north',true))
-    if(chunk==='-1_-1' && this.physics){
-      const physics=this.physics
-      people.push({asset:'boulevardSedan',position:[-92,.018,-44.5],yaw:1.202,onReady:root=>{
-        const box=physics.box('seocho/approach-sedan',root.position.add(new Vector3(0,.73,0)),new Vector3(1.82,1.40,4.58),0,1.202)
-        box.body.setMotionType(PhysicsMotionType.ANIMATED)
-        const target=box.node.position.clone()
-        let travelled=0
-        // Havok target velocity lasts until the next physics step. Submit a
-        // target on each step, including the stationary target when yielding.
-        let yielding = true
-        const tick:Tick=(_dt,car,walker)=>{
-          yielding = Vector3.DistanceSquared(car,root.position)<8**2 || Vector3.DistanceSquared(walker,root.position)<5**2
-        }
-        const observer = physics.beforeStep.add(step=>{
-          const remaining=43-travelled
-          if (!yielding) travelled+=Math.min(remaining,step*Math.min(4.1,Math.sqrt(2.4*remaining)))
-          root.position.set(-92+travelled*.933,.018,-44.5+travelled*.36)
-          target.set(root.position.x,.748,root.position.z)
-          box.body.setTargetTransform(target,box.node.rotationQuaternion!)
-        })
-        this.actors.add(tick)
-        root.onDisposeObservable.addOnce(()=>{this.actors.delete(tick);physics.beforeStep.remove(observer);box.dispose()})
-      }})
-    }
+    if(chunk==='-1_-1' && this.physics) people.push(...this.approachQueue(this.physics,'east',false,true))
     return people
   }
 }

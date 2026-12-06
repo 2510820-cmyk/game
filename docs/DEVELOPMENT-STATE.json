@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-B recovery",
+  "checkpoint": "v5-B",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -90,8 +90,8 @@
     "rework": "docs/visual/phase-2-5-4-v/REWORK.md"
   },
   "v4v5": {
-    "lastChange": "신규 차체 7종과 기존 Touring, 라이선스를 확인한 Maya·Harper 및 Sam 리그에 4종 장착 구성을 연결했다. 3개 기본 인물·12개 실루엣 조합·36개 의상 조합이다. v3 Balanced 주행 42프레임 평균 502.5 draw call, 130.8만 삼각형을 기록했다.",
-    "next": "목적지·신호 경로·반복 주행 검증",
+    "lastChange": "문서 체크포인트 1201440 위에 보도 목적지 그래프, 교차 대기, 서행·회전·화면 밖 재진입 코드를 복구했다. 타입 검사와 경로·Havok 신호 정지 및 운전 검사 5건 통과.",
+    "next": "교차로 실제 차선과의 정렬, 시드별 실제 브라우저 검증 및 주행 비용 비교",
     "tabletAcceptance": "pending"
   }
 }
