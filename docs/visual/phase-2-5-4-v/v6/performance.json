@@ -20,5 +20,107 @@
         "draws": 494.64
       }
     }
+  },
+  "movement": {
+    "walk": {
+      "v5": {
+        "frames": 12,
+        "fps": 0.688,
+        "low1pctFps": 0.517,
+        "meanMs": 1454.11,
+        "p95Ms": 1933.3,
+        "p99Ms": 1933.3,
+        "draws": 419.33
+      },
+      "v6": {
+        "frames": 12,
+        "fps": 0.758,
+        "low1pctFps": 0.674,
+        "meanMs": 1319.4,
+        "p95Ms": 1483.3,
+        "p99Ms": 1483.3,
+        "draws": 422.67
+      }
+    },
+    "run": {
+      "v5": {
+        "frames": 12,
+        "fps": 0.73,
+        "low1pctFps": 0.667,
+        "meanMs": 1369.39,
+        "p95Ms": 1499.9,
+        "p99Ms": 1499.9,
+        "draws": 408.58
+      },
+      "v6": {
+        "frames": 12,
+        "fps": 0.77,
+        "low1pctFps": 0.652,
+        "meanMs": 1298.56,
+        "p95Ms": 1533.3,
+        "p99Ms": 1533.3,
+        "draws": 411.33
+      }
+    },
+    "idle": {
+      "v5": {
+        "frames": 12,
+        "fps": 0.664,
+        "low1pctFps": 0.556,
+        "meanMs": 1505.49,
+        "p95Ms": 1799.8,
+        "p99Ms": 1799.8,
+        "draws": 356.58
+      },
+      "v6": {
+        "frames": 12,
+        "fps": 0.748,
+        "low1pctFps": 0.625,
+        "meanMs": 1337.45,
+        "p95Ms": 1600,
+        "p99Ms": 1600,
+        "draws": 360.58
+      }
+    },
+    "rotate": {
+      "v5": {
+        "frames": 12,
+        "fps": 0.705,
+        "low1pctFps": 0.577,
+        "meanMs": 1418.0,
+        "p95Ms": 1733.3,
+        "p99Ms": 1733.3,
+        "draws": 409.58
+      },
+      "v6": {
+        "frames": 12,
+        "fps": 0.704,
+        "low1pctFps": 0.583,
+        "meanMs": 1420.78,
+        "p95Ms": 1716.6,
+        "p99Ms": 1716.6,
+        "draws": 413
+      }
+    },
+    "drone-overhead": {
+      "v5": {
+        "frames": 12,
+        "fps": 0.779,
+        "low1pctFps": 0.706,
+        "meanMs": 1283.27,
+        "p95Ms": 1416.6,
+        "p99Ms": 1416.6,
+        "draws": 380
+      },
+      "v6": {
+        "frames": 12,
+        "fps": 0.686,
+        "low1pctFps": 0.357,
+        "meanMs": 1456.88,
+        "p95Ms": 2800,
+        "p99Ms": 2800,
+        "draws": 383
+      }
+    }
   }
 }
