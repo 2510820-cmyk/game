@@ -30,6 +30,14 @@ page.on('pageerror',e=>result.errors.push(e.message))
 page.on('console',m=>{if(/error compiling|error while parsing|invalid shader module|GPUValidationError/i.test(m.text())&&result.errors.length<10)result.errors.push(m.text().slice(0,280))})
 const canvas=page.locator('#viewport')
 await page.addInitScript(()=>{
+ // Record the actual ready transition on the page clock, independent of Playwright polling.
+ const readyObserver=new MutationObserver(records=>{
+  if(records.some(r=>r.target.id==='viewport' && r.target.dataset.ready==='true')){
+   window.pilotReadyMs=performance.now()
+   readyObserver.disconnect()
+  }
+ })
+ readyObserver.observe(document,{subtree:true,attributes:true,attributeFilter:['data-ready']})
  let calls=0,triangles=0,shadows=0,pass=false
  document.addEventListener('shadowbegin',()=>pass=true,true);document.addEventListener('shadowend',()=>pass=false,true)
  for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
@@ -114,6 +122,9 @@ async function load(drive) {
  await page.goto(url.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.ready==='true'||document.querySelector('#status')?.dataset.state==='error');assert.equal(await canvas.getAttribute('data-ready'),'true',await page.locator('#status').textContent())
  await page.waitForFunction(()=>document.querySelector('#viewport')?.dataset.avatarReady==='true' && Number(document.querySelector('#viewport')?.dataset.models)>0)
  assert.equal(await canvas.getAttribute('data-asset-failures'),'0','placed district models')
+ result.loads ??= []
+ result.loads.push(await page.evaluate(()=>({navigationToReadyMs:window.pilotReadyMs,
+   loadedBytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.transferSize,0)})))
  result.backend=await canvas.getAttribute('data-backend');result.resolution=await canvas.evaluate(c=>[c.width,c.height]);assert.equal(result.backend,gpu?'WebGPU':'WebGL 2')
 }
 async function sample(name,keys=[]) {
