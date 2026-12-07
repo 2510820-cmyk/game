@@ -189,6 +189,18 @@ try{
   assert.equal(layout(runs[5]),layout(runs[6]))
   assert.deepEqual(result.errors,[])
   assert.deepEqual(result.failedAssets,[])
+ } else if(process.argv[6]==='portico'){
+  await load(false)
+  // Face the 44.8 m northern podium frontage of OSM relation 8311185.
+  const views={front:[-90,2.1,-80,-.10,2.79,1.04],oblique:[-101,1.75,-90,-.075,2.12,1.04]}
+  for(const [name,pose] of Object.entries(views)){
+   await canvas.evaluate((c,p)=>c.photoPose(p),pose)
+   await page.evaluate(()=>window.pilotSample(2))
+   result.photos[name]=pose
+   await canvas.screenshot({path:out+'/'+name+'.jpg',quality:93,style:'#game > :not(canvas) {visibility:hidden !important}'})
+  }
+  assert.deepEqual(result.errors,[])
+  assert.deepEqual(result.failedAssets,[])
  } else if(process.argv[6]==='movement'){
   await load(false)
   await page.locator('#enter-world').click()
