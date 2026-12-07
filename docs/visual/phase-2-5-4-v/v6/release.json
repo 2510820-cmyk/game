@@ -1,0 +1,10 @@
+{
+  "gameSource": "e81044f8f20c51ecde3a4fe307bbe9fe30a4a649",
+  "siteSource": "57b88f2e284f0c1c7b0d2c022dd7717ee21819fd",
+  "runtimeInputs": 256,
+  "archiveSha256": "1ae1b865da277fcdfc16d5114edb30a12a3baa732388041d4ab1fbfe9c266843",
+  "ci": 47757019774,
+  "unit": 68,
+  "chromium": 25,
+  "physicalTablet": "pending"
+}
