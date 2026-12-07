@@ -6,6 +6,7 @@ export function shopWindow(g: BuildingGeometry, edge: FacadeEdge, bay: number, l
   const tenant = (Math.abs(Math.round(edge.start[0] + edge.start[1])) + bay) % 4
   const end = (left + right) / 2 + .34
   const width = end - left
+  g.displayRoom(edge,left,end,.32,canopy-.26,.10,.88,[1,3,0,2][tenant])
   if (tenant < 2) {
     const books = tenant === 0
     for (const y of [.63, 1.19, 1.75]) {

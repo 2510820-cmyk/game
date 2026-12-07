@@ -9,6 +9,8 @@ import { commercialGallery, curtainWallFacade, recessedFacade } from './OfficeFa
 import { seochoArcade } from './SeochoArcade'
 import { graphicsFor, mobileGraphics } from './GraphicsQuality'
 
+import { seochoPortico } from './SeochoPortico'
+
 const gtStyle = archetypeStyle('curvedFacade')
 const meritzGlassStyle: FacadeStyle = {
   wall: 'meritzGlass', frame: 'aluminum', podium: 'meritzGranite',
@@ -544,7 +546,11 @@ function constructBuilding(
       geometry.panel(wall, 0, wall.length, podium, height, 0, material, false, { tiles })
       continue
     }
-    if (curved) {
+    const portico = samsung && lod < 2 && wall.length > 12 && wall.start[1] > -130 && wall.dz > -.60 && wall.dx < -.4
+    if (portico) {
+      geometry.collisionWall(wall,.02,height)
+      geometry.panel(wall,0,wall.length,podium-.12,height,0,style.wall)
+    } else if (curved) {
       geometry.panel(wall, 0, wall.length, 0.02, podium, 0, style.wall, true)
       for (let floor = 0; floor < levels; floor++) {
         const bottom = podium + floor * (height - podium) / levels
@@ -562,7 +568,9 @@ function constructBuilding(
     const cornerGallery = ['미진프라자','한결빌딩','몬테소리빌딩','강남센터빌딩'].includes(building.name ?? '') && wall === main
     const westernArcade = lod === 0 && wall.length > 8 && frontage && exposure > 2 &&
       (ara || building.name === '모람센터' || building.name === '대각빌딩' || cornerGallery)
-    if (westernArcade) {
+    if (portico) {
+      seochoPortico(geometry,wall,podium)
+    } else if (westernArcade) {
       seochoArcade(geometry, wall, podium, office, ara || office || cornerGallery)
       if (wall.length >= 12) {
         bladeSign(geometry, wall, wall.length * .33, podium + .7, podium + 3.8, seed % 32)

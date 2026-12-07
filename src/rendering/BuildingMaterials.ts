@@ -35,6 +35,7 @@ const palette = {
   rainscreen: ['#a0a6a5', 0.44, 0.61],
   rainscreenDark: ['#626a6a', 0.54, 0.62],
   serviceWall: ['#555c5b', 0.65, 0.43],
+  displayInterior: ['#ece5dc', .86, 0],
   shopDark: ['#242b2d', 0.51, 0.12],
   shopWarm: ['#ecc491', 0.51, 0.07],
   shopInterior: ['#6d5040', 0.68, 0.02],
@@ -182,6 +183,13 @@ export function getBuildingMaterials(scene: Scene): Library {
     materials[key].emissiveTexture = atlas
     materials[key].emissiveColor = new Color3(0.29, 0.27, 0.24)
   }
+  const roomSize = Math.min(2048, graphicsFor(scene).maxTextureSize)
+  const rooms = new Texture(import.meta.env.BASE_URL + 'assets/textures/seocho/display-rooms-' + roomSize + '.webp', scene)
+  const interior = materials.displayInterior
+  interior.albedoTexture = rooms
+  interior.emissiveTexture = rooms
+  interior.emissiveColor = new Color3(.39,.36,.32)
+  interior.environmentIntensity = .38
   materials.shopWarm.emissiveColor = new Color3(0.23, 0.15, 0.065)
   applyScannedFacades(scene, materials)
   for (const [key, file] of [['westCurtainGlass','Facade006'],['westStoneBays','Facade019A'],['westBrickBays','Facade018A']] as const) {

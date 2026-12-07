@@ -159,6 +159,26 @@ export class BuildingGeometry {
     ], [edge.dz, 0, -edge.dx], uv, collision)
   }
 
+  /** Five surfaces form a walk-by room. The offset walls give the interior
+   * real parallax as the camera passes its glazing. */
+  displayRoom(edge: FacadeEdge, left: number, right: number, floor: number, ceiling: number,
+    rear: number, front: number, room: number) {
+    const wall = (column: number, points: Quad, normal: Vertex) => {
+      const u = column / 4, v = 1 - (room + 1) / 4
+      const lo = 6 / 2048, hi = .25 - lo
+      this.face('displayInterior', points, normal, [[u+lo,v+lo],[u+hi,v+lo],[u+hi,v+hi],[u+lo,v+hi]])
+    }
+    const a = edge.at(left,floor,rear), b = edge.at(right,floor,rear)
+    const c = edge.at(right,ceiling,rear), d = edge.at(left,ceiling,rear)
+    const e = edge.at(left,floor,front), f = edge.at(right,floor,front)
+    const g = edge.at(right,ceiling,front), h = edge.at(left,ceiling,front)
+    wall(0,[a,b,c,d],[edge.dz,0,-edge.dx])
+    wall(1,[e,a,d,h],[edge.dx,0,edge.dz])
+    wall(2,[b,f,g,c],[-edge.dx,0,-edge.dz])
+    wall(3,[d,c,g,h],[0,-1,0])
+    this.face('araGranite',[e,f,b,a],[0,1,0],surfaceUv(right-left,front-rear))
+  }
+
   /** Preserve footprint collision where the visual façade has recessed openings. */
   collisionWall(edge: FacadeEdge, bottom: number, top: number) {
     this.collider.append([
