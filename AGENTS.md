@@ -37,3 +37,5 @@ Phase 2.3 기본 진입점은 도보 월드다. 기존 시운전 쿼리도 회�
 Phase 2.5에서는 원격 개발 브랜치와 docs/PHASE-2.5-SPEC.md, HANDOFF.md, NEXT-TASK.md, DEVELOPMENT-STATE.json을 먼저 대조한다. 작업 단위마다 일반 push 후 원격 HEAD를 확인한다. 다른 계정이 진행 중이면 변경을 덮어쓰지 않는다. 2.5.2는 별도 승인 대상이다.
 
 서초대로 v4–v5 작업 전 [통합 개발 명세](docs/PHASE-2.5.4-V-V4-V5.md)와 최신 태블릿 검수 기록을 확인한다.
+
+서초대로 v6 개발과 검수에는 [v6 품질 명세](docs/PHASE-2.5.4-V-V6.md)를 함께 사용한다.

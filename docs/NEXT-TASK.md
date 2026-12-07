@@ -1,3 +1,7 @@
+## 2026-12-07 · 서초대로 v6 인수
+
+v5의 기술 구현을 사용자가 인정했고 시각 품질 승인은 보류했다. 실행 기준은 7580cfc, 인수 원격은 24571be다. [v6 명세](PHASE-2.5.4-V-V6.md)에 따라 거리 입면, 포장, 식생, 초기 로딩과 별도 배포를 진행한다. 914.mp4 원본과 실제 태블릿 성능 재측정은 대기 중이다.
+
 ## v5-C 최종 기술 검증 · 2026-12-06
 
 [태블릿 서초대로 시운전](https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial&route=seocho&quality=balanced) · [전후 화면](visual/phase-2-5-4-v/v4-v5/comparison.jpg) · [프리셋 화면](visual/phase-2-5-4-v/v4-v5/tier-eye-comparison.jpg).
