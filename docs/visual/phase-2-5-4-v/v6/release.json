@@ -6,5 +6,12 @@
   "ci": 47757019774,
   "unit": 68,
   "chromium": 25,
-  "physicalTablet": "pending"
+  "physicalTablet": "pending",
+  "url": "https://gangnam-seocho-v6.glazeddeck64.chatgpt.site/",
+  "deployment": "appgdep_6b164e23ac4c81919cbd9ba5b3b4af9a",
+  "siteVersion": 1,
+  "audience": "owner",
+  "status": "succeeded",
+  "anonymousHttpStatus": 401,
+  "distFiles": 400
 }
