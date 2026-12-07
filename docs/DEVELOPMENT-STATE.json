@@ -2,7 +2,7 @@
   "phase": "2.5.4-V",
   "branch": "phase-2-5-nextgen-visual-audio-overhaul",
   "base": "be5f8f91b66dcc6854eddf64146fdedfae4a0cae",
-  "checkpoint": "v5-C automated acceptance passed; tablet and visual review pending",
+  "checkpoint": "v6 visual and tablet review pending",
   "previousPhase": {
     "phase": "2.5.3",
     "branch": "phase-2-5-nextgen-visual-audio-overhaul",
@@ -61,26 +61,28 @@
     "unit": "68/68",
     "initialCI": 47535138892,
     "initialChromium": "23/24",
-    "latestCI": 47651696162,
+    "latestCI": 47757019774,
     "status": "success",
     "trafficAcceptance": "4 focused Havok checks passed",
-    "chromium": "24/24",
-    "ciCommit": "dddcc932056edddaed2679d9102122cf34307721"
+    "chromium": "25/25",
+    "ciCommit": "e81044f8f20c51ecde3a4fe307bbe9fe30a4a649"
   },
   "deployment": {
+    "url": "https://gangnam-seocho-v6.glazeddeck64.chatgpt.site/",
     "status": "succeeded",
-    "gameSource": "7580cfca635046573eeea0116ad2927e045620f9",
-    "siteSource": "8a9ffa55f23def2061b7ccd168931f5662e9684f",
-    "url": "https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/",
-    "version": 4,
-    "deploymentId": "appgdep_6b155739621c8191bca88bffc791d1b9",
-    "verifiedFiles": 397,
-    "audience": "public"
+    "gameSource": "e81044f8f20c51ecde3a4fe307bbe9fe30a4a649",
+    "siteSource": "57b88f2e284f0c1c7b0d2c022dd7717ee21819fd",
+    "archiveSha256": "1ae1b865da277fcdfc16d5114edb30a12a3baa732388041d4ab1fbfe9c266843",
+    "audience": "owner",
+    "anonymousHttpStatus": 401,
+    "siteVersion": 1,
+    "deployment": "appgdep_6b164e23ac4c81919cbd9ba5b3b4af9a"
   },
-  "implementation": "7580cfca635046573eeea0116ad2927e045620f9",
+  "implementation": "e81044f8f20c51ecde3a4fe307bbe9fe30a4a649",
   "pending": [
-    "태블릿 Balanced 장시간 주행 안정성·발열",
-    "도시 현실감 사용자 검수"
+    "실제 태블릿 주행·장시간 성능·시각 승인",
+    "조감 프레임 변동 및 상층 반복 입면 재검수",
+    "914.mp4 원본 대조"
   ],
   "pilot": {
     "baseline": "fba91f08180d78bb2aabf7895e0914cbd5afe0f5",
@@ -94,6 +96,16 @@
   "v4v5": {
     "lastChange": "7회 세션·물리·공개 배포·모드별 성능·세 프리셋 검증 저장",
     "next": "태블릿 Balanced 장시간 주행 안정성·발열",
-    "tabletAcceptance": "pending"
+    "tabletAcceptance": "pending",
+    "deployment": {
+      "status": "succeeded",
+      "gameSource": "7580cfca635046573eeea0116ad2927e045620f9",
+      "siteSource": "8a9ffa55f23def2061b7ccd168931f5662e9684f",
+      "url": "https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/",
+      "version": 4,
+      "deploymentId": "appgdep_6b155739621c8191bca88bffc791d1b9",
+      "verifiedFiles": 397,
+      "audience": "public"
+    }
   }
 }

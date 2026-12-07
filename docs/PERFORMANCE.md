@@ -1,3 +1,7 @@
+## 서초대로 v6 검수 후보
+
+배포된 구현은 e81044f, 기준 실행은 v5 7580cfc다. 동일 경로의 첫 42프레임과 보행·드론의 12프레임 분포를 확인한다. 실제 태블릿에서 같은 해상도로 시작 지연, 가속·회전과 265m 조감의 순간 정지를 측정하고, 눈높이 상가·포장·수목을 비교한다. [체험판 및 근거](visual/phase-2-5-4-v/v6/README.md)
+
 ## v5-C 최종 기술 검증 · 2026-12-06
 
 [태블릿 서초대로 시운전](https://gangnam-lighting-drive.glazeddeck64.chatgpt.site/?mode=vehicle-trial&route=seocho&quality=balanced) · [전후 화면](visual/phase-2-5-4-v/v4-v5/comparison.jpg) · [프리셋 화면](visual/phase-2-5-4-v/v4-v5/tier-eye-comparison.jpg).
