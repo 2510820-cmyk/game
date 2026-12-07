@@ -220,9 +220,12 @@ try{
   await canvas.screenshot({path:out+'/eye.jpg',quality:91,style:'#game > :not(canvas) {visibility:hidden !important}'})
   // The menu pauses the simulation. Time active driving separately below.
   await load(true)
+  const survey=()=>canvas.evaluate(c=>c.citySurvey())
+  result.population={parked:await survey()}
   await page.locator('#enter-world').click()
   await page.evaluate(()=>window.pilotSample(2))
   await sample('drive',['w'])
+  result.population.driving=await survey()
   await canvas.screenshot({path:out+'/drive.jpg',quality:91})
   assert.ok(result.stages.drive.frames.some(f=>Number.isFinite(f.ms) && f.ms>0))
   assert.ok(Number(result.stages.drive.state.carSpeed)>.1,'car accelerated during the measured route')
