@@ -108,7 +108,23 @@ const junctionDeck: Point[][] = (() => {
   }
   const arms = gangnamJunction.map(({direction}) =>
     roadStrip(axis(junction,direction), pavedHalfWidth, 43, -pavedHalfWidth, pavedHalfWidth))
-  return [corners,...arms]
+  // Fill the apron inside each right-turn arc. The rectangular through lanes
+  // otherwise expose four triangular pieces of the underlying plaza.
+  const aprons: Point[][] = []
+  const radius = 14
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const corner = at(center, sx*pavedHalfWidth, sz*pavedHalfWidth)
+    let previous = at(center, sx*(pavedHalfWidth+radius), sz*pavedHalfWidth)
+    for (let segment=1; segment<=10; segment++) {
+      const angle = segment*Math.PI/20
+      const next = at(center,sx*(pavedHalfWidth+radius*(1-Math.sin(angle))),
+        sz*(pavedHalfWidth+radius*(1-Math.cos(angle))))
+      const face = [corner,previous,next]
+      aprons.push(sx*sz > 0 ? face : face.reverse())
+      previous = next
+    }
+  }
+  return [corners,...arms,...aprons]
 })()
 
 function inJunctionDeck(point: Point) {
@@ -796,6 +812,8 @@ export function buildStreets(
   }
   if (belongsToChunk(junction, chunk, chunkSize)) {
     geometry.flat(palette.boulevard, junctionDeck[0], roadY - 0.003)
+    for (const apron of junctionDeck.slice(1 + gangnamJunction.length))
+      geometry.flat(palette.boulevard, apron, roadY - .003)
     // Infill the unmapped asphalt between divided approaches, leaving their outer surveyed edges intact.
     for (const direction of [east, north]) {
       const alignment = axis(junction, direction)

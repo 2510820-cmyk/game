@@ -53,15 +53,44 @@ def sample(p):
     image=np.asarray(Image.open(src/name).convert("RGB"))
     return image[(uv[:,1]*image.shape[0]).astype(int),(uv[:,0]*image.shape[1]).astype(int)]
 
-wood={"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.88},"doubleSided":True}
-out["materials"].append(wood)
-for i,cell in [(0,.12),(2,.045)]:
-    p=primitives[i]; pos=read(p["attributes"]["POSITION"]); normal=read(p["attributes"]["NORMAL"])
-    _,select,group=np.unique(np.round(pos/cell).astype(int),axis=0,return_index=True,return_inverse=True)
-    tri=group[read(p["indices"]).reshape(-1,3)]
+def image_texture(uri, size):
+    source = Image.open(src / uri).convert('RGB')
+    source.thumbnail((size,size),Image.Resampling.LANCZOS)
+    data = io.BytesIO()
+    source.save(data,format='JPEG',quality=88)
+    image_index = len(out['images'])
+    out['images'].append(dict(bufferView=add_view(data.getvalue()),mimeType='image/jpeg'))
+    out['textures'].append(dict(source=image_index))
+    return len(out['textures'])-1
+
+# Keep the survey UVs at the trunk seam. The coarse branch rig and trunk use
+# their own source scans; per-vertex colour alone erased all bark up close.
+for material, (i,cell) in enumerate([(0,.12),(2,.027)]):
+    p=primitives[i]
+    pos=read(p['attributes']['POSITION'])
+    normal=read(p['attributes']['NORMAL'])
+    srcmat=gltf['materials'][p['material']]
+    base=srcmat['pbrMetallicRoughness']['baseColorTexture']
+    transform=base.get('extensions',{}).get('KHR_texture_transform',{})
+    uv=read(p['attributes']['TEXCOORD_'+str(base.get('texCoord',0))])
+    uv=uv*transform.get('scale',[1,1])+transform.get('offset',[0,0])
+    def use(info):
+        uri=gltf['images'][gltf['textures'][info['index']]['source']]['uri']
+        return image_texture(uri,512 if i==0 else 1024)
+    out['materials'].append(dict(doubleSided=True,normalTexture=dict(index=use(srcmat['normalTexture']),scale=.65),
+        pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.87,baseColorTexture=dict(index=use(base)))))
+    keys=np.round(pos/cell).astype(int)
+    if i==2:
+        keys=np.column_stack((keys,np.floor(uv*9).astype(int)))
+    _,select,group=np.unique(keys,axis=0,return_index=True,return_inverse=True)
+    tri=group[read(p['indices']).reshape(-1,3)]
     tri=tri[(tri[:,0]!=tri[:,1])&(tri[:,1]!=tri[:,2])&(tri[:,0]!=tri[:,2])]
-    color=(sample(p)[select]/255.)**2.2
-    primitive(pos[select],normal[select],tri.flatten(),0,COLOR_0=(color,"VEC3"))
+    count=np.bincount(group)
+    def average(values):
+        return np.column_stack([np.bincount(group,weights=c)/count for c in values.T])
+    smooth=average(normal)
+    smooth/=np.maximum(.00001,np.linalg.norm(smooth,axis=1))[:,None]
+    primitive(average(pos),smooth,tri.flatten(),material,TEXCOORD_0=(average(uv),'VEC2'))
 
 p=primitives[1]; pos=read(p["attributes"]["POSITION"])
 colors=sample(p).astype(float)
@@ -101,10 +130,31 @@ for depth, across, vertical, slices in [(0, 2, 1, 6), (2, 0, 1, 6), (1, 0, 2, 4)
         indices.extend([start,start+1,start+2,start,start+2,start+3])
 buffer=io.BytesIO();atlas.save(buffer,format='PNG',optimize=True)
 out['images'].append(dict(bufferView=add_view(buffer.getvalue()),mimeType="image/png"))
-out['textures'].append({"source":0})
+leaf_image = len(out["images"])-1
+out["textures"].append({"source":leaf_image})
 out['materials'].append(dict(doubleSided=True,alphaMode="MASK",alphaCutoff=.35,
-    pbrMetallicRoughness=dict(baseColorTexture={"index":0},metallicFactor=0,roughnessFactor=.93)))
-primitive(verts,normals,indices,1,TEXCOORD_0=(uvs,"VEC2"))
+    pbrMetallicRoughness=dict(baseColorTexture={"index":len(out["textures"])-1},metallicFactor=0,roughnessFactor=.93)))
+primitive(verts,normals,indices,len(out["materials"])-1,TEXCOORD_0=(uvs,"VEC2"))
+# One shadow/long-distance draw for the woody structure. The photo crown
+# remains visible and casts its alpha silhouette at both distances.
+near = out['meshes'][0]['primitives']
+crown = near.pop()
+out['meshes'].append(dict(primitives=[crown]))
+out['nodes'][0]['name']='District bark'
+out['nodes'].append(dict(mesh=1,name='District crown'))
+proxy_pos=[]; proxy_n=[]; proxy_color=[]; proxy_tri=[]
+for i,cell in [(0,.29),(2,.10)]:
+    p=primitives[i]; pos=read(p['attributes']['POSITION']); n=read(p['attributes']['NORMAL'])
+    _,sel,idx=np.unique(np.round(pos/cell),axis=0,return_index=True,return_inverse=True)
+    faces=idx[read(p['indices']).reshape(-1,3)]
+    faces=faces[(faces[:,0]!=faces[:,1])&(faces[:,1]!=faces[:,2])&(faces[:,2]!=faces[:,0])]
+    proxy_tri.extend((faces+len(proxy_pos)).reshape(-1))
+    proxy_pos.extend(pos[sel]); proxy_n.extend(n[sel]); proxy_color.extend((sample(p)[sel]/255)**2.2)
+out['materials'].append(dict(pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.91)))
+primitive(proxy_pos,proxy_n,proxy_tri,len(out['materials'])-1,COLOR_0=(proxy_color,'VEC3'))
+out['meshes'].append(dict(primitives=[near.pop()]))
+out['nodes'].append(dict(mesh=2,name='District timber LOD'))
+out['scenes'][0]['nodes']=[0,1,2]
 blob.extend(bytes(-len(blob)%4));out['buffers']=[{'byteLength':len(blob)}]
 header=json.dumps(out,separators=(',',':')).encode();header+=b' '*(-len(header)%4)
 dest=Path("public/assets/models/seocho-canopy.glb")

@@ -102,8 +102,10 @@ export class AssetRegistry {
         const stationary = !placement.onReady && !entries.animationGroups.length && !entries.skeletons.length;
         if (stationary) root.freezeWorldMatrix();
         const meshes = root.getChildMeshes().filter(mesh => mesh.getTotalVertices() > 0);
-        const distanceRig = meshes.find(mesh => mesh.name.endsWith("/District distance rig"));
-        const nearMeshes = meshes.filter(mesh => mesh !== distanceRig);
+        const timber = placement.asset === "boulevardTree";
+        const distanceRig = meshes.find(mesh => mesh.name.endsWith(timber ? "/District timber LOD" : "/District distance rig"));
+        const crown = timber ? meshes.find(mesh => mesh.name.endsWith("/District crown")) : undefined;
+        const nearMeshes = meshes.filter(mesh => mesh !== distanceRig && mesh !== crown);
         const tier = graphicsFor(this.scene).tier;
         const economize = mobileGraphics(tier) || tier === "balanced";
         for (const mesh of meshes) {
@@ -111,7 +113,7 @@ export class AssetRegistry {
           mesh.isPickable = false;
           mesh.checkCollisions = false;
           mesh.receiveShadows = true;
-          if (!distanceRig || (economize ? mesh === distanceRig : mesh !== distanceRig)) {
+          if (mesh === crown || !distanceRig || (economize ? mesh === distanceRig : mesh !== distanceRig)) {
             shadows?.addShadowCaster(mesh, false);
           }
         }

@@ -72,3 +72,10 @@ footer a { color: #f4f4f4; pointer-events: auto; }
 [data-drone=true] #instruments,[data-drone=true] #interact-hint,[data-drone=true] #reticle,[data-drone=true] .touch-actions>div:not(#touch-altitude){display:none!important}
 [data-drone=true][data-photo=true] #hud,[data-drone=true][data-photo=true] #touch,[data-drone=true][data-photo=true] #location,[data-drone=true][data-photo=true] .vignette,[data-drone=true][data-photo=true] #performance-info{visibility:hidden}
 [data-drone=true][data-photo=true] #drone-tools button:not(#drone-photo):not(#drone-save){display:none}
+
+/* Keep the buffer at full layout size so WebGL can compile and draw behind
+   the title before the first interactive frame is exposed. */
+#viewport:not([data-ready="true"]) { opacity: 0; }
+#game:has(#viewport:not([data-ready="true"])) {
+  background: radial-gradient(ellipse at 25% 65%, #27353b, #10181e 75%);
+}

@@ -155,8 +155,9 @@ export function getBuildingMaterials(scene: Scene): Library {
     material.roughness = roughness
     material.metallic = metallic
     // Railings and the brise-soleil are thin sections visible from both sides.
-    material.backFaceCulling = false
-    material.twoSidedLighting = true
+    const closedCladding = masonry.has(key) || key.startsWith('west') || key.startsWith('distant')
+    material.backFaceCulling = closedCladding
+    material.twoSidedLighting = !closedCladding
     if (key.startsWith('glass') || key.endsWith('Glass')) {
       material.metallicF0Factor = 1.2
       material.indexOfRefraction = 1.48

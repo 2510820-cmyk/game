@@ -425,6 +425,9 @@ export class Game {
         this.canvas.dataset.mirrorPasses = String(++mirrorPasses);
       });
     }
+    // Resizing invalidates the drawing buffer. Submit a complete frame at
+    // the final size before CSS reveals it and the start action is enabled.
+    scene.render();
     this.canvas.dataset.avatarReady = String(!!this.avatar);
     this.canvas.dataset.ready = "true";
     this.status.hidden = true;

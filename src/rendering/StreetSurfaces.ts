@@ -54,12 +54,16 @@ function createPalette(scene: Scene) {
   applyStreetScan(scene, boulevard, 'worn_asphalt', .85)
   const forecourt = material(scene, 'Seocho sidewalk pavers', '#ddddda', 1)
   applyStreetScan(scene, forecourt, 'rectangular_paving', 1.35)
+  // The setback, edge paving and carriageway have different aggregate and scale.
+  // Reuse the paving scan and its decoded data for the large plaza slabs.
+  const plaza = forecourt.clone('station granite courses')
+  plaza.albedoColor = Color3.FromHexString('#b9babc').toLinearSpace()
   return {
     boulevard, forecourt, lane: lanePaint(scene),
     asphalt: asphalt(scene, 'asphalt', '#e8edf4', roadMaps),
     asphaltRepair: asphalt(scene, 'asphalt repairs', '#d0d7df', roadMaps),
     sidewalk: pavement(scene, 'sidewalk pavers', 'sidewalk'),
-    plaza: pavement(scene, 'plaza pavers', 'plaza'),
+    plaza,
     curb: material(scene, 'granite curb', '#9b9990', 0.86),
     curbBevel: material(scene, 'granite edge', '#bcb9ae', 0.81),
     white: material(scene, 'worn white road paint', '#e9e7da', 0.85),

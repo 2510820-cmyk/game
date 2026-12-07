@@ -62,6 +62,25 @@ async function touchPoint(target: Locator, id: number) {
   return { id, x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
+test('conceals the scene until the district assets and first frame are ready', async ({ page }) => {
+  let release!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  const requested = page.waitForRequest(request => request.url().includes('/assets/models/seocho-canopy.glb'))
+  await page.route('**/assets/models/seocho-canopy.glb', async route => {
+    await blocked
+    await route.continue()
+  })
+  await page.goto('./', { waitUntil: 'domcontentloaded' })
+  try {
+    await requested
+    await expect(page.locator('#enter-world')).toBeDisabled()
+    await expect(page.locator('#viewport')).toHaveCSS('opacity', '0')
+    await expect(page.locator('#status')).toBeVisible()
+  } finally { release() }
+  await expect(page.locator('#enter-world')).toBeEnabled({ timeout: 80_000 })
+  await expect(page.locator('#viewport')).toHaveCSS('opacity', '1')
+})
+
 test('renders the animated player, walks and runs, and cycles exploration cameras', async ({ page }, testInfo) => {
   const { canvas, enter, mode, runtimeErrors } = await enterDistrict(page)
 
